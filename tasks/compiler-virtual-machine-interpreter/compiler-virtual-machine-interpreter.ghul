@@ -139,7 +139,7 @@ for line in lines |> skip(1 + string_count) do
     assert int.parse(parts[0]) == code.count
         else "address {parts[0]} out of step"
 
-    let op = System.Enum.parse[Op](parts[1].to_upper_invariant())
+    let op = Ghul.Enum.parse[Op](parts[1].to_upper_invariant())
 
     code.add(ubyte(cast int(op)))
 
