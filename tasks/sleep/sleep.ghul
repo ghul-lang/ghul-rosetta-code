@@ -1,7 +1,7 @@
 use default
 use IO.Std.read_line
 use Time.Stopwatch
-use Tasks.Thread
+use Concurrency.sleep
 
 write_line("Enter the milliseconds to sleep:")
 
@@ -11,7 +11,7 @@ write_line("Sleeping...")
 
 let elapsed = Stopwatch.start_new()
 
-Thread.sleep(requested)
+await sleep(requested)
 
 elapsed.stop()
 

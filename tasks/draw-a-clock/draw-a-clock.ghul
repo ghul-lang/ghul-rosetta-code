@@ -45,7 +45,7 @@ draw(image: IMAGE, time: Time.DateTime) is
     image.disc(0.0, 0.0, 0.05)
 si
 
-let live = System.Environment.get_environment_variable("GHUL_LIVE_IMAGES")?
+let live = Ghul.environment()["GHUL_LIVE_IMAGES"]?
 
 let image = IMAGE(size, size)
 
@@ -69,7 +69,7 @@ for second in 0..60 do
         let wait = time.add_seconds(1.0) - Time.DateTime.now
 
         if wait.total_milliseconds > 0.0 then
-            Tasks.Thread.sleep(wait)
+            await Concurrency.sleep(int(wait.total_milliseconds))
         fi
     fi
 od

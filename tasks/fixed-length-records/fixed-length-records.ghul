@@ -18,14 +18,6 @@ records(path: string, length: int) -> string{} is
     od
 si
 
-reverse(record: string) -> string => (
-    let characters = record |> ARRAY()
-
-    System.Array.reverse(characters)
-
-    string(characters)
-)
-
 let scratch = Path.combine(
     Path.get_temp_path(),
     "records-{Ghul.Random().next_int64()}"
@@ -33,7 +25,9 @@ let scratch = Path.combine(
 
 Directory.create_directory(scratch)
 
-let reversed = records("infile.dat", record_length) |> map(reverse)
+let reversed =
+    records("infile.dat", record_length)
+        |> map(record => record |> reverse() |> string())
 
 let joined = reversed |> join("")
 

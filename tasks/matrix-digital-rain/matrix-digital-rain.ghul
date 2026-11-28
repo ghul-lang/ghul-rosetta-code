@@ -65,5 +65,5 @@ for frame in 0..frames do
     od
 
     drops |> each(drop => drop.fall())
-    Tasks.Thread.sleep(delay)
+    await Concurrency.sleep(delay)
 od
