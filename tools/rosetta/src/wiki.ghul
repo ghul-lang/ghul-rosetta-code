@@ -52,7 +52,7 @@ namespace Rosetta is
                     error.write_line(
                         "wiki request failed, retrying in {backoff_ms / 1000}s: {problem.message}")
 
-                    Tasks.Thread.sleep(backoff_ms)
+                    Concurrency.run(Concurrency.sleep(backoff_ms))
                 yrt
             od
         si
@@ -410,7 +410,7 @@ namespace Rosetta is
                     if !retried /\ (code =~ "maxlag" \/ code =~ "ratelimited") then
                         retried = true
 
-                        Tasks.Thread.sleep(30000)
+                        Concurrency.run(Concurrency.sleep(30000))
 
                         continue
                     fi

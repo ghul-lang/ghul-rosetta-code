@@ -1,6 +1,5 @@
 use default
 use Time.DateTime
-use System.Environment
 
 class ENTRY(date: DateTime, category: string, description: string) is
     line: string => "{date:yyyy-MM-dd}\t{category}\t{description}"
@@ -108,13 +107,11 @@ demo() is
 si
 
 entry(args: string[]) -> int is
-    let stored = Environment.get_environment_variable("SIMPLE_DATABASE")
+    let stored = Ghul.environment()["SIMPLE_DATABASE"]
     let file =
         stored ??
         IO.Path.combine(
-            Environment.get_environment_variable(
-                "HOME"
-            ) ?? Environment.current_directory,
+            Ghul.environment()["HOME"] ?? IO.Directory.get_current_directory(),
             ".simple-database"
         )
 

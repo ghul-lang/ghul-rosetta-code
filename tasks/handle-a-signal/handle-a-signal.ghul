@@ -1,7 +1,6 @@
 use default
 use System.Runtime.InteropServices.PosixSignal
 use System.Runtime.InteropServices.PosixSignalRegistration
-use Tasks.Thread
 
 let interrupted = System.Threading.ManualResetEventSlim(false)
 
@@ -31,7 +30,7 @@ while !interrupted.is_set do
         interrupt_this_program()
     fi
 
-    Thread.sleep(500)
+    await Concurrency.sleep(500)
 od
 
 write_line("interrupted after {ticks} ticks")

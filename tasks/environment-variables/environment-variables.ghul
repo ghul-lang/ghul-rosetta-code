@@ -1,14 +1,15 @@
 use default
-use System.Environment
 
-Environment.set_environment_variable("ROSETTA_GREETING", "hello")
+let environment = Ghul.environment()
+
+environment["ROSETTA_GREETING"] = "hello"
 
 let name = "ROSETTA_GREETING"
 
-if let greeting = Environment.get_environment_variable(name) then
+if let greeting = environment[name] then
     write_line("{name} is {greeting}")
 fi
 
-let path = Environment.get_environment_variable("PATH")
+let path = environment["PATH"]
 
 write_line("PATH is set: {path?}")

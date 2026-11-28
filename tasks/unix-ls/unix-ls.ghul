@@ -2,7 +2,6 @@ use default
 use IO.Directory
 use IO.File
 use IO.Path
-use System.Environment
 
 list_here() =>
     Directory.get_file_system_entries(".")
@@ -17,10 +16,10 @@ let scratch = Path.combine(
 
 Directory.create_directory(scratch)
 
-let here = Environment.current_directory
+let here = Directory.get_current_directory()
 
 try
-    Environment.current_directory = scratch
+    Directory.set_current_directory(scratch)
 
     for name in ["b", "a", "2", "1"] do
         File.write_all_text(name, "")
@@ -30,7 +29,7 @@ try
 
     list_here()
 finally
-    Environment.current_directory = here
+    Directory.set_current_directory(here)
 
     Directory.delete(scratch, true)
 yrt

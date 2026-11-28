@@ -14,7 +14,7 @@ class SYSTEM_CLOCK: Clock is
         let delay = time - now
 
         if delay > Time.TimeSpan.zero then
-            Tasks.Thread.sleep(delay)
+            run(Concurrency.sleep(int(delay.total_milliseconds)))
         fi
     si
 si
