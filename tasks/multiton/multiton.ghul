@@ -72,7 +72,7 @@ write_line(
 
 let keys = ["one", "two", "three"]
 
-Tasks.Parallel.`for(0, 300, i => (
+System.Threading.Tasks.Parallel.`for(0, 300, i => (
     let _ = connections.get(keys[i % keys.count])
 ))
 
