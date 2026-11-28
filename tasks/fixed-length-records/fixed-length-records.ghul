@@ -25,7 +25,9 @@ let scratch = Path.combine(
 
 Directory.create_directory(scratch)
 
-let reversed = records("infile.dat", record_length) |> map(record => record |> reverse() |> string())
+let reversed =
+    records("infile.dat", record_length)
+        |> map(record => record |> reverse() |> string())
 
 let joined = reversed |> join("")
 

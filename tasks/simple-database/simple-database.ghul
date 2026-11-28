@@ -111,7 +111,8 @@ entry(args: string[]) -> int is
     let file =
         stored ??
         IO.Path.combine(
-            Ghul.environment()["HOME"] ?? IO.Directory.get_current_directory(),
+            Ghul.environment()["HOME"] ??
+            IO.Directory.get_current_directory(),
             ".simple-database"
         )
 
