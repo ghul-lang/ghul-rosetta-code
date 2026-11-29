@@ -33,7 +33,7 @@ test_entry() is
     listener.prefixes.add(prefix)
     listener.start()
 
-    Concurrency.detach(Concurrency.Future.run(() is
+    let server = Concurrency.Future.run(() is
         do
             let context = listener.get_context()
             let path = context.request.url?.absolute_path ?? ""
@@ -50,7 +50,9 @@ test_entry() is
 
             context.response.close()
         od
-    si))
+    si)
+
+    Concurrency.detach(server)
 
     let macs = [
         "FC-FB-FB-01-FA-21", "88:53:2E:67:07:BE",

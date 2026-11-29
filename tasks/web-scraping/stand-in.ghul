@@ -28,7 +28,7 @@ test_entry() is
     listener.prefixes.add("{prefix}/")
     listener.start()
 
-    Concurrency.detach(Concurrency.Future.run(() is
+    let server = Concurrency.Future.run(() is
         let context = listener.get_context()
         let page = Encoding.utf8.get_bytes(
             "<title>UTC Time</title>\n"
@@ -38,7 +38,9 @@ test_entry() is
 
         context.response.output_stream.write(page, 0, page.count)
         context.response.close()
-    si))
+    si)
+
+    Concurrency.detach(server)
 
     write_line(utc_time(prefix) ?? "no UTC time on the page")
 si

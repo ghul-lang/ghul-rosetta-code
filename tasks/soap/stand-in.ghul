@@ -28,7 +28,7 @@ test_entry() is
     listener.prefixes.add(prefix)
     listener.start()
 
-    Concurrency.detach(Concurrency.Future.run(() is
+    let server = Concurrency.Future.run(() is
         for _ in 1::2 do
             let context = listener.get_context()
             let action = context.request.headers["SOAPAction"] ?? ""
@@ -45,7 +45,9 @@ test_entry() is
             context.response.output_stream.write(reply, 0, reply.count)
             context.response.close()
         od
-    si))
+    si)
+
+    Concurrency.detach(server)
 
     for function in ["soapFunc", "anotherSoapFunc"] do
         write_line("{function}: {call(prefix, function)}")
