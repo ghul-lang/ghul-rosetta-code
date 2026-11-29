@@ -1,0 +1,81 @@
+use default
+
+use Range = (int, int)
+
+union Edit is
+    ADD(value: int)
+    REMOVE(value: int)
+si
+
+use Edit.*
+
+add(ranges: Range{}, n: int) -> Range{} =>
+    case ranges
+    when [] then [(n, n)]
+    when [(low, _), ..] /\ n < low - 1 then [(n, n)] ++ ranges
+    when [(low, high), ..rest] /\ n == low - 1 then [(n, high)] ++ rest
+    when [(_, high), ..] /\ n <= high then ranges
+    when
+        [(low, high), (next, last), ..rest] /\ n == high + 1 /\
+        next == n + 1
+    then
+        [(low, last)] ++ rest
+    when [(low, high), ..rest] /\ n == high + 1 then [(low, n)] ++ rest
+    when [first, ..rest] then [first] ++ add(rest, n)
+    esac
+
+remove(ranges: Range{}, n: int) -> Range{} =>
+    case ranges
+    when [] then []
+    when [(low, _), ..] /\ n < low then ranges
+    when [(low, high), ..rest] /\ n > high then
+        [(low, high)] ++ remove(rest, n)
+    when [(low, high), ..rest] /\ low == high then rest
+    when [(low, high), ..rest] /\ n == low then [(low + 1, high)] ++ rest
+    when [(low, high), ..rest] /\ n == high then [(low, high - 1)] ++ rest
+    when [(low, high), ..rest] then [(low, n - 1), (n + 1, high)] ++ rest
+    esac
+
+apply(ranges: Range{}, edit: Edit) -> Range{} =>
+    case edit
+    when a: Edit.ADD then add(ranges, a.value)
+    when r: Edit.REMOVE then remove(ranges, r.value)
+    esac
+
+parse(text: string) -> Range{} =>
+    text.split([','])
+        |> filter(part => part.length > 0)
+        |> map(part => part.split(['-']))
+        |> map(bounds => (int.parse(bounds[0]), int.parse(bounds[1])))
+
+show(ranges: Range{}) -> string =>
+    ranges |> map((low, high) => "{low}-{high}") |> join(",")
+
+describe(edit: Edit) -> string =>
+    case edit
+    when a: Edit.ADD then "add {a.value,2}"
+    when r: Edit.REMOVE then "remove {r.value,2}"
+    esac
+
+run(start: string, edits: Edit[]) is
+    write_line("Start: \"{start}\"")
+
+    let steps = edits |> scan(parse(start), apply) |> skip(1)
+
+    for (edit, ranges) in edits |> zip(steps) do
+        write_line("{describe(edit),10} => {show(ranges)}")
+    od
+
+    write_line("")
+si
+
+run("", [ADD(77), ADD(79), ADD(78), REMOVE(77), REMOVE(78), REMOVE(79)])
+run("1-3,5-5", [ADD(1), REMOVE(4), ADD(7), ADD(8), ADD(6), REMOVE(7)])
+run("1-5,10-25,27-30", [
+    ADD(26),
+    ADD(9),
+    ADD(7),
+    REMOVE(26),
+    REMOVE(9),
+    REMOVE(7)
+])
