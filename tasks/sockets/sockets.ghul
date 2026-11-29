@@ -1,59 +1,35 @@
 use default
-use System.Net
-use System.Net.Sockets
-use System.Threading.Thread
+use Net
 
-listen_on(port: int) -> TcpListener? is
-    let listener = TcpListener(IPAddress.loopback, port)
+// The server end, so the message has somewhere to arrive: it reads one
+// line from the first peer to connect.
+read_one(listener: Tcp.Listener) -> Concurrency.Future is
+    let server = use await listener.accept()!
 
-    try
-        listener.start()
-        return listener
-    catch e: System.Net.Sockets.SocketException
-        return null
-    yrt
+    write_line("server read: {await server.receive_line()!}")
 si
 
 let wanted = 256
 
+let privileged = await Tcp.listen(Endpoint(Address.LOOPBACK, wanted))
+
 let listener =
-    if let privileged = listen_on(wanted) then
+    if privileged? then
         write_line("listening on port {wanted}")
-        privileged
+        privileged!
     else
         write_line("port {wanted} needs privileges, taking any free port")
-
-        let any = listen_on(0)
-
-        assert any? else "no port could be listened on" in any
+        await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
     fi
 
-let port =
-    if let endpoint: IPEndPoint = listener.local_endpoint then
-        endpoint.port
-    else
-        throw Ghul.Exception("the listener has no address")
-    fi
+let reading = read_one(listener)
 
-let receiving = Thread(() is
-    let server = listener.accept_tcp_client()
+let client = await Tcp.connect("localhost", listener.endpoint.port)!
 
-    let reading = IO.StreamReader(server.get_stream())
+await client.send("hello socket world\n")!
 
-    write_line("server read: {reading.read_line()}")
+client.close()
 
-    server.dispose()
-si)
+await reading
 
-receiving.start()
-
-let client = TcpClient("127.0.0.1", port)
-let writer = IO.StreamWriter(client.get_stream())
-
-writer.auto_flush = true
-writer.write("hello socket world\n")
-
-client.dispose()
-
-receiving.join()
-listener.stop()
+listener.close()

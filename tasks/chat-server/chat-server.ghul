@@ -1,145 +1,114 @@
 use default
-use IO.StreamReader
-use IO.StreamWriter
-use System.Net.IPAddress
-use System.Net.Sockets.TcpClient
-use System.Net.Sockets.TcpListener
-use System.Threading.Monitor
-use System.Threading.Thread
+use Net
 
 let port = 12345
 
-class MEMBER(nickname: string, writer: StreamWriter)
+class Member(nickname: string public, connection: Tcp.Connection public)
 
-let members = LIST[MEMBER]()
+let members = LIST[Member]()
 
-tell(who: MEMBER, what: string) is
-    try
-        who.writer.write_line(what)
-    catch _: Ghul.Exception
-        // A member that has gone away is dropped when its own thread ends.
-    yrt
+// A member whose connection fails is dropped, so nothing more is sent to it.
+tell(who: Member, what: string) -> Concurrency.Future is
+    let sent = await who.connection.send_line(what)
+
+    if !sent? then
+        members.remove(who)
+    fi
 si
 
-announce(except: string, what: string) is
-    Monitor.enter(members)
-
-    let listening = members |> filter(m => m.nickname !~ except)
-
-    Monitor.exit(members)
-
-    listening |> each(tell(*, what))
+announce(except: string, what: string) -> Concurrency.Future is
+    // A copy: members can join or leave at any await below.
+    for member in members |> filter(m => m.nickname !~ except) |> list() do
+        await tell(member, what)
+    od
 si
 
-attend(client: TcpClient) is
-    let stream = client.get_stream()
-    let reader = StreamReader(stream)
-    let writer = StreamWriter(stream)
+attend(connection: Tcp.Connection) -> Concurrency.Future is
+    use connection
 
-    writer.auto_flush = true
-    writer.write_line("sign on with a nickname")
+    await connection.send_line("sign on with a nickname")!
 
-    if let nickname = reader.read_line() then
-        let joining = MEMBER(nickname, writer)
+    if let nickname = await connection.receive_line()! then
+        let joining = Member(nickname, connection)
 
-        Monitor.enter(members)
         members.add(joining)
-        Monitor.exit(members)
 
-        announce(nickname, "* {nickname} has joined")
+        await announce(nickname, "* {nickname} has joined")
+        await tell(joining, "welcome {nickname}")
 
-        // The joiner is told it is in before anything else happens, so a
-        // second visitor cannot arrive while this one is half registered.
-        tell(joining, "welcome {nickname}")
-
-        while let said = reader.read_line() do
-            announce(nickname, "{nickname}: {said}")
+        while let said = await connection.receive_line()! do
+            await announce(nickname, "{nickname}: {said}")
         od
 
-        Monitor.enter(members)
         members.remove(joining)
-        Monitor.exit(members)
 
-        announce(nickname, "* {nickname} has left")
+        await announce(nickname, "* {nickname} has left")
     fi
-
-    client.dispose()
 si
 
-let listener = TcpListener(IPAddress.loopback, port)
+let listener = use await Tcp.listen(Endpoint(Address.LOOPBACK, port))!
 
-listener.start()
-
-let door = Thread(() is
+door() -> Concurrency.Future is
     for _ in 0..2 do
-        let client = listener.accept_tcp_client()
-        let attending = Thread(() => attend(client))
+        let connection = await listener.accept()!
 
-        attending.is_background = true
-
-        attending.start()
+        Concurrency.detach(attend(connection))
     od
-si)
+si
 
-door.is_background = true
+Concurrency.detach(door())
 
-door.start()
-
-// Each client is driven from here rather than from a thread of its own, so
-// every read below waits for the line the step before it caused.
-class VISITOR(nickname: string public) is
-    _client: TcpClient
-    _reader: StreamReader
-    _writer: StreamWriter
+// Each client is driven from here, so every receive below waits for the
+// line the step before it caused.
+class Visitor(nickname: string public, connection: Tcp.Connection) is
     heard: LIST[string] public
 
     init(..) is
-        _client = TcpClient("127.0.0.1", port)
-
-        let stream = _client.get_stream()
-
-        _reader = StreamReader(stream)
-        _writer = StreamWriter(stream)
         heard = LIST()
-
-        _writer.auto_flush = true
-
-        heard.add(_reader.read_line()!)
-
-        _writer.write_line(nickname)
-
-        heard.add(_reader.read_line()!)
     si
 
-    say(what: string) is
-        _writer.write_line(what)
+    say(what: string) -> Concurrency.Future is
+        await connection.send_line(what)!
     si
 
-    listen() is
-        heard.add(_reader.read_line()!)
+    listen() -> Concurrency.Future is
+        heard.add((await connection.receive_line()!)!)
     si
 
     leave() is
-        _client.dispose()
+        connection.close()
     si
 si
 
-let alice = VISITOR("alice")
-let bob = VISITOR("bob")
+arrive(nickname: string) -> Concurrency.Future[Visitor] is
+    let visitor = Visitor(
+        nickname,
+        await Tcp.connect(Endpoint(Address.LOOPBACK, port))!
+    )
 
-alice.listen()
+    await visitor.listen()
+    await visitor.say(nickname)
+    await visitor.listen()
 
-alice.say("hello bob")
+    return visitor
+si
 
-bob.listen()
+let alice = await arrive("alice")
+let bob = await arrive("bob")
 
-bob.say("hi alice")
+await alice.listen()
 
-alice.listen()
+await alice.say("hello bob")
+
+await bob.listen()
+
+await bob.say("hi alice")
+
+await alice.listen()
 
 alice.leave()
 
-bob.listen()
+await bob.listen()
 
 bob.leave()
 
