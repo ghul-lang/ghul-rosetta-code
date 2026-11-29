@@ -1,0 +1,30 @@
+use default
+
+zigzags(n: int) -> int[]{} =>
+    permutations(1::n)
+        |> filter(p =>
+            p
+                |> pairwise()
+                |> map((a, b) => a < b)
+                |> index()
+                |> all((i, rising) => rising == (i % 2 == 0))
+        )
+
+next_row(row: bigint[]) -> bigint[] =>
+    row |> reverse() |> scan(0n, (total, entry) => total + entry) |> list()
+
+let rows = iterate([1n], next_row)
+
+zigzag_count(m: int) -> bigint => ((rows |> nth(m))! |> last())!
+
+for n in 1::5 do
+    write_line("Zigzag permutations of 1 to {n}:")
+    zigzags(n) |> each(p => write_line("{p}"))
+    write_line("")
+od
+
+write_line(" m  zigzag permutations of 1 to m")
+
+for m in 1::30 do
+    write_line("{m,2}  {zigzag_count(m)}")
+od
