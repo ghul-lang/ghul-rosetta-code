@@ -1,6 +1,6 @@
 {{DISPLAYTITLE:ghūl}}
 {{language|Ghul
-|exec=bytecode
+|exec=machine
 |gc=yes
 |strength=strong
 |checking=static
@@ -9,8 +9,48 @@
 |tags=ghul
 }}
 
-'''ghūl''' is a general-purpose programming language, combining functional and object-oriented styles. It supports first-class functions and closures, classes, structs, traits, generics, async-await and generators, and has strong local type inference. The syntax is inspired by no-brace languages, including Algol 68 and Pascal.
+== ghūl ==
 
-ghūl targets .NET, and inter-operates with other .NET languages. [https://github.com/degory/ghul The compiler itself] is written in ghūl.
+'''ghūl''' is a general-purpose programming language, combining functional and object-oriented styles. It supports first-class functions and closures, classes, structs, traits, generics, async-await and generators, and has strong local type inference. The syntax is inspired by no-brace languages, including [[ALGOL 68|Algol 68]] and [[Pascal]].
 
-More information is available at [https://ghul.dev ghul.dev]. Try ghūl without installing anything in the [https://ghul.dev/playground/ online playground] or the [https://ghul.dev/repl/ online REPL]. To work locally, install the [https://www.nuget.org/packages/ghul.cli ghul.cli] .NET tool for a terminal REPL (<code>ghul repl</code>), or [https://www.nuget.org/packages/ghul.jupyter ghul.jupyter] for a Jupyter kernel.
+== Targets ==
+
+ghūl supports three targets:
+
+* '''native executables''', for Linux on x86-64 and AArch64
+* '''WebAssembly''', which runs in a browser or under Node.js
+* '''.NET'''
+
+; Native
+: Native programs use ghūl's own [https://github.com/ghul-lang/ghul-runtime standard libraries], and can also call C functions in native libraries through ghūl's <code>@extern</code> declarations. By default a native program is a standalone statically linked executable.
+
+; WebAssembly
+: WebAssembly programs also use ghūl's own standard libraries. They run under Node.js, or in any browser that supports WebAssembly GC. A WebAssembly program can call JavaScript functions that the page or script loading it supplies, again through <code>@extern</code> declarations.
+
+; .NET
+: .NET programs need the .NET 10 SDK to build and the .NET 10 runtime to run. On .NET, ghūl code can use the .NET base class library and other .NET libraries, and ghūl projects can produce and consume NuGet packages.
+
+The standard libraries give user code the same interface on every target. On .NET, part of that interface is the .NET base class library itself, mapped onto ghūl's library types, functions and methods.
+
+[https://github.com/ghul-lang/ghul The compiler itself] is written in ghūl, and builds itself on all three targets.
+
+== Getting started ==
+
+Try ghūl without installing anything in the [https://ghul.dev/playground/ online playground] or the [https://ghul.dev/repl/ online REPL].
+
+; On Linux
+: On x86-64 or AArch64, one command installs the <code>ghul</code> tool as a native executable:
+
+<pre>curl -fsSL https://raw.githubusercontent.com/ghul-lang/ghul-cli/main/install.sh | sh</pre>
+
+: <code>ghul new hello</code> creates a project and <code>ghul run</code> builds and runs it. <code>ghul rosetta 100-doors</code> fetches a solution from this site as a project, and <code>ghul repl --target llvm</code> starts a native REPL.
+
+; On macOS and Windows
+: <code>ghul</code> installs as the [https://www.nuget.org/packages/ghul.cli ghul.cli] .NET tool: <code>dotnet tool install -g ghul.cli</code>.
+
+; .NET projects
+: .NET projects are built with the .NET SDK, and [https://www.nuget.org/packages/ghul.jupyter ghul.jupyter] provides a Jupyter kernel.
+
+== More information ==
+
+More information is available at [https://ghul.dev ghul.dev].
