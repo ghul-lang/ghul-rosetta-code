@@ -1,0 +1,36 @@
+use default
+
+rebase(n: bigint, from_base: bigint, to_base: bigint) -> bigint is
+    power(position: int) => bigint.pow(
+        to_base,
+        int(rebase(bigint(position), from_base, to_base))
+    )
+
+    digits(n, from_base)
+        |> reverse()
+        |> index()
+        |> filter(d => d.value != 0n)
+        |> map(d => d.value * power(d.index))
+        |> sum()
+si
+
+goodstein(n: bigint, base: bigint) -> bigint{} is
+    yield n
+
+    if n != 0n then
+        yield in goodstein(rebase(n, base, base + 1n) - 1n, base + 1n)
+    fi
+si
+
+write_line("The first 10 terms of Goodstein(n), for n from 0 to 7:")
+
+for n in 0..8 do
+    write_line("{n}: {goodstein(bigint(n), 2n) |> take(10) |> join(" ")}")
+od
+
+write_line("")
+write_line("Term n of Goodstein(n), counting from 0, for n from 0 to 16:")
+
+for n in 0..17 do
+    write_line("{n,2}: {goodstein(bigint(n), 2n) |> nth(n)}")
+od
