@@ -13,7 +13,7 @@ test_entry() is
 
     listener.start()
 
-    Concurrency.Future.run(() is
+    let server = Concurrency.Future.run(() is
         let connection = listener.accept_tcp_client().get_stream()
         let reader = IO.StreamReader(connection)
         let writer = IO.StreamWriter(connection)
@@ -49,6 +49,8 @@ test_entry() is
 
         writer.write("221 bye\r\n")
     si)
+
+    Concurrency.detach(server)
 
     let port =
         if let bound: IPEndPoint = listener.local_endpoint then
