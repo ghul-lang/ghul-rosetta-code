@@ -10,13 +10,13 @@ pair_values(whole: string, fraction: string) -> int{} =>
 
 use Step = (bigint, bigint, int)
 
-next_digit((root, remainder, _): Step, pair: int) -> Step is
-    let value = remainder * 100n + bigint(pair)
-    let trial = (d: int) => (20n * root + bigint(d)) * bigint(d)
-    let digit = (0..10 |> filter(d => trial(d) <= value) |> last())!
-
-    (10n * root + bigint(digit), value - trial(digit), digit)
-si
+next_digit((root, remainder, _): Step, pair: int) -> Step =>
+    let
+        value = remainder * 100n + bigint(pair),
+        trial = (d: int) => (20n * root + bigint(d)) * bigint(d),
+        digit = (0..10 |> filter(d => trial(d) <= value) |> last())!
+    in
+        (10n * root + bigint(digit), value - trial(digit), digit)
 
 square_root_digits(pairs: int{}) -> int{} =>
     pairs

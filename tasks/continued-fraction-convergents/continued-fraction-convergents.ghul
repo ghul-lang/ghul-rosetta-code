@@ -6,20 +6,20 @@ rational_terms(m: long, n: long) -> long{} =>
         (x, y) => if y == 0L then null else (x / y, (y, x % y)) fi
     )
 
-quadratic_terms(a: long, b: long, m: long, n: long) -> long{} is
-    let radicand = a * b * b * n * n
-    let root = isqrt(radicand)
-
-    stream(
-        (m * n, n * n),
-        (p, q) =>
-            let
-                term = (p + root) / q,
-                next_p = term * q - p
-            in
-                (term, (next_p, (radicand - next_p * next_p) / q))
-    )
-si
+quadratic_terms(a: long, b: long, m: long, n: long) -> long{} =>
+    let
+        radicand = a * b * b * n * n,
+        root = isqrt(radicand)
+    in
+        stream(
+            (m * n, n * n),
+            (p, q) =>
+                let
+                    term = (p + root) / q,
+                    next_p = term * q - p
+                in
+                    (term, (next_p, (radicand - next_p * next_p) / q))
+        )
 
 convergents(terms: long{}) -> (long, long){} =>
     terms

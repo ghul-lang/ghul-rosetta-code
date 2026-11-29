@@ -1,21 +1,21 @@
 use default
 
-transform(x: complex[], direction: double) -> complex[] is
-    let n = x.count
-
-    component(m: int) -> complex =>
-        0..n
-            |> map(k =>
-                x[k] *
-                complex.from_polar_coordinates(
-                    1.0,
-                    direction * 2.0 * pi * double(k * m) / double(n)
-                )
-            )
-            |> reduce(0r, (total, term) => total + term)
-
-    0..n |> map(component) |> list()
-si
+transform(x: complex[], direction: double) -> complex[] =>
+    let
+        n = x.count,
+        component =
+            (m: int) =>
+                0..n
+                    |> map(k =>
+                        x[k] *
+                        complex.from_polar_coordinates(
+                            1.0,
+                            direction * 2.0 * pi * double(k * m) / double(n)
+                        )
+                    )
+                    |> reduce(0r, (total, term) => total + term)
+    in
+        0..n |> map(component) |> list()
 
 dft(x: complex[]) -> complex[] => transform(x, -1.0)
 
