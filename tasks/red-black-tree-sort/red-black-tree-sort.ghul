@@ -1,0 +1,211 @@
+use default
+
+enum Color is
+    RED,
+    BLACK
+si
+
+use Color.*
+
+union Tree is
+    EMPTY
+    NODE(color: Color, left: Tree, key: int, right: Tree)
+si
+
+use Tree.*
+
+balance(left: Tree, key: int, right: Tree) -> Tree =>
+    case (left, key, right)
+    when ((~RED, a, x, b): NODE, y, (~RED, c, z, d): NODE) then
+        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
+    when ((~RED, (~RED, a, x, b): NODE, y, c): NODE, z, d) then
+        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
+    when ((~RED, a, x, (~RED, b, y, c): NODE): NODE, z, d) then
+        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
+    when (a, x, (~RED, (~RED, b, y, c): NODE, z, d): NODE) then
+        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
+    when (a, x, (~RED, b, y, (~RED, c, z, d): NODE): NODE) then
+        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
+    else NODE(BLACK, left, key, right)
+    esac
+
+blacken(tree: Tree) -> Tree =>
+    case tree
+    when (_, l, key, r): NODE then NODE(BLACK, l, key, r)
+    else tree
+    esac
+
+insert(tree: Tree, key: int) -> Tree is
+    grow(t: Tree) -> Tree =>
+        case t
+        when _: EMPTY then NODE(RED, EMPTY, key, EMPTY)
+        when (~BLACK, l, k, r): NODE then
+            if key < k then balance(grow(l), k, r)
+            elif key > k then balance(l, k, grow(r))
+            else t
+            fi
+        when (_, l, k, r): NODE then
+            if key < k then NODE(RED, grow(l), k, r)
+            elif key > k then NODE(RED, l, k, grow(r))
+            else t
+            fi
+        esac
+
+    blacken(grow(tree))
+si
+
+reddened(tree: Tree) -> Tree =>
+    case tree
+    when (~BLACK, l, key, r): NODE then NODE(RED, l, key, r)
+    else throw Ghul.Exception("only a black node can give up its blackness")
+    esac
+
+balance_left(left: Tree, key: int, right: Tree) -> Tree =>
+    case (left, key, right)
+    when ((~RED, a, x, b): NODE, y, c) then
+        NODE(RED, NODE(BLACK, a, x, b), y, c)
+    when (a, x, (~BLACK, b, y, c): NODE) then
+        balance(a, x, NODE(RED, b, y, c))
+    when (a, x, (~RED, (~BLACK, b, y, c): NODE, z, d): NODE) then
+        NODE(RED, NODE(BLACK, a, x, b), y, balance(c, z, reddened(d)))
+    else throw Ghul.Exception("the tree is not balanced")
+    esac
+
+balance_right(left: Tree, key: int, right: Tree) -> Tree =>
+    case (left, key, right)
+    when (a, x, (~RED, b, y, c): NODE) then
+        NODE(RED, a, x, NODE(BLACK, b, y, c))
+    when ((~BLACK, a, x, b): NODE, y, c) then
+        balance(NODE(RED, a, x, b), y, c)
+    when ((~RED, a, x, (~BLACK, b, y, c): NODE): NODE, z, d) then
+        NODE(RED, balance(reddened(a), x, b), y, NODE(BLACK, c, z, d))
+    else throw Ghul.Exception("the tree is not balanced")
+    esac
+
+join(left: Tree, right: Tree) -> Tree =>
+    case (left, right)
+    when (_: EMPTY, _) then right
+    when (_, _: EMPTY) then left
+    when ((~RED, a, x, b): NODE, (~RED, c, y, d): NODE) then
+        let middle = join(b, c) in
+        case middle
+        when (~RED, b2, z, c2): NODE then
+            NODE(RED, NODE(RED, a, x, b2), z, NODE(RED, c2, y, d))
+        else NODE(RED, a, x, NODE(RED, middle, y, d))
+        esac
+    when ((~BLACK, a, x, b): NODE, (~BLACK, c, y, d): NODE) then
+        let middle = join(b, c) in
+        case middle
+        when (~RED, b2, z, c2): NODE then
+            NODE(RED, NODE(BLACK, a, x, b2), z, NODE(BLACK, c2, y, d))
+        else balance_left(a, x, NODE(BLACK, middle, y, d))
+        esac
+    when (a, (~RED, b, x, c): NODE) then NODE(RED, join(a, b), x, c)
+    when ((~RED, a, x, b): NODE, c) then NODE(RED, a, x, join(b, c))
+    esac
+
+remove(tree: Tree, key: int) -> Tree is
+    shrink(t: Tree) -> Tree =>
+        case t
+        when _: EMPTY then t
+        when (_, l, k, r): NODE then
+            if key < k then
+                case l
+                when (~BLACK, _, _, _): NODE then
+                    balance_left(shrink(l), k, r)
+                else NODE(RED, shrink(l), k, r)
+                esac
+            elif key > k then
+                case r
+                when (~BLACK, _, _, _): NODE then
+                    balance_right(l, k, shrink(r))
+                else NODE(RED, l, k, shrink(r))
+                esac
+            else join(l, r)
+            fi
+        esac
+
+    blacken(shrink(tree))
+si
+
+black_height(tree: Tree) -> int? =>
+    case tree
+    when _: EMPTY then 1
+    when (color, l, _, r): NODE then
+        let
+            left = black_height(l),
+            right = black_height(r),
+            red_child =
+                (child: Tree) =>
+                    case child
+                    when (~RED, _, _, _): NODE then true
+                    else false
+                    esac
+        in
+            if
+                left? /\
+                right? /\
+                left == right /\
+                !(color == RED /\ (red_child(l) \/ red_child(r)))
+            then
+                left + if color == BLACK then 1 else 0 fi
+            else null
+            fi
+    esac
+
+keys(tree: Tree) -> int{} is
+    case tree
+    when (_, l, key, r): NODE then
+        yield in keys(l)
+        yield key
+        yield in keys(r)
+    else
+    esac
+si
+
+is_valid(tree: Tree) -> bool =>
+    case tree
+    when (~RED, _, _, _): NODE then false
+    else
+        black_height(tree)? /\
+        keys(tree) |> pairwise() |> all((a, b) => a < b)
+    esac
+
+show(tree: Tree, indent: string) -> string{} is
+    case tree
+    when (color, l, key, r): NODE then
+        yield in show(r, "{indent}    ")
+        yield "{indent}{key} {if color == RED then "red" else "black" fi}"
+        yield in show(l, "{indent}    ")
+    else
+    esac
+si
+
+let random = Ghul.Random(20261129)
+
+let inserted = 1::30 |> map(_ => random.next(1, 1000)) |> list()
+let grown = inserted |> scan(EMPTY, insert) |> list()
+let full = grown |> last()!
+
+assert grown |> all(is_valid) else "a tree broke the red-black rules"
+
+write_line("Inserted: {inserted |> join(" ")}")
+write_line("")
+write_line("Tree of {keys(full) |> count()} keys, right branch above:")
+show(full, "") |> each(write_line)
+write_line("")
+write_line("In order: {keys(full) |> join(" ")}")
+
+let doomed = inserted |> distinct() |> step(2) |> list()
+let shrunk = doomed |> scan(full, remove) |> list()
+let rest = shrunk |> last()!
+
+assert shrunk |> all(is_valid) else "a tree broke the red-black rules"
+
+write_line("")
+write_line("Deleted: {doomed |> join(" ")}")
+write_line("")
+write_line("Tree of {keys(rest) |> count()} keys:")
+show(rest, "") |> each(write_line)
+write_line("")
+write_line("In order: {keys(rest) |> join(" ")}")
