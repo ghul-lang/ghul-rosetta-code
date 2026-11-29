@@ -1,0 +1,38 @@
+use default
+
+palindrome_around(text: string, left: int, right: int) -> string =>
+    let reach =
+        iterate((left, right), (l, r) => (l - 1, r + 1))
+            |> take_while((l, r) =>
+                l >= 0 /\ r < text.length /\ text[l] == text[r]
+            )
+            |> count()
+    in
+    if reach == 0 then
+        ""
+    else
+        text.substring(left - reach + 1, right - left + 2 * reach - 1)
+    fi
+
+longest_palindrome(text: string) -> string =>
+    0..text.length
+        |> flat_map(centre => [(centre, centre), (centre, centre + 1)])
+        |> map((left, right) => palindrome_around(text, left, right))
+        |> reduce("", (best, found) =>
+            if found.length > best.length then found else best fi
+        )
+
+for
+    text in [
+        "three old rotators",
+        "never reverse",
+        "stable was I ere I saw elbatrosses",
+        "abracadabra",
+        "drome",
+        "the abbatial palace",
+        "qwertyuiop",
+        ""
+    ]
+do
+    write_line("'{text}' -> '{longest_palindrome(text)}'")
+od

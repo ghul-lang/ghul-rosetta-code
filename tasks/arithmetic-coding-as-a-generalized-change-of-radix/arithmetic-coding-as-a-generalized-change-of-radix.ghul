@@ -1,0 +1,89 @@
+use default
+
+symbols(counts: Map[char, bigint]) -> char[] =>
+    counts |> map((symbol, _) => symbol) |> sort() |> list()
+
+cumulative(counts: Map[char, bigint]) -> Map[char, bigint] =>
+    let ordered = symbols(counts) in
+    ordered
+        |> zip(
+            ordered |> scan(0n, (total, symbol) => total + counts[symbol])
+        )
+        |> MAP()
+
+use Encoding = (bigint, int, Map[char, bigint])
+
+encode(message: string, radix: bigint) -> Encoding =>
+    let
+        counts =
+            message
+                |> frequencies()
+                |> map((symbol, n) => (symbol, bigint(n)))
+                |> MAP(),
+        before = cumulative(counts),
+        base = bigint(message.length),
+        (lower, product) =
+            message
+                |> reduce(
+                    (0n, 1n),
+                    ((lower, product), symbol) => (
+                        lower * base + before[symbol] * product,
+                        product * counts[symbol]
+                    )
+                ),
+        power = product |> digits(radix) |> count() - 1
+    in
+        ((lower + product - 1n) / bigint.pow(radix, power), power, counts)
+
+decode(
+    encoded: bigint,
+    power: int,
+    counts: Map[char, bigint],
+    radix: bigint
+) -> string =>
+    let
+        before = cumulative(counts),
+        ordered = symbols(counts),
+        base = counts |> map((_, n) => n) |> sum()
+    in
+        stream(
+            (encoded * bigint.pow(radix, power), int(base) - 1),
+            (value, position) =>
+                if position < 0 then
+                    null
+                else
+                    let
+                        weight = bigint.pow(base, position),
+                        symbol =
+                            (
+                                ordered
+                                    |> filter(s =>
+                                        before[s] <= value / weight
+                                    )
+                                    |> last()
+                            )!
+                    in
+                        (
+                            symbol,
+                            (
+                                (value - weight * before[symbol]) /
+                                counts[symbol],
+                                position - 1
+                            )
+                        )
+                fi
+        )
+            |> join("")
+
+for
+    message in [
+        "DABDDB", "DABDDBBDDBA", "ABRACADABRA", "TOBEORNOTTOBEORTOBEORNOT"
+    ]
+do
+    let (encoded, power, counts) = encode(message, 10n)
+
+    assert decode(encoded, power, counts, 10n) =~ message
+        else "decoding failed"
+
+    write_line("{message,-25} => {encoded,19} * 10^{power}")
+od

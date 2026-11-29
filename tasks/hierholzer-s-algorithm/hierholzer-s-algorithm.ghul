@@ -1,0 +1,44 @@
+use default
+
+walk(path: int{}, circuit: int{}, edges: int[][]) -> int{} =>
+    case path
+    when [] then circuit
+    when [vertex, ..rest] then
+        case edges[vertex]
+        when [next, ..more] then
+            walk(
+                [next] ++ path,
+                circuit,
+                edges
+                    |> index()
+                    |> map((i, out) =>
+                        if i == vertex then more |> list() else out fi
+                    )
+                    |> list()
+            )
+        else walk(rest, [vertex] ++ circuit, edges)
+        esac
+    esac
+
+in_degree(edges: int[][], vertex: int) -> int =>
+    edges |> flat_map(out => out) |> count(to => to == vertex)
+
+is_balanced(edges: int[][]) -> bool =>
+    0..edges.count
+        |> all(vertex => in_degree(edges, vertex) == edges[vertex].count)
+
+euler_circuit(edges: int[][]) -> string =>
+    let
+        circuit = walk([0], [], edges),
+        edge_count = edges |> map(out => out.count) |> sum()
+    in
+        if is_balanced(edges) /\ circuit |> count() == edge_count + 1 then
+            circuit |> join(" -> ")
+        else
+            "No Eulerian circuit exists"
+        fi
+
+write_line(euler_circuit([[1], [2], [0]]))
+write_line(euler_circuit([[1, 6], [2], [0, 3], [4], [2, 5], [0], [4]]))
+write_line(euler_circuit([[1], [2], []]))
+write_line(euler_circuit([[1], [0], [3], [2]]))

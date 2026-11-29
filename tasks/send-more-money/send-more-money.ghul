@@ -1,0 +1,97 @@
+use default
+
+use Assignment = (char, int)[]
+
+digit_of(assignment: Assignment, letter: char) -> int? =>
+    assignment |> find_map((c, d) => if c == letter then d else null fi)
+
+value(assignment: Assignment, word: string, column: int) -> int =>
+    if column < word.length then
+        (digit_of(assignment, word[word.length - 1 - column]))!
+    else
+        0
+    fi
+
+letters_in(words: string[], column: int) -> char[] =>
+    words
+        |> filter(word => column < word.length)
+        |> map(word => word[word.length - 1 - column])
+        |> distinct()
+        |> list()
+
+extend(
+    assignment: Assignment,
+    letters: char[],
+    words: string[]
+) -> Assignment{} =>
+    case letters
+    when [] then [assignment]
+    when [letter, ..rest] then
+        if digit_of(assignment, letter)? then
+            extend(assignment, rest, words)
+        else
+            0..10
+                |> filter(d => !(assignment |> any((_, used) => used == d)))
+                |> filter(d =>
+                    d != 0 \/ !(words |> any(word => word[0] == letter))
+                )
+                |> flat_map(d =>
+                    extend(
+                        assignment ++ [(letter, d)] |> list(),
+                        rest,
+                        words
+                    )
+                )
+        fi
+    esac
+
+column_sum(
+    addends: string[],
+    assignment: Assignment,
+    column: int,
+    carry: int
+) -> int =>
+    addends |> map(word => value(assignment, word, column)) |> sum() + carry
+
+solve(
+    addends: string[],
+    total: string,
+    assignment: Assignment,
+    column: int,
+    carry: int
+) -> Assignment{} =>
+    if column == total.length then
+        if carry == 0 then [assignment] else [] fi
+    else
+        let words = addends ++ [total] |> list() in
+        assignment
+            |> extend(letters_in(words, column), words)
+            |> filter(next =>
+                column_sum(addends, next, column, carry) % 10 ==
+                value(next, total, column)
+            )
+            |> flat_map(next =>
+                solve(
+                    addends,
+                    total,
+                    next,
+                    column + 1,
+                    column_sum(addends, next, column, carry) / 10
+                )
+            )
+    fi
+
+number(assignment: Assignment, word: string) -> long =>
+    word
+        |> map(letter => (digit_of(assignment, letter))!)
+        |> reduce(0L, (n, d) => n * 10L + d)
+
+let addends = ["SEND", "MORE"]
+let total = "MONEY"
+
+for assignment in solve(addends, total, [], 0, 0) do
+    let numbers =
+        addends |> map(word => number(assignment, word)) |> join(" + ")
+
+    write_line("{numbers} = {number(assignment, total)}")
+od

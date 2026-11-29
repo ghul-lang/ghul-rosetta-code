@@ -1,0 +1,128 @@
+use default
+
+enum Mode is
+    WHOLE,
+    PARTIAL,
+    OVERKILL
+si
+
+is_space(grapheme) => grapheme[0].is_white_space
+
+is_punctuation(grapheme) => grapheme[0].is_punctuation
+
+fold(text, ignore_case) => if ignore_case then text.to_lower() else text fi
+
+redact_partial(text, target, ignore_case) =>
+    let
+        units = text |> graphemes() |> list(),
+        wanted = fold(target, ignore_case),
+        width = target |> graphemes() |> count(),
+        starts =
+            units
+                |> windows(width)
+                |> index()
+                |> filter(w =>
+                    fold(w.value |> join(""), ignore_case) =~ wanted
+                )
+                |> map(w => w.index)
+                |> SET(),
+        covered = at => 0..width |> any(k => starts.contains(at - k))
+    in
+        units
+            |> index()
+            |> map(u => if covered(u.index) then "X" else u.value fi)
+            |> join("")
+
+redact_word(
+    word: string[],
+    target: string,
+    mode: Mode,
+    ignore_case: bool
+) -> string{} =>
+    let
+        lead = word |> take_while(is_punctuation) |> count(),
+        rest = word |> skip(lead),
+        trail = rest |> reverse() |> take_while(is_punctuation) |> count(),
+        core = rest |> skip_last(trail) |> list(),
+        text = fold(core |> join(""), ignore_case),
+        wanted = fold(target, ignore_case),
+        hit =
+            if mode == Mode.WHOLE then
+                text =~ wanted
+            else
+                text.contains(wanted)
+            fi
+    in
+        word
+            |> take(lead)
+            |> cat(if hit then core |> map(_ => "X") else core fi)
+            |> cat(rest |> take_last(trail))
+
+redact_words(text, target, mode, ignore_case) =>
+    text
+        |> graphemes()
+        |> group((a, b) => is_space(a) == is_space(b))
+        |> map(token =>
+            if is_space(token[0]) then
+                token
+            else
+                redact_word(token, target, mode, ignore_case)
+            fi
+        )
+        |> flatten()
+        |> join("")
+
+redact(
+    text: string,
+    target: string,
+    mode: Mode,
+    ignore_case: bool
+) -> string =>
+    if mode == Mode.PARTIAL then
+        redact_partial(text, target, ignore_case)
+    else
+        redact_words(text, target, mode, ignore_case)
+    fi
+
+label(mode, ignore_case) =>
+    let
+        scope = if mode == Mode.WHOLE then "w" else "p" fi,
+        sensitivity = if ignore_case then "i" else "s" fi,
+        overkill = if mode == Mode.OVERKILL then "o" else "n" fi
+    in
+        "[{scope}|{sensitivity}|{overkill}]"
+
+let sentence =
+    "Tom? Toms bottom tomato is in his stomach while playing the "
+    "\"Tom-tom\" brand tom-toms. That's so tom."
+
+let options = [
+    (Mode.WHOLE, false),
+    (Mode.WHOLE, true),
+    (Mode.PARTIAL, false),
+    (Mode.PARTIAL, true),
+    (Mode.OVERKILL, false),
+    (Mode.OVERKILL, true)
+]
+
+for target in ["Tom", "tom"] do
+    write_line("Redact '{target}':")
+
+    for (mode, ignore_case) in options do
+        let redacted = redact(sentence, target, mode, ignore_case)
+
+        write_line("{label(mode, ignore_case)} {redacted}")
+    od
+
+    write_line("")
+od
+
+let emoji = "🧑 👨 🧔 👨‍👩‍👦"
+
+write_line(emoji)
+
+for target in ["👨", "👨‍👩‍👦"] do
+    write_line(
+        "Redact '{target}' [w] {redact(emoji, target, Mode.WHOLE, false)}"
+    )
+od

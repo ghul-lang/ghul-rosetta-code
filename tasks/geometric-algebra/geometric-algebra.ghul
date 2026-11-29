@@ -1,0 +1,109 @@
+use default
+use Ghul.Math.BitOperations
+
+let dimension = 5
+let blades = 1 << dimension
+
+struct Multivector(terms: double[])
+
+reordering_sign(a: int, b: int) -> double =>
+    let swaps =
+        1..dimension
+            |> map(shift => BitOperations.pop_count(uint((a >> shift) & b)))
+            |> sum()
+    in
+    if swaps % 2 == 0 then 1.0 else -1.0 fi
+
++(x: Multivector, y: Multivector) -> Multivector =>
+    Multivector(
+        0..blades |> map(blade => x.terms[blade] + y.terms[blade]) |> list()
+    )
+
+*(x: Multivector, y: Multivector) -> Multivector =>
+    Multivector(
+        0..blades
+            |> map(blade =>
+                0..blades
+                    |> map(a =>
+                        let b = a ^ blade in
+                        reordering_sign(a, b) * x.terms[a] * y.terms[b]
+                    )
+                    |> sum()
+            )
+            |> list()
+    )
+
+*(x: Multivector, k: double) -> Multivector =>
+    Multivector(x.terms |> map(term => term * k) |> list())
+
+≈(x: Multivector, y: Multivector) -> bool =>
+    0..blades |> all(blade => abs(x.terms[blade] - y.terms[blade]) < 1.0e-9)
+
+e(i: int) -> Multivector =>
+    Multivector(
+        0..blades
+            |> map(blade => if blade == 1 << i then 1.0 else 0.0 fi)
+            |> list()
+    )
+
+inner(x: Multivector, y: Multivector) -> Multivector =>
+    (x * y + y * x) * 0.5
+
+let random = Ghul.Random(2026)
+
+let zero = Multivector(repeat(0.0, blades) |> list())
+
+random_vector() -> Multivector =>
+    0..dimension
+        |> map(i => e(i) * random.next_double())
+        |> reduce(zero, `+)
+
+random_multivector() -> Multivector =>
+    Multivector(0..blades |> map(_ => random.next_double()) |> list())
+
+laws() -> bool[] =>
+    let
+        a = random_multivector(),
+        b = random_multivector(),
+        c = random_multivector(),
+        x = random_vector()
+    in
+        [
+            (a * b) * c ≈ a * (b * c),
+            a * (b + c) ≈ a * b + a * c,
+            (a + b) * c ≈ a * c + b * c,
+            (x * x).terms |> skip(1) |> all(term => abs(term) < 1.0e-9)
+        ]
+
+write_line("The inner product of e(i) and e(j) for i and j from 0 to 4:")
+
+for i in 0..dimension do
+    let row =
+        0..dimension
+            |> map(j => "{inner(e(i), e(j)).terms[0],3:F0}")
+            |> join("")
+
+    write_line(row)
+od
+
+let descriptions = [
+    "(ab)c = a(bc)",
+    "a(b + c) = ab + ac",
+    "(a + b)c = ac + bc",
+    "x squared is a real number"
+]
+
+write_line("")
+write_line("For random multivectors a, b, c and a random vector x:")
+
+for (description, holds) in descriptions |> zip(laws()) do
+    write_line("{description}: {holds}")
+od
+
+let repeats =
+    1::1000
+        |> map(_ => laws() |> all(holds => holds))
+        |> count(holds => holds)
+
+write_line("")
+write_line("All four held in {repeats} of 1000 further trials")

@@ -1,0 +1,102 @@
+use default
+
+union Regex is
+    EMPTY
+    EPSILON
+    CHARACTER(value: char)
+    UNION(left: Regex, right: Regex)
+    CONCATENATION(left: Regex, right: Regex)
+    STAR(inner: Regex)
+si
+
+use Regex.*
+
++(left: Regex, right: Regex) -> Regex => UNION(left, right)
+
+*(left: Regex, right: Regex) -> Regex => CONCATENATION(left, right)
+
+show(regex: Regex) -> string =>
+    case regex
+    when _: EMPTY then "0"
+    when _: EPSILON then "1"
+    when c: CHARACTER then "{c.value}"
+    when u: UNION then "{show(u.left)}+{show(u.right)}"
+    when c: CONCATENATION then "({show(c.left)})({show(c.right)})"
+    when s: STAR then "({show(s.inner)})*"
+    esac
+
+union_of(left: Regex, right: Regex) -> Regex =>
+    case (left, right)
+    when (x, y) /\ x =~ y then x
+    when (u: UNION, _) then simplify_once(u.left + (u.right + right))
+    when (_: EMPTY, y) then y
+    when (x, _: EMPTY) then x
+    else left + right
+    esac
+
+concatenation_of(left: Regex, right: Regex) -> Regex =>
+    case (left, right)
+    when (_: EPSILON, y) then y
+    when (x, _: EPSILON) then x
+    when (_: EMPTY, _) then EMPTY
+    when (_, _: EMPTY) then EMPTY
+    when (c: CONCATENATION, _) then
+        simplify_once(c.left * (c.right * right))
+    else left * right
+    esac
+
+simplify_once(regex: Regex) -> Regex =>
+    case regex
+    when u: UNION then
+        union_of(simplify_once(u.left), simplify_once(u.right))
+    when c: CONCATENATION then
+        concatenation_of(simplify_once(c.left), simplify_once(c.right))
+    when s: STAR then
+        let inner = simplify_once(s.inner) in
+        case inner
+        when _: EMPTY then EPSILON
+        when _: EPSILON then EPSILON
+        else STAR(inner)
+        esac
+    else regex
+    esac
+
+simplify(regex: Regex) -> Regex =>
+    iterate(regex, simplify_once)
+        |> pairwise()
+        |> find_map((before, after) =>
+            if before =~ after then after else null fi
+        )!
+
+brzozowski(a: Regex[][], b: Regex[]) -> Regex =>
+    let
+        n = b.count - 1,
+        star = STAR(a[n][n]),
+        tail = star * b[n]
+    in
+        if n == 0 then
+            tail
+        else
+            brzozowski(
+                [
+                    [a[i][j] + a[i][n] * (star * a[n][j]) for j in 0..n]
+                    for i in 0..n
+                ],
+                [b[i] + a[i][n] * tail for i in 0..n]
+            )
+        fi
+
+let a = [
+    [EMPTY, CHARACTER('a'), CHARACTER('b')],
+    [CHARACTER('b'), EMPTY, CHARACTER('a')],
+    [CHARACTER('a'), CHARACTER('b'), EMPTY]
+]
+
+let b = [EPSILON, EMPTY, EMPTY]
+let regex = brzozowski(a, b)
+
+write_line(show(regex))
+write_line("")
+write_line("which simplifies to:")
+write_line("")
+write_line(show(simplify(regex)))

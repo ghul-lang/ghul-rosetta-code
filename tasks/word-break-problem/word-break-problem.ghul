@@ -1,0 +1,38 @@
+use default
+
+word_breaks(text: string, dictionary: string[]) -> string[]{} is
+    if text.length == 0 then
+        yield []
+    else
+        for word in dictionary |> filter(word => text.starts_with(word)) do
+            for
+                rest in word_breaks(text.substring(word.length), dictionary)
+            do
+                yield [word] ++ rest |> list()
+            od
+        od
+    fi
+si
+
+report(text: string, dictionary: string[]) is
+    let breaks = text |> word_breaks(dictionary) |> list()
+
+    write_line("String = {text}, Dictionary = {dictionary}")
+    write_line("Solutions = {breaks.count}")
+
+    for words in breaks do
+        write_line("  Word Break = {words}")
+    od
+
+    write_line("")
+si
+
+let simple = ["a", "aa", "b", "ab", "aab"]
+let letters = ["abc", "a", "ac", "b", "c", "cb", "d"]
+
+report("aab", simple)
+report("aa b", simple)
+
+for text in ["abcd", "abbc", "abcbcd", "acdbc", "abcdd"] do
+    report(text, letters)
+od
