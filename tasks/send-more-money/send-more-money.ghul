@@ -64,7 +64,8 @@ solve(
         if carry == 0 then [assignment] else [] fi
     else
         let words = addends ++ [total] |> list() in
-        extend(assignment, letters_in(words, column), words)
+        assignment
+            |> extend(letters_in(words, column), words)
             |> filter(next =>
                 column_sum(addends, next, column, carry) % 10 ==
                 value(next, total, column)

@@ -35,24 +35,22 @@ blacken(tree: Tree) -> Tree =>
     else tree
     esac
 
-insert(tree: Tree, key: int) -> Tree is
-    grow(t: Tree) -> Tree =>
-        case t
-        when _: EMPTY then NODE(RED, EMPTY, key, EMPTY)
-        when (~BLACK, l, k, r): NODE then
-            if key < k then balance(grow(l), k, r)
-            elif key > k then balance(l, k, grow(r))
-            else t
-            fi
-        when (_, l, k, r): NODE then
-            if key < k then NODE(RED, grow(l), k, r)
-            elif key > k then NODE(RED, l, k, grow(r))
-            else t
-            fi
-        esac
+grow(tree: Tree, key: int) -> Tree =>
+    case tree
+    when _: EMPTY then NODE(RED, EMPTY, key, EMPTY)
+    when (~BLACK, l, k, r): NODE then
+        if key < k then balance(grow(l, key), k, r)
+        elif key > k then balance(l, k, grow(r, key))
+        else tree
+        fi
+    when (_, l, k, r): NODE then
+        if key < k then NODE(RED, grow(l, key), k, r)
+        elif key > k then NODE(RED, l, k, grow(r, key))
+        else tree
+        fi
+    esac
 
-    blacken(grow(tree))
-si
+insert(tree: Tree, key: int) -> Tree => blacken(grow(tree, key))
 
 reddened(tree: Tree) -> Tree =>
     case tree
@@ -104,29 +102,33 @@ join(left: Tree, right: Tree) -> Tree =>
     when ((~RED, a, x, b): NODE, c) then NODE(RED, a, x, join(b, c))
     esac
 
-remove(tree: Tree, key: int) -> Tree is
-    shrink(t: Tree) -> Tree =>
-        case t
-        when _: EMPTY then t
-        when (_, l, k, r): NODE then
-            if key < k then
-                case l
-                when (~BLACK, _, _, _): NODE then
-                    balance_left(shrink(l), k, r)
-                else NODE(RED, shrink(l), k, r)
-                esac
-            elif key > k then
-                case r
-                when (~BLACK, _, _, _): NODE then
-                    balance_right(l, k, shrink(r))
-                else NODE(RED, l, k, shrink(r))
-                esac
-            else join(l, r)
-            fi
-        esac
+shrink(tree: Tree, key: int) -> Tree =>
+    case tree
+    when _: EMPTY then tree
+    when (_, l, k, r): NODE then
+        if key < k then
+            case l
+            when (~BLACK, _, _, _): NODE then
+                balance_left(shrink(l, key), k, r)
+            else NODE(RED, shrink(l, key), k, r)
+            esac
+        elif key > k then
+            case r
+            when (~BLACK, _, _, _): NODE then
+                balance_right(l, k, shrink(r, key))
+            else NODE(RED, l, k, shrink(r, key))
+            esac
+        else join(l, r)
+        fi
+    esac
 
-    blacken(shrink(tree))
-si
+remove(tree: Tree, key: int) -> Tree => blacken(shrink(tree, key))
+
+is_red(tree: Tree) -> bool =>
+    case tree
+    when (~RED, _, _, _): NODE then true
+    else false
+    esac
 
 black_height(tree: Tree) -> int? =>
     case tree
@@ -134,19 +136,13 @@ black_height(tree: Tree) -> int? =>
     when (color, l, _, r): NODE then
         let
             left = black_height(l),
-            right = black_height(r),
-            red_child =
-                (child: Tree) =>
-                    case child
-                    when (~RED, _, _, _): NODE then true
-                    else false
-                    esac
+            right = black_height(r)
         in
             if
                 left? /\
                 right? /\
                 left == right /\
-                !(color == RED /\ (red_child(l) \/ red_child(r)))
+                !(color == RED /\ (is_red(l) \/ is_red(r)))
             then
                 left + if color == BLACK then 1 else 0 fi
             else null
@@ -168,7 +164,7 @@ is_valid(tree: Tree) -> bool =>
     when (~RED, _, _, _): NODE then false
     else
         black_height(tree)? /\
-        keys(tree) |> pairwise() |> all((a, b) => a < b)
+        tree |> keys() |> pairwise() |> all((a, b) => a < b)
     esac
 
 show(tree: Tree, indent: string) -> string{} is
@@ -191,10 +187,10 @@ assert grown |> all(is_valid) else "a tree broke the red-black rules"
 
 write_line("Inserted: {inserted |> join(" ")}")
 write_line("")
-write_line("Tree of {keys(full) |> count()} keys, right branch above:")
-show(full, "") |> each(write_line)
+write_line("Tree of {full |> keys() |> count()} keys, right branch above:")
+full |> show("") |> each(write_line)
 write_line("")
-write_line("In order: {keys(full) |> join(" ")}")
+write_line("In order: {full |> keys() |> join(" ")}")
 
 let doomed = inserted |> distinct() |> step(2) |> list()
 let shrunk = doomed |> scan(full, remove) |> list()
@@ -205,7 +201,7 @@ assert shrunk |> all(is_valid) else "a tree broke the red-black rules"
 write_line("")
 write_line("Deleted: {doomed |> join(" ")}")
 write_line("")
-write_line("Tree of {keys(rest) |> count()} keys:")
-show(rest, "") |> each(write_line)
+write_line("Tree of {rest |> keys() |> count()} keys:")
+rest |> show("") |> each(write_line)
 write_line("")
-write_line("In order: {keys(rest) |> join(" ")}")
+write_line("In order: {rest |> keys() |> join(" ")}")

@@ -45,7 +45,7 @@ stages(targets: string[]) -> string{} =>
 show(targets: string[]) is
     write_line("Compile order for {targets |> join(" and ")}:")
 
-    for (n, stage) in stages(targets) |> index() do
+    for (n, stage) in targets |> stages() |> index() do
         write_line("  {n + 1}: {stage}")
     od
 

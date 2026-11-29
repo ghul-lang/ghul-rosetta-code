@@ -15,7 +15,7 @@ word_breaks(text: string, dictionary: string[]) -> string[]{} is
 si
 
 report(text: string, dictionary: string[]) is
-    let breaks = word_breaks(text, dictionary) |> list()
+    let breaks = text |> word_breaks(dictionary) |> list()
 
     write_line("String = {text}, Dictionary = {dictionary}")
     write_line("Solutions = {breaks.count}")

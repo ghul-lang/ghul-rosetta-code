@@ -61,7 +61,7 @@ random_vector() -> Multivector =>
 random_multivector() -> Multivector =>
     Multivector(0..blades |> map(_ => random.next_double()) |> list())
 
-laws() -> bool[] is
+laws() -> bool[] =>
     let
         a = random_multivector(),
         b = random_multivector(),
@@ -74,7 +74,6 @@ laws() -> bool[] is
             (a + b) * c ≈ a * c + b * c,
             (x * x).terms |> skip(1) |> all(term => abs(term) < 1.0e-9)
         ]
-si
 
 write_line("The inner product of e(i) and e(j) for i and j from 0 to 4:")
 
