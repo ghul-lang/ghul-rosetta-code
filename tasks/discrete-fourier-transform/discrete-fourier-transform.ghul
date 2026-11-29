@@ -1,0 +1,45 @@
+use default
+
+transform(x: complex[], direction: double) -> complex[] is
+    let n = x.count
+
+    component(m: int) -> complex =>
+        0..n
+            |> map(k =>
+                x[k] *
+                complex.from_polar_coordinates(
+                    1.0,
+                    direction * 2.0 * pi * double(k * m) / double(n)
+                )
+            )
+            |> reduce(0r, (total, term) => total + term)
+
+    0..n |> map(component) |> list()
+si
+
+dft(x: complex[]) -> complex[] => transform(x, -1.0)
+
+inverse_dft(x: complex[]) -> complex[] =>
+    transform(x, 1.0) |> map(c => c / x.count) |> list()
+
+tidy(v: double) -> double => if abs(v) < 1.0e-12 then 0.0 else v fi
+
+clean(c: complex) -> complex => complex(tidy(c.real), tidy(c.imaginary))
+
+show(c: complex) -> string =>
+    if c.imaginary == 0.0 then
+        "{c.real:F4}"
+    else
+        let sign = if c.imaginary < 0.0 then "-" else "+" fi in
+        "{c.real:F4}{sign}{abs(c.imaginary):F4}i"
+    fi
+
+let sequence = [2, 3, 5, 7, 11] |> map(n => complex(n, 0.0)) |> list()
+let transformed = dft(sequence) |> map(clean) |> list()
+let restored = inverse_dft(transformed) |> map(clean) |> list()
+
+write_line("Original sequence: {sequence |> map(show) |> join()}")
+write_line(
+    "Discrete Fourier transform: {transformed |> map(show) |> join()}"
+)
+write_line("Inverse transform: {restored |> map(show) |> join()}")
