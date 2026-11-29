@@ -13,7 +13,7 @@ use Step = (bigint, bigint, int)
 next_digit((root, remainder, _): Step, pair: int) -> Step =>
     let
         value = remainder * 100n + bigint(pair),
-        trial = (d: int) => (20n * root + bigint(d)) * bigint(d),
+        trial = d => (20n * root + bigint(d)) * bigint(d),
         digit = (0..10 |> filter(d => trial(d) <= value) |> last())!
     in
         (10n * root + bigint(digit), value - trial(digit), digit)

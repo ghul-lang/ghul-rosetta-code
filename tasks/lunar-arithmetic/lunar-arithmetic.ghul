@@ -35,8 +35,7 @@ let inputs: long[][] = [
     [123, 32192, 415, 8]
 ]
 
-let groups =
-    inputs |> map((numbers: long[]) => numbers |> map(Lunar) |> list())
+let groups = inputs |> map(numbers => numbers |> map(Lunar) |> list())
 
 write_line("Lunar addition:")
 
@@ -61,7 +60,7 @@ let evens =
 let squares = 0..20 |> map(n => Lunar(n) * Lunar(n))
 
 let factorials =
-    1L::20L |> map((n: long) => 1L::n |> map(Lunar) |> reduce(Lunar(9), `*))
+    1L::20L |> map(n => 1L::n |> map(Lunar) |> reduce(Lunar(9), `*))
 
 write_line("")
 write_line("The first 20 distinct lunar even numbers:")

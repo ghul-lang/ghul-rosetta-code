@@ -2,7 +2,7 @@ use default
 
 rebase(n: bigint, from_base: bigint, to_base: bigint) -> bigint =>
     let power =
-        (position: int) => bigint.pow(
+        position => bigint.pow(
             to_base,
             int(rebase(bigint(position), from_base, to_base))
         )
