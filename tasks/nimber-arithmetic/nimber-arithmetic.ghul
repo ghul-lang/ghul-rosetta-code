@@ -1,0 +1,56 @@
+use default
+use Ghul.Math.BitOperations
+
+struct Nimber(value: int public) is
+    to_string() -> string => "{value}"
+si
+
+⊕(a: Nimber, b: Nimber) -> Nimber => Nimber(a.value ^ b.value)
+
+⊗(a: Nimber, b: Nimber) -> Nimber => Nimber(product(a.value, b.value))
+
+lowest_bit(n: int) -> int => n & -n
+
+product(x: int, y: int) -> int =>
+    if x < 2 \/ y < 2 then
+        x * y
+    elif x > lowest_bit(x) then
+        product(lowest_bit(x), y) ^ product(x ^ lowest_bit(x), y)
+    elif y > lowest_bit(y) then
+        product(y, x)
+    else
+        let shared =
+            BitOperations.trailing_zero_count(x) &
+            BitOperations.trailing_zero_count(y)
+
+        if shared == 0 then
+            x * y
+        else
+            let shift = lowest_bit(shared)
+
+            product(product(x >> shift, y >> shift), 3 << (shift - 1))
+        fi
+    fi
+
+table(symbol: string, operation: (Nimber, Nimber) -> Nimber) is
+    let numbers = 0..16 |> map(n => Nimber(n)) |> list()
+
+    write_line(" {symbol} |{numbers |> map(n => "{n,3}") |> join("")}")
+    write_line("--- {repeat("-", 48) |> join("")}")
+
+    for row in numbers do
+        let cells = numbers |> map(column => "{operation(row, column),3}")
+
+        write_line("{row,2} |{cells |> join("")}")
+    od
+
+    write_line("")
+si
+
+table("+", `⊕)
+table("*", `⊗)
+
+let (a, b) = (Nimber(21508), Nimber(42689))
+
+write_line("{a} + {b} = {a ⊕ b}")
+write_line("{a} * {b} = {a ⊗ b}")
