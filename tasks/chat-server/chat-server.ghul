@@ -7,7 +7,7 @@ class Member(nickname: string public, connection: Tcp.Connection public)
 
 let members = LIST[Member]()
 
-// A member whose connection fails is dropped, so nothing more is sent to it.
+// A member whose connection fails is dropped, so nothing more goes to it.
 tell(who: Member, what: string) -> Concurrency.Future is
     let sent = await who.connection.send_line(what)
 
