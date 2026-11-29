@@ -1,0 +1,65 @@
+use default
+
+union Network is
+    RESISTOR(ohms: double)
+    SERIES(left: Network, right: Network)
+    PARALLEL(left: Network, right: Network)
+si
+
+build(words: string{}, stack: Network{}) -> Network =>
+    case (words, stack)
+    when ([], [network]) then network
+    when (["+", ..rest], [b, a, ..others]) then
+        build(rest, [Network.SERIES(a, b)] ++ others)
+    when (["*", ..rest], [b, a, ..others]) then
+        build(rest, [Network.PARALLEL(a, b)] ++ others)
+    when ([word, ..rest], _) then
+        build(rest, [Network.RESISTOR(double.parse(word))] ++ stack)
+    else throw Ghul.Exception("malformed expression")
+    esac
+
+resistance(network: Network) -> double =>
+    case network
+    when r: Network.RESISTOR then r.ohms
+    when s: Network.SERIES then resistance(s.left) + resistance(s.right)
+    when p: Network.PARALLEL then
+        1.0 / (1.0 / resistance(p.left) + 1.0 / resistance(p.right))
+    esac
+
+symbol(network: Network) -> string =>
+    case network
+    when _: Network.RESISTOR then "r"
+    when _: Network.SERIES then "+"
+    when _: Network.PARALLEL then "*"
+    esac
+
+branches(network: Network, volts: double) -> (Network, double){} =>
+    case network
+    when s: Network.SERIES then
+        let share = volts / resistance(s)
+
+        [
+            (s.left, share * resistance(s.left)),
+            (s.right, share * resistance(s.right))
+        ]
+    when p: Network.PARALLEL then [(p.left, volts), (p.right, volts)]
+    else []
+    esac
+
+report(network: Network, volts: double, indent: string) -> string{} is
+    let ohms = resistance(network)
+    let amps = volts / ohms
+
+    let row = "{ohms,8:F3} {volts,8:F3} {amps,8:F3} {volts * amps,8:F3}"
+
+    yield "{row}  {indent}{symbol(network)}"
+
+    for (branch, branch_volts) in branches(network, volts) do
+        yield in report(branch, branch_volts, "{indent}| ")
+    od
+si
+
+let network = build("10 2 + 6 * 8 + 6 * 4 + 8 * 4 + 8 * 6 +" |> words(), [])
+
+write_line("     Ohm     Volt   Ampere     Watt  Network tree")
+report(network, 18.0, "") |> each(write_line)
