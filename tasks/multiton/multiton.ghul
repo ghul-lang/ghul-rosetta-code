@@ -72,9 +72,7 @@ write_line(
 
 let keys = ["one", "two", "three"]
 
-System.Threading.Tasks.Parallel.`for(0, 300, i => (
-    let _ = connections.get(keys[i % keys.count])
-))
+System.Threading.Tasks.Parallel.`for(0, 300, (i: int) -> void => connections.get(keys[i % keys.count]))
 
 write_line(
     "300 more requests over {keys.count} keys, in parallel: "

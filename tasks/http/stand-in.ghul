@@ -27,14 +27,14 @@ test_entry() is
     listener.prefixes.add(prefix)
     listener.start()
 
-    Concurrency.Future.run(() is
+    Concurrency.detach(Concurrency.Future.run(() is
         let context = listener.get_context()
         let body = Encoding.utf8.get_bytes("Hello from a local page\n")
 
         context.response.content_type = "text/plain"
         context.response.output_stream.write(body, 0, body.count)
         context.response.close()
-    si)
+    si))
 
     IO.Std.write(fetch(prefix))
 si

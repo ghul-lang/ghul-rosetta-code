@@ -34,7 +34,7 @@ si
 sieve() -> Future is
     let head mut = Numbers()
 
-    count_up(head)
+    Concurrency.detach(count_up(head))
 
     do
         let value = await head.receive()
@@ -44,7 +44,7 @@ sieve() -> Future is
 
             let rest = Numbers()
 
-            drop_multiples(prime, head, rest)
+            Concurrency.detach(drop_multiples(prime, head, rest))
 
             head = rest
         else

@@ -89,8 +89,8 @@ writer(name: string, lines: string[]) -> Future is
 si
 
 run(() is
-    main.serve()
-    reserve.serve()
+    Concurrency.detach(main.serve())
+    Concurrency.detach(reserve.serve())
 
     return Future.when_all([
         writer("Humpty Dumpty", [

@@ -48,7 +48,7 @@ test_entry() is
             throw Ghul.Exception("the listener has no address")
         fi
 
-    Concurrency.Future.run(() is
+    Concurrency.detach(Concurrency.Future.run(() is
         let tls = SslStream(listener.accept_tcp_client().get_stream())
 
         tls.authenticate_as_server(certificate)
@@ -67,7 +67,7 @@ test_entry() is
         tls.write(bytes, 0, bytes.count)
         tls.flush()
         tls.close()
-    si)
+    si))
 
     let handler = HttpClientHandler()
 

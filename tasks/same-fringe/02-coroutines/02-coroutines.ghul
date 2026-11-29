@@ -52,8 +52,8 @@ compare(first: Tree, second: Tree) -> Comparison is
     let left = WALKER(first)
     let right = WALKER(second)
 
-    left.walk()
-    right.walk()
+    Concurrency.detach(left.walk())
+    Concurrency.detach(right.walk())
 
     let leaves mut = 0
 
