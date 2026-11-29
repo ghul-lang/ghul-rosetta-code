@@ -33,7 +33,7 @@ product(x: int, y: int) -> int =>
     fi
 
 table(symbol: string, operation: (Nimber, Nimber) -> Nimber) is
-    let numbers = 0..16 |> map(n => Nimber(n)) |> list()
+    let numbers = 0..16 |> map(Nimber) |> list()
 
     write_line(" {symbol} |{numbers |> map(n => "{n,3}") |> join("")}")
     write_line("--- {repeat("-", 48) |> join("")}")
