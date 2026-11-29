@@ -7,7 +7,8 @@ rebase(n: bigint, from_base: bigint, to_base: bigint) -> bigint =>
             int(rebase(bigint(position), from_base, to_base))
         )
     in
-    digits(n, from_base)
+    n
+        |> digits(from_base)
         |> reverse()
         |> index()
         |> filter(d => d.value != 0n)

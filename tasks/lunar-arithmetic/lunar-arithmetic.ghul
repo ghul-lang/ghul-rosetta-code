@@ -13,7 +13,7 @@ si
         |> map(d => from_digits(scale(digits_of(a), d.value, d.index)))
         |> reduce(Lunar(0), `+)
 
-digits_of(n: Lunar) -> long{} => digits(n.value) |> reverse()
+digits_of(n: Lunar) -> long{} => n.value |> digits() |> reverse()
 
 from_digits(ds: long{}) -> Lunar =>
     Lunar(ds |> reverse() |> reduce(0L, (n, d) => n * 10L + d))
