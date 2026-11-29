@@ -1,6 +1,6 @@
 use default
 
-use Tasks.Thread
+use Concurrency.sleep
 
 // There is no portable way to play a sound from .NET, so the beat is shown
 // rather than heard: the first beat of each bar is TICK, the others tock.
@@ -18,7 +18,7 @@ metronome(beats_per_minute, beats_per_bar, bars) is
         let wait = int(due - clock.elapsed_milliseconds)
 
         if wait > 0 then
-            Thread.sleep(wait)
+            run(sleep(wait))
         fi
 
         let accent = beat % beats_per_bar == 0

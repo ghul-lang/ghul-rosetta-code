@@ -387,8 +387,7 @@ task_file(root: string, slug: string, name: string) -> string is
         return own
     fi
 
-    let parts = IO.Directory.get_directories(directory)
-    System.Array.sort(parts)
+    let parts = IO.Directory.get_directories(directory) |> sort()
 
     for part in parts do
         let written = IO.Path.combine(part, name)
@@ -479,7 +478,7 @@ file_digest(path: string) -> string =>
 // user and password for Special:BotPasswords, one per line, from a file outside the checkout.
 credentials() -> (user: string, password: string) is
     let path =
-        System.Environment.get_environment_variable("ROSETTA_CREDENTIALS") ??
+        Ghul.environment()["ROSETTA_CREDENTIALS"] ??
         IO.Path.combine(
             System.Environment.get_folder_path(System.Environment_SpecialFolder.USER_PROFILE),
             "secrets",
@@ -985,7 +984,7 @@ si
 // failed still waits before the next one starts. ROSETTA_PACE_SECONDS lengthens it when the
 // wiki is slow to answer.
 pace_ms() -> int is
-    let seconds = System.Environment.get_environment_variable("ROSETTA_PACE_SECONDS")
+    let seconds = Ghul.environment()["ROSETTA_PACE_SECONDS"]
     let parsed mut = 0
 
     if seconds? /\ int.try_parse(seconds, parsed ref) /\ parsed > 0 then
@@ -1250,7 +1249,7 @@ publish(root: string, slugs: LIST[string], dry_run: bool, target: string?, api: 
 
             refused = refused + 1
 
-            Tasks.Thread.sleep(pace_ms())
+            Concurrency.run(Concurrency.sleep(pace_ms()))
 
             continue
         yrt
@@ -1260,7 +1259,7 @@ publish(root: string, slugs: LIST[string], dry_run: bool, target: string?, api: 
 
             refused = refused + 1
 
-            Tasks.Thread.sleep(pace_ms())
+            Concurrency.run(Concurrency.sleep(pace_ms()))
 
             continue
         fi
@@ -1299,7 +1298,7 @@ publish(root: string, slugs: LIST[string], dry_run: bool, target: string?, api: 
             error.write_line("{entry.title}: {refusal.message}")
         yrt
 
-        Tasks.Thread.sleep(pace_ms())
+        Concurrency.run(Concurrency.sleep(pace_ms()))
     od
 
     if refused > 0 then
@@ -1337,9 +1336,7 @@ terminal_image(root: string, slug: string, directory: string) is
     TERMINAL_CAPTURE(task).assemble(directory, count)
 si
 
-let arguments = LIST[string](System.Environment.get_command_line_args())
-
-arguments.remove_at(0)
+let arguments = LIST[string](Process.arguments())
 
 if arguments.count == 0 then
     usage()

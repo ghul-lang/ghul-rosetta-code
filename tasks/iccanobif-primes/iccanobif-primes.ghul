@@ -12,13 +12,8 @@ fibonacci() -> bigint{} is
     od
 si
 
-reversed(value: bigint) -> bigint => (
-    let digits = value.to_string().to_char_array()
-
-    System.Array.reverse(digits)
-
-    bigint.parse(string(digits))
-)
+reversed(value: bigint) -> bigint =>
+    bigint.parse(value.to_string() |> reverse() |> string())
 
 let iccanobif =
     fibonacci() |> map(reversed) |> filter(is_prime) |> take(15) |> list()

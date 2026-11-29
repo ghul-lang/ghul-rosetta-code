@@ -30,7 +30,7 @@ parse_atom(text: string, at: int) -> Parsed => (
 
     if start >= text.length then
         Parsed.BAD("the expression ends too soon")
-    elif text[start] >= '0' /\ text[start] <= '9' then
+    elif text[start] ~ '0'::'9' then
         Parsed.OK(double(int(text[start]) - int('0')), start + 1)
     elif text[start] != '(' then
         Parsed.BAD("{text[start]} does not belong here")
@@ -98,13 +98,8 @@ parse_product(text: string, at: int) -> Parsed =>
 parse_sum(text: string, at: int) -> Parsed =>
     parse_run(text, at, "+-", parse_product)
 
-sorted_digits(text: string) -> string => (
-    let held = text |> filter(c => c.is_digit) |> ARRAY()
-
-    System.Array.sort(held)
-
-    string(held)
-)
+sorted_digits(text: string) -> string =>
+    text |> filter(c => c.is_digit) |> sort() |> string()
 
 runs_digits_together(text: string) -> bool =>
     (0..text.length - 1)
