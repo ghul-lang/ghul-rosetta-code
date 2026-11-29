@@ -1,0 +1,54 @@
+use default
+
+digit_value(c) => int(c) - int('0')
+
+pair_values(whole: string, fraction: string) -> int{} =>
+    "{whole}{fraction}"
+        |> chunk(2)
+        |> map(pair => 10 * digit_value(pair[0]) + digit_value(pair[1]))
+        |> cat(repeat(0))
+
+use Step = (bigint, bigint, int)
+
+next_digit((root, remainder, _): Step, pair: int) -> Step =>
+    let
+        value = remainder * 100n + bigint(pair),
+        trial = d => (20n * root + bigint(d)) * bigint(d),
+        digit = (0..10 |> filter(d => trial(d) <= value) |> last())!
+    in
+        (10n * root + bigint(digit), value - trial(digit), digit)
+
+square_root_digits(pairs: int{}) -> int{} =>
+    pairs
+        |> scan((0n, 0n, 0), next_digit)
+        |> skip(1)
+        |> map((_, _, digit) => digit)
+
+show(number: string, count: int) is
+    let (whole, fraction) =
+        case number.split(['.'])
+        when [whole, fraction] then (whole, fraction)
+        else (number, "")
+        esac
+
+    let padded_whole = whole.pad_left(whole.length + whole.length % 2, '0')
+    let padded_fraction = fraction.pad_right(
+        fraction.length + fraction.length % 2,
+        '0'
+    )
+    let point = padded_whole.length / 2
+
+    let digits =
+        square_root_digits(pair_values(padded_whole, padded_fraction))
+            |> take(count)
+            |> join("")
+
+    write_line("The square root of {number} to {count} digits:")
+    write_line("{digits[0..point]}.{digits[point..digits.length]}")
+    write_line("")
+si
+
+show("2", 500)
+show("144", 20)
+show("0.0625", 20)
+show("10.89", 20)

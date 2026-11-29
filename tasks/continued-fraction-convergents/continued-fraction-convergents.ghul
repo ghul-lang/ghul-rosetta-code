@@ -1,0 +1,44 @@
+use default
+
+rational_terms(m: long, n: long) -> long{} =>
+    stream(
+        (m, n),
+        (x, y) => if y == 0L then null else (x / y, (y, x % y)) fi
+    )
+
+quadratic_terms(a: long, b: long, m: long, n: long) -> long{} =>
+    let
+        radicand = a * b * b * n * n,
+        root = isqrt(radicand)
+    in
+        stream(
+            (m * n, n * n),
+            (p, q) =>
+                let
+                    term = (p + root) / q,
+                    next_p = term * q - p
+                in
+                    (term, (next_p, (radicand - next_p * next_p) / q))
+        )
+
+convergents(terms: long{}) -> (long, long){} =>
+    terms
+        |> scan(
+            ((0L, 1L), (1L, 0L)),
+            (((p0, q0), (p1, q1)), term) => (
+                (p1, q1),
+                (term * p1 + p0, term * q1 + q0)
+            )
+        )
+        |> skip(1)
+        |> map((_, latest) => latest)
+
+show(name, terms) is
+    write_line("{name,13} = {convergents(terms) |> join(", ")}")
+si
+
+show("415/93", rational_terms(415, 93))
+show("649/200", rational_terms(649, 200))
+show("sqrt(2)", quadratic_terms(2, 1, 0, 1) |> take(8))
+show("sqrt(5)", quadratic_terms(5, 1, 0, 1) |> take(8))
+show("golden ratio", quadratic_terms(5, 1, 1, 2) |> take(8))

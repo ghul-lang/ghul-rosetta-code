@@ -1,0 +1,121 @@
+use default
+use Text.StringSplitOptions
+
+is_integer(text) =>
+    text |> any(c => c.is_digit) /\
+    text |> index() |> all((i, c) => c.is_digit \/ (i == 0 /\ c == '-'))
+
+is_padded(text) => text.length > 1 /\ text[0] == '0'
+
+span(low: int, high: int, step: int, flipped: bool) -> int{} =>
+    let natural =
+        if low <= high then
+            from(low, step) |> take_while(* <= high)
+        else
+            from(low, -step) |> take_while(* >= high)
+        fi
+    in
+    if flipped then natural |> reverse() else natural fi
+
+numbers(
+    start: string,
+    finish: string,
+    step: int,
+    flipped: bool
+) -> string{} =>
+    let width =
+        if is_padded(start) \/ is_padded(finish) then
+            max(start.length, finish.length)
+        else
+            0
+        fi
+    in
+    span(int.parse(start), int.parse(finish), step, flipped)
+        |> map(n => "{n}".pad_left(width, '0'))
+
+first_code(text) => (text |> runes() |> first())!.value
+
+is_letter(text) => text |> runes() |> count() == 1
+
+letters(
+    start: string,
+    finish: string,
+    step: int,
+    flipped: bool
+) -> string{} =>
+    span(first_code(start), first_code(finish), step, flipped)
+        |> map(code => "{Text.Rune(code)}")
+
+range_values(
+    start: string,
+    finish: string,
+    increment: string
+) -> string{}? =>
+    let
+        step = if is_integer(increment) then int.parse(increment) else 0 fi,
+        flipped = step < 0
+    in
+        if step == 0 then
+            null
+        elif is_integer(start) /\ is_integer(finish) then
+            numbers(start, finish, abs(step), flipped)
+        elif is_letter(start) /\ is_letter(finish) then
+            letters(start, finish, abs(step), flipped)
+        else
+            null
+        fi
+
+brace_values(content: string) -> string{}? =>
+    case content.split("..", StringSplitOptions.NONE)
+    when [start, finish] then range_values(start, finish, "1")
+    when [start, finish, step] then range_values(start, finish, step)
+    else null
+    esac
+
+find_brace(text: string) -> (int, int, string{})? =>
+    0..text.length
+        |> filter(open => text[open] == '{')
+        |> map(open => (open, text.index_of('}', open)))
+        |> filter((open, close) => close > open)
+        |> find_map((open, close) =>
+            let content = text.substring(open + 1, close - open - 1) in
+            let values = brace_values(content) in
+            if values? then (open, close, values) else null fi
+        )
+
+expand(text: string) -> string{} is
+    if let (open, close, values) = find_brace(text) then
+        let prefix = text.substring(0, open)
+
+        for value in values do
+            for rest in expand(text.substring(close + 1)) do
+                yield "{prefix}{value}{rest}"
+            od
+        od
+    else
+        yield text
+    fi
+si
+
+let examples = [
+    "simpleNumberRising{{1..3}}.txt",
+    "simpleAlphaDescending-{{Z..X}}.txt",
+    "steppedDownAndPadded-{{10..00..5}}.txt",
+    "minusSignFlipsSequence {{030..20..-5}}.txt",
+    "reverseSteppedNumberRising{{1..6..-2}}.txt",
+    "combined-{{Q..P}}{{2..1}}.txt",
+    "emoji{{🌵..🌶}}{{🌽..🌾}}etc",
+    "li{{teral",
+    "rangeless{{}}empty",
+    "rangeless{{random}}string"
+]
+
+for example in examples do
+    write_line("{example} ->")
+
+    for result in expand(example) do
+        write_line("    {result}")
+    od
+
+    write_line("")
+od

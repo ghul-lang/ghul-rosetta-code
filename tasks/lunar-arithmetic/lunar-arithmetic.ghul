@@ -1,0 +1,88 @@
+use default
+
+struct Lunar(value: long) is
+    to_string() -> string => "{value}"
+si
+
++(a: Lunar, b: Lunar) -> Lunar =>
+    from_digits(add(digits_of(a), digits_of(b)))
+
+*(a: Lunar, b: Lunar) -> Lunar =>
+    digits_of(b)
+        |> index()
+        |> map(d => from_digits(scale(digits_of(a), d.value, d.index)))
+        |> reduce(Lunar(0), `+)
+
+digits_of(n: Lunar) -> long{} => n.value |> digits() |> reverse()
+
+from_digits(ds: long{}) -> Lunar =>
+    Lunar(ds |> reverse() |> reduce(0L, (n, d) => n * 10L + d))
+
+add(a: long{}, b: long{}) -> long{} =>
+    case (a, b)
+    when ([], _) then b
+    when (_, []) then a
+    when ([x, ..xs], [y, ..ys]) then [max(x, y)] ++ add(xs, ys)
+    esac
+
+scale(ds: long{}, d: long, shift: int) -> long{} =>
+    repeat(0L, shift) ++ (ds |> map(min(*, d)))
+
+let inputs: long[][] = [
+    [976, 348],
+    [23, 321],
+    [232, 35],
+    [123, 32192, 415, 8]
+]
+
+let groups = inputs |> map(numbers => numbers |> map(Lunar) |> list())
+
+write_line("Lunar addition:")
+
+for numbers in groups do
+    write_line(
+        "{numbers |> join(" + ")} = {numbers |> reduce(Lunar(0), `+)}"
+    )
+od
+
+write_line("")
+write_line("Lunar multiplication:")
+
+for numbers in groups do
+    write_line(
+        "{numbers |> join(" * ")} = {numbers |> reduce(Lunar(9), `*)}"
+    )
+od
+
+let evens =
+    from(0) |> map(n => Lunar(n) * Lunar(2)) |> distinct() |> take(20)
+
+let squares = 0..20 |> map(n => Lunar(n) * Lunar(n))
+
+let factorials =
+    1L::20L |> map(n => 1L::n |> map(Lunar) |> reduce(Lunar(9), `*))
+
+write_line("")
+write_line("The first 20 distinct lunar even numbers:")
+write_line(evens |> join(" "))
+
+write_line("")
+write_line("The first 20 lunar squares:")
+write_line(squares |> join(" "))
+
+write_line("")
+write_line("The first 20 lunar factorials:")
+write_line(factorials |> join(" "))
+
+let drop =
+    from(1)
+        |> map(n => (n, Lunar(n) * Lunar(n)))
+        |> pairwise()
+        |> find(((_, before), (_, after)) => after.value < before.value)
+
+write_line("")
+
+if let ((_, before), (n, after)) = drop then
+    write_line("The first lunar square smaller than the one before:")
+    write_line("{n} * {n} = {after}, and the one before is {before}")
+fi
