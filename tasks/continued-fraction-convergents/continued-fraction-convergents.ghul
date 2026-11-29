@@ -33,7 +33,7 @@ convergents(terms: long{}) -> (long, long){} =>
         |> skip(1)
         |> map((_, latest) => latest)
 
-show(name: string, terms: long{}) is
+show(name, terms) is
     write_line("{name,13} = {convergents(terms) |> join(", ")}")
 si
 

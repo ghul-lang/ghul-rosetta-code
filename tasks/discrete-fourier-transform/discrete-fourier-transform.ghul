@@ -22,11 +22,11 @@ dft(x: complex[]) -> complex[] => transform(x, -1.0)
 inverse_dft(x: complex[]) -> complex[] =>
     transform(x, 1.0) |> map(c => c / x.count) |> list()
 
-tidy(v: double) -> double => if abs(v) < 1.0e-12 then 0.0 else v fi
+tidy(v) => if abs(v) < 1.0e-12 then 0.0 else v fi
 
-clean(c: complex) -> complex => complex(tidy(c.real), tidy(c.imaginary))
+clean(c) => complex(tidy(c.real), tidy(c.imaginary))
 
-show(c: complex) -> string =>
+show(c) =>
     if c.imaginary == 0.0 then
         "{c.real:F4}"
     else
