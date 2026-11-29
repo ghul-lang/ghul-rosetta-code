@@ -1,0 +1,68 @@
+use default
+
+let dependencies = [
+    ("top1", "des1 ip1 ip2"),
+    ("top2", "des1 ip2 ip3"),
+    ("ip1", "extra1 ip1a ipcommon"),
+    ("ip2", "ip2a ip2b ip2c ipcommon"),
+    ("des1", "des1a des1b des1c"),
+    ("des1a", "des1a1 des1a2"),
+    ("des1c", "des1c1 extra1")
+]
+    |> map((file, listed) => (
+        file,
+        listed |> words() |> filter(need => !(need =~ file)) |> list()
+    ))
+    |> MAP()
+
+needs(file: string) -> string[] =>
+    if dependencies.contains_key(file) then dependencies[file] else [] fi
+
+level(file: string) -> int memo =>
+    (needs(file) |> map(level) |> max() ?? -1) + 1
+
+closure(file: string) -> string{} is
+    yield file
+
+    for need in needs(file) do
+        yield in closure(need)
+    od
+si
+
+is_needed(file: string) -> bool =>
+    dependencies |> any((_, others) => others |> contains(file))
+
+stages(targets: string[]) -> string{} =>
+    let groups =
+        targets
+            |> flat_map(closure)
+            |> distinct()
+            |> sort()
+            |> group_by(level)
+    in
+    groups.keys |> sort() |> map(depth => groups[depth] |> join(" "))
+
+show(targets: string[]) is
+    write_line("Compile order for {targets |> join(" and ")}:")
+
+    for (n, stage) in stages(targets) |> index() do
+        write_line("  {n + 1}: {stage}")
+    od
+
+    write_line("")
+si
+
+let top_levels =
+    dependencies.keys
+        |> filter(file => !is_needed(file))
+        |> sort()
+        |> list()
+
+write_line("Top level files: {top_levels |> join(" ")}")
+write_line("")
+
+for top in top_levels do
+    show([top])
+od
+
+show(top_levels)
