@@ -55,7 +55,9 @@ for method in methods do
         passed = passed + 1
         write_line("pass  {method.name}")
     catch e: Ghul.Exception
-        write_line("FAIL  {method.name}: {e.inner_exception?.message ?? e.message}")
+        write_line(
+            "FAIL  {method.name}: {e.inner_exception?.message ?? e.message}"
+        )
     yrt
 od
 
