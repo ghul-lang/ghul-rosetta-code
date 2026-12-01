@@ -1,37 +1,40 @@
 use default
-use System.Net.IPAddress
-use System.Net.Sockets.TcpClient
-use System.Net.Sockets.TcpListener
-use System.Threading.Thread
+use Net
 
-echo(client: TcpClient, number: int, log: (string) -> void) is
-    let stream = client.get_stream()
-    let reader = IO.StreamReader(stream), writer = IO.StreamWriter(stream)
-
-    writer.auto_flush = true
+echo(
+    connection: Tcp.Connection,
+    number: int,
+    log: (string) -> void
+) -> Concurrency.Future is
+    use connection
 
     log("client {number} connected")
 
-    while let line = reader.read_line() do
+    while let line = await connection.receive_line()! do
         log("client {number} said {line}")
-        writer.write("{line}\r\n")
+        await connection.send_line(line)!
     od
 
     log("client {number} went away")
-
-    client.dispose()
 si
 
-serve(listener: TcpListener, log: (string) -> void) is
+// Each client is served while the next is accepted, until the listener
+// stops accepting.
+serve(
+    listener: Tcp.Listener,
+    log: (string) -> void
+) -> Concurrency.Future is
     for number in from(1) do
-        let client = listener.accept_tcp_client()
+        let accepted = await listener.accept()
 
-        Thread(() => echo(client, number, log)).start()
+        if !accepted? then
+            return
+        fi
+
+        Concurrency.detach(echo(accepted!, number, log))
     od
 si
 
-let listener = TcpListener(IPAddress.loopback, 12321)
+let listener = use await Tcp.listen(Endpoint(Address.LOOPBACK, 12321))!
 
-listener.start()
-
-serve(listener, line => write_line(line))
+await serve(listener, line => write_line(line))

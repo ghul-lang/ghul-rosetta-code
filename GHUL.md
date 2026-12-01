@@ -201,7 +201,7 @@ A `;` separates two statements, or two simple declarations, on one line. A `;` a
 
 These rules decide where a line break ends a statement. The most common come first:
 
-- A line that starts with `.`, `?`, `|>` or `ref` continues the construct on the line above. So member chains, optional chains and thread-first chains can wrap.
+- A line that starts with `.`, `?`, `|>`, `&|>`, `||>` or `ref` continues the construct on the line above. So member chains, optional chains and thread-first chains can wrap.
 - A line that starts with `(`, `[`, `` `[ `` or an operator starts a new statement. Examples are a destructure assignment `(a, b) = …`, an array literal, and a prefix `!`. Such a line is never joined to the line above as a call, an index or an infix operand. To wrap an operator expression, put the operator at the end of the line: write `a +` and then the newline. Do not write the newline and then `+ a`.
 - Two string literals on adjacent lines join into one literal. If one statement ends with a string literal and the next statement starts with one, write a `;` between them. This is the one boundary that needs a written `;` (see [types and literals](#types-and-literals)).
 - A bare `return` at the end of a line is a void return when the next line starts with a closing keyword (`fi`, `si`, `od`, …). Otherwise the `return` takes the next line's expression as its value. A statement after a `return` in the same block is unreachable, so the two readings do not conflict.
@@ -360,7 +360,7 @@ ghūl widens a number implicitly, never narrows it. `int` widens to `long`, `sin
 
 - **An arithmetic or ordering operator** whose operands are two of these types widens the narrower operand and works in the wider type. So `3 * 0.5` is `1.5`, an `int` times a `long` is a `long`, and `n < 2.5` compares as `double`. Where two results are reachable, the narrower wins: `long * single` and `int * single` are `single`. `%` widens between `int` and `long`, and from either to `bigint`; shifts and the bitwise operators never widen. An operator over the exact operand types is always chosen over a widened one.
 - **A call argument** widens to the parameter's type, for a function, a method or a constructor: `sqrt(n)` with `n: int` calls `sqrt(double)`, and `values.add(n)` adds to a `LIST[double]`. An overload that takes the argument as it is wins over one the argument only reaches by widening, so with `f(int)` and `f(double)`, `f(n)` calls `f(int)`; among widened overloads the narrowest wins, so with `g(long)` and `g(double)`, `g(n)` calls `g(long)`. An `object` or type-parameter parameter takes the value as it is, unwidened.
-- **A typed slot**: a value stored in a local, field, property or indexer of a wider type, by a `let` with a type or by assignment, and a value returned from a function declared to return a wider type. So `let d: double = n`, `total = n` with `total: double`, `values[0] = n` with `values: LIST[double]`, and `return n` from a `-> double` function widen. A slot or parameter of the optional of a wider type, such as `double?`, takes the widened value too.
+- **A typed slot**: a value stored in a local, field, property or indexer of a wider type, by a `let` with a type or by assignment, and a value a function declared to return a wider type gives, by `return`, as its `=>` body or as the last statement of its body. So `let d: double = n`, `total = n` with `total: double`, `values[0] = n` with `values: LIST[double]`, and `return n` or a final `n` in a `-> double` function widen. A slot or parameter of the optional of a wider type, such as `double?`, takes the widened value too.
 - **A join**: the arms of an `if` or `case` expression, and the elements of an array literal, join to the widest of their types when each is one of these types or widens to it. `if c then 1 else 2.5 fi` is a `double`, and `[1, 2.5, 3L]` an array of `double`. Where the expression has an expected type, each arm or element widens to that type instead.
 
 A widening never reaches through a type argument: a `LIST[int]` is not a `LIST[double]`, and a tuple `(int, string)` doesn't widen to `(double, string)`, so the elements of a tuple don't widen in a join.
@@ -590,7 +590,7 @@ A method's signature is fully explicit, and so is a named function's in a file w
 
 A block body returns its value with an explicit `return`, or by ending with an expression. In a non-void body, the final statement is the function's return value on the fall-through path when its type is assignable to the declared return type. This holds with or without a `;` after the statement. An expression, an `if` or `case` expression, and a parenthesised block can each be this final value, the *tail*.
 
-- A tail with a non-void type that is not assignable to the return type is an error at the tail. To discard such a value, write `let _ = expr`.
+- A tail with a non-void type that is not assignable to the return type is an error at the tail: a non-void body ends in a value of its return type, or in an explicit `return`. A statement before the end is evaluated and its value dropped.
 - A void tail is a statement. Examples are a call with only side effects, and an `if` or `case` whose arms all diverge or only have side effects. The body falls off the end and returns the default value of the return type, and the compiler gives a `definite-return` warning.
 - An asynchronous function accepts a bare `T` value as its tail wherever it accepts `return T`.
 - Loops, `let`, assignments and `assert` never provide a tail value. Labelled statements and `try` blocks do not provide one either, until `try` has an expression form.
@@ -740,7 +740,7 @@ let product = scale(*, *);                // (int, int) -> int
 items |> each(log.write(*));              // the receiver is evaluated once
 ```
 
-The `*` is a whole argument of the call: `f(*, 2)` is a partial application. It belongs to the innermost argument list it is written in, so `f(g(*, 1), 2)` partially applies `g` and passes the result to `f`. An operator expression is a call of its operator, `a + b` being `+(a, b)`, so `*` as an operand partially applies the operator: `* + 1` is `x => x + 1`, `10 - *` is `x => 10 - x`, `* - *` takes two parameters, `- *` negates, and `xs |> filter(* < 3)` keeps the elements below three. The other operand is evaluated once, where the expression is written, and the operator is whichever the written operands would resolve to, a built-in, a static or an instance member alike. Only the operator node the `*` is an operand of becomes the function, so `(* + 1) * 2` multiplies a function by two and is an error. `??`, `/\` and `\/` evaluate their right operand only for some values of the left and cannot be partially applied. Where an operand is expected, `*` is a placeholder when an operator, a comma, a closing bracket or the end of the statement follows; otherwise it is the prefix operator `*` applied to what follows. Operator characters run together into one operator, so `-*` is the operator `-*`: the negation is written `- *`. Each `*` takes its type from the formal it stands in, exactly as a bare `_` argument does, so the call is resolved as any call is, with the written arguments choosing the overload. Where a function type is expected of the partial application - a declared slot, or a formal of the call it is an argument to - its parameter types type the `*` arguments first, one each in order, so the expected type can choose the overload where the written arguments alone would not: `let halve: (double) -> double = scale(*, 0.5)` picks the `double` overload of `scale`. A `*` whose type nothing decides, such as a lone `*` to an overloaded function with no expected type, is an error: write a function literal with a typed parameter instead. The callee can be a function, a method, a constructor, or a value of function type. A `*` cannot be combined with `~>`.
+The `*` is a whole argument of the call: `f(*, 2)` is a partial application. It belongs to the innermost argument list it is written in, so `f(g(*, 1), 2)` partially applies `g` and passes the result to `f`. An operator expression is a call of its operator, `a + b` being `+(a, b)`, so `*` as an operand partially applies the operator: `* + 1` is `x => x + 1`, `10 - *` is `x => 10 - x`, `* - *` takes two parameters, `- *` negates, and `xs |> filter(* < 3)` keeps the elements below three. The other operand is evaluated once, where the expression is written, and the operator is whichever the written operands would resolve to, a built-in, a static or an instance member alike. Only the operator node the `*` is an operand of becomes the function, so `(* + 1) * 2` multiplies a function by two and is an error. `??`, `/\` and `\/` evaluate their right operand only for some values of the left and cannot be partially applied. Where an operand is expected, `*` is a placeholder when an operator, a comma, a closing bracket or the end of the statement follows; otherwise it is the prefix operator `*` applied to what follows. Operator characters run together into one operator, so `-*` is the operator `-*`: the negation is written `- *`. Each `*` takes its type from the formal it stands in, exactly as a bare `_` argument does, so the call is resolved as any call is, with the written arguments choosing the overload. Where a function type is expected of the partial application - a declared slot, or a formal of the call it is an argument to - its parameter types type the `*` arguments first, one each in order, so the expected type can choose the overload where the written arguments alone would not: `let halve: (double) -> double = scale(*, 0.5)` picks the `double` overload of `scale`. A `*` whose type nothing decides, such as a lone `*` to an overloaded function with no expected type, is an error: write a function literal with a typed parameter instead. The callee can be a function, a method, a constructor, or a value of function type. A `*` cannot be combined with `&|>` or `||>`.
 
 A `*` can also be the receiver of a member access, written with a space: `* .name`. The function is the whole chain that follows, member reads, calls and indexing, and the one operator the chain is an operand of, if any: `words |> map(* .length)` is `map(w => w.length)`, `* .trim().to_upper()` is `s => s.trim().to_upper()`, and `people |> filter(* .age > 30)` is `filter(p => p.age > 30)`. A `*` written as an argument along the chain is a further parameter, after the receiver, so `* .starts_with(*)` is `(s, prefix) => s.starts_with(prefix)`. The other arguments along the chain are evaluated once, where the partial application is written. The space is required: operator characters run together into one operator, so `*.name` is the operator `*.` followed by `name`. Nothing is written to stand in for the receiver's type, so it comes from the function type the context expects, as `map` or `filter` gives it; with no expected function type, `* .name` is an error.
 
@@ -1079,6 +1079,8 @@ The compiler infers the type arguments of a unit variant from the context: the d
 
 A construction of a generic type that leaves out its type arguments is built at the type its context expects, when the type its own arguments give it does not convert to that type and its arguments convert to the expected type's parameters. The context is the declared type of a variable, a return type, the parameter type of an argument, or the field type of another construction the construction is an argument to. So `Option.SOME(Cat("tom"))` passed to a parameter of type `Option[Animal]` is built as an `Option.SOME[Animal]`. On its own it is an `Option.SOME[Cat]`, which does not convert to `Option[Animal]`. `Result.OK(Option.SOME(Shape.CIRCLE(1.0)))` returned as a `Result[Option[Shape], Failure]` builds the inner construction as an `Option.SOME[Shape]`. A generic class is built in the same way: `Box(Cat("rex"))` passed for a `Box[Animal]` is a `Box[Animal]`. Type arguments written on the construction are kept, so `Option.SOME[Cat](Cat("tom"))` is an `Option.SOME[Cat]` wherever it is written.
 
+A union's type parameters are covariant, contravariant or invariant as its fields use them, and a union can declare `[T: out]` or `[T: in]`, which the compiler checks against its fields. The variance converts one instantiation to another: an `Option[Cat]` is an `Option[Animal]` when `Option`'s parameter is covariant. A variant test written with type arguments, such as `isa Option.SOME[Cat](o)`, tests the value at those arguments. See [docs/generics.md](https://github.com/ghul-lang/ghul/blob/main/docs/generics.md).
+
 To test which variant a union value holds, use `isa V(x)` or `if let v: V = x`. Both test the variant at run time. `if let` also declares `v` with the variant type, for use in the then-arm:
 
 ```ghul
@@ -1121,7 +1123,7 @@ union Result[T, E] is
 si
 ```
 
-`r?` is then true when `r` holds `OK`. `r!` returns the `OK` value, and throws if `r` holds `ERROR`. A default variant with one field unwraps to that field, by position; the field does not need to be named `value`. A default variant with several fields unwraps to the variant.
+`r?` is then true when `r` holds `OK`. `r!` returns the `OK` value, and throws if `r` holds `ERROR`. A default variant with one field unwraps to that field, by position; the field does not need to be named `value`. A default variant with several fields unwraps to the variant. `r ?? fallback` gives the same value as `r!` when `r` holds `OK`, and the fallback when it holds any other variant (see null-coalescing below).
 
 A failed `!` throws an exception that holds what the value held instead. When the union has one other variant and that variant has exactly one field, that field is held. Otherwise the value itself is held. When the held value's type implements `Ghul.Error`, `!` throws `Ghul.ErrorException`. Its `error` is the held value, and its message is the error's `message`. Otherwise `!` throws `Ghul.UnwrapFailedException[T]`, whose `payload` is the held value. So `r!` on a `Result[int, string]` holding `ERROR("oops")` throws `UnwrapFailedException[string]` with payload `"oops"`. Catch the non-generic `Ghul.UnwrapFailedException` to handle any `UnwrapFailedException[T]` whatever it holds. An `ErrorException` is not an `UnwrapFailedException`. Inside `if r?`, `r` is narrowed to the default variant, so code reads its fields directly, with no `!`. The `else` branch narrows `r` to the other variant or variants. This is the same narrowing that `isa OK(r)` does.
 
@@ -1135,6 +1137,19 @@ count_lines(path: string) -> Result[int, Failure] =>
 ```
 
 Here a `Failure` from `read` is returned from `count_lines` as `Result.ERROR(failure)`. The return leaves from wherever the `!` is, including from inside a call's arguments, a loop or a `try`. A `finally` on the way out runs, and a `catch` does not see the return. Each error must be assignable to the matching field at the function's return type, so a function returning `Result[int, Ghul.Error]` can return a `Failure`. An error that is not assignable is the error `unwrap-error-not-returnable`: widen the function's error type, or convert the error before the `!`. Where the return type is inferred, a failed `!` returns its error when another return of the function is of the same union: a `return`, or the value of an expression body, but not another `!`. The error joins the function's return type as a written `return Result.ERROR(error)` would, so `total(a: string, b: string) => Result.OK(parse(a)! + parse(b)!)` returns a `Result[int, ParseError]`. A function literal returns its error when the slot it is passed or stored in expects the same union: `let f: (string) -> Result[int, ParseError] = s => Result.OK(parse(s)! + 1)`. For now, a literal whose parameter types are written still throws when it is passed as an argument, unless it declares its return type. A returned variant also fixes the error type at the variant for now, so `return Result.ERROR(Failure.DISK_FULL(device))` beside a `!` on a `Result[int, Failure]` is `unwrap-error-not-returnable`: write the type arguments, as in `Result.ERROR[int, Failure](...)`, or declare the return type. Returns whose types do not join at the union, such as a `Result[int, Failure]` and a `Result[int, Fault]`, leave the error nowhere to go, which is also `unwrap-error-not-returnable`. A failed `!` still throws when the function's only other returns are of another type, so `length(s: string) => parse(s)! + 1` returns an `int`, and `xs |> map(s => parse(s)!)` still yields the values. It throws in a generator, in an inferred `async` function, in a file's top-level statements, and in a function that declares any other return type. To keep the throw in a function that returns a matching union, move the `!` into a function that returns some other type and call that.
+
+What each operator does on a value of a union with a default variant, and on an optional:
+
+| | union `u` with a default variant | optional `x` |
+|---|---|---|
+| `u?` | true when `u` holds the default variant | true when `x` is present |
+| `u!` | the default variant's field; otherwise returns or throws the other variant's error | the value; throws when absent |
+| `u ?? y` | the default variant's field, otherwise `y` | the value, otherwise `y` |
+| `u?.m` | `m` of the field, in the default variant at the new type; other variants carried along | `m` of the value, or absent |
+| `u &\|> f()` | `f(field)`, in the default variant at the new type, or `f`'s own union; other variants carried along | `f(value)`, or absent |
+| `u \|\|> f()` | `f(error)`, in the other variant at the new type, or `f`'s own union; the default variant carried along | an error: use `??` |
+
+A value of a type marked `@Ghul.MustUse()` is not meant to be dropped where it is made. `Ghul.Result` is marked, and so is every task: a `Concurrency.Future`, which is a `Task` on .NET, a `ValueTask`, or any other type with an async method builder. A type derived from a marked type is marked too, and so is each variant of a marked union. The warning `discarded-must-use` is given where a marked value is discarded: the value of an expression statement, the value of a function literal whose slot returns void, as in `xs |> each(x => save(x))`, and the call a partial application makes for an action slot, as in `xs |> each(save(*, path))`. A discarded task is one nothing waits for, so a failure in it is never seen: await it, keep it where something will, or pass it to `Concurrency.detach`, which lets it run unawaited and writes a failure to standard error. A discarded `Result` loses its failure: unwrap it with `!`, or test it with `?`, `if let` or `case`. A marked value that is deliberately ignored is discarded with `let _ = expr`. `--suppress discarded-must-use` turns the warning off.
 
 A union can declare a **primary-constructor header** for state that every variant shares. Each variant includes the shared parameters in its field list with `..`:
 
@@ -1267,7 +1282,7 @@ An operator's precedence comes from its first character. A declaration cannot se
 | bitwise | `&` `\|` `¦` `^` `∩` `∪` `⊻` `⊼` `⊽` |
 | shift | `<` or `>` doubled |
 | range | `..` `::` |
-| thread-first | `\|>` `~>` |
+| thread-first | `\|>` `&\|>` `\|\|>` |
 | relational | `=` `!` `~` `<` `>` `≠` `≤` `≥` `≈` `≉` `≡` `≢` `∈` `∉` `∋` `⊂` `⊃` `⊆` `⊇` |
 | boolean | `∧` `∨`, and `/\` and `\/` |
 
@@ -1416,6 +1431,8 @@ let title = p?.describe();       // string? — method call short-circuits too
 Method calls work with `?.` in the same way. `a?.foo(args)` calls `foo` when `a` is present, and gives the absent value otherwise. When `a` is absent, the argument expressions are not evaluated. A call to a void method does nothing when the receiver is absent. A function-typed field or property called through `?.` (`a?.callback()`) is not called when the receiver is absent.
 
 The `??` operator is *null-coalescing*. `a ?? b` returns `a` when `a` is present. Otherwise it evaluates and returns `b`. The right operand is evaluated only when needed. `??` is right-associative, so `a ?? b ?? c ?? d` parses as `a ?? (b ?? (c ?? d))`. Each intermediate result is optional until a non-optional fallback ends the chain. The result type is the least upper bound of the left operand's non-optional type and the right operand's type. The result type is optional if and only if the right operand is optional. So a chain that ends with a plain `T` returns `T`, and a chain of optionals returns `T?`. `??` works with all three representations: an optional reference `T?`, an optional value type `T?` (`Nullable[T]`), and `MAYBE[T]` for an unconstrained `T?`. The operands can use different representations. The compiler chooses the result's representation from the least upper bound of the non-optional types, and converts each operand to it. In a condition, `x ?? false` on a `bool?` treats an absent value as false.
+
+`??` acts in the same way on a union that `?` and `!` act on: one with a default variant, or an option-shaped union with one variant that has fields. Whatever the union is called, `u ?? b` gives the default variant's field (the variant itself where it has several fields) when `u` holds the default variant. Otherwise it evaluates and returns `b`. The result's type is the right operand's type, which the field must fit: `find(n) ?? 0` on a `Maybe[int]` is an `int`. A right operand of the same union, or one of its variants, is the other shape: the field is rebuilt as that union's default variant, so `find(n) ?? Maybe.NOTHING` stays a `Maybe[int]`. A right operand that fits neither shape is the error `coalesce-operand-mismatch`. A left operand that flow has narrowed to one of the union's variants is treated as the union. A right operand that never completes, such as `(throw Ghul.Exception("missing"))`, runs only when the left holds another variant, and the result is the field's type.
 
 `=~` can compare values that may be null, with no narrowing first. The compiler writes the null checks around the call. Two absent values are equal. An absent value and a present value are not equal. `!~` is the negation of the whole result, so `!~` on two absent values is false:
 
@@ -1965,7 +1982,7 @@ A void body accepts a returned task whose `await` gives no value, in the same wa
 
 In a body that does `await`, a `return` expects a `T`, as it would in a function declared `-> T`. So `return Result.OK(n)` in a function declared `-> Concurrency.Future[Result[int, Failure]]` constructs a `Result[int, Failure]`. In a body that does not `await`, a `return` expects the `Concurrency.Future[T]` itself, since it can return a task. A returned value that is neither that task nor a `T` is built as a `T` instead. So `return Result.OK(n)` constructs a `Result[int, Failure]` there too, and the Future completes with it. That happens for the value of the `return` itself, not for each branch of an `if` or `case` it returns. So write a `return` in each branch, or store the value in a local of type `T` and return that, as in `let r: Result[int, Failure] = if ok then Result.OK(n) else Result.ERROR(error) fi`.
 
-A program can start asynchronously. Top-level statements can `await`: they then run as an asynchronous function returning a `Concurrency.Future`, and the program runs it to completion before it ends. An `entry` function declared `-> Concurrency.Future` or `-> Concurrency.Future[int]` runs in the same way, and the `int` is the exit status. An exception that escapes ends the program as an unhandled exception, as it does without an `await`. The statements of a REPL or session cell cannot `await`, because the session runs a cell and takes its value synchronously; `Concurrency.run(() => ...)` runs asynchronous code to completion there.
+A program can start asynchronously. Top-level statements can `await`: they then run as an asynchronous function returning a `Concurrency.Future`, and the program runs it to completion before it ends. An `entry` function declared `-> Concurrency.Future` or `-> Concurrency.Future[int]` runs in the same way, and the `int` is the exit status. An exception that escapes ends the program as an unhandled exception, as it does without an `await`. The statements of a REPL or session cell cannot `await`, because the session runs a cell and takes its value synchronously; `Concurrency.run(() => ...)` runs asynchronous code to completion there. A program ends when its entry finishes: its last top-level statement, or the future its `entry` returns. Detached futures, queued work and threads still running then are abandoned, on every target. To wait for one, `await` or `join` it before the entry finishes.
 
 ```ghul
 use IO.Std.write_line
@@ -1985,7 +2002,7 @@ write_line("got {await fetch(21)}")
 
 `Concurrency` starts threads on the `dotnet` and `llvm` targets. `start(body)` runs `body` on a new thread, with an 8 MB stack or the size in bytes passed as a second argument, and gives a `Thread[T]`, or a `Thread` for a body that gives nothing. `join()` waits for the thread to finish and gives what the body gave, or throws what it threw, each time it is called. `AtomicInt`, `AtomicLong`, `AtomicBool` and `Atomic[T]` (for a reference) have `load`, `store`, `exchange` and `compare_exchange(expected, replacement)`, and the integer ones have `add` and `increment`, which give the new value. Each atomic operation is indivisible: no other thread sees it half done, and it takes no lock.
 
-Each thread runs its asynchronous code on an event loop of its own: work queued on the loop runs one piece at a time, and code that awaits carries on on the thread that awaited. `run(body)` runs the asynchronous `body` on the calling thread's loop until the `Concurrency.Future` it gives completes, then gives the future's result or throws what it threw; calling `run` from code the same loop is running is an `InvalidOperationException`. `sleep(milliseconds)` gives a future that completes once that time has passed, and `pause()` one that completes once the loop has run the work already queued on it. `start(body)` with an asynchronous body runs it on a new thread's own loop and gives a `Concurrency.Future` for its result. Any thread can complete a future, through a `Concurrency.Completer` or by finishing the function that gives it, and the code awaiting the future resumes on its own thread.
+Each thread runs its asynchronous code on an event loop of its own: work queued on the loop runs one piece at a time, and code that awaits carries on on the thread that awaited. `run(body)` runs the asynchronous `body` on the calling thread's loop until the `Concurrency.Future` it gives completes, then gives the future's result or throws what it threw; calling `run` from code the same loop is running is an `InvalidOperationException`. `sleep(milliseconds)` gives a future that completes once that time has passed, and `pause()` one that completes once the loop has run the work already queued on it. `start(body)` with an asynchronous body runs it on a new thread's own loop and gives a `Concurrency.Future` for its result. `Concurrency.Future.run(function)` starts `function` at once on another thread on .NET and llvm, and gives a future for its result. On wasm, which has one thread, `function` is queued and runs when the thread next waits. Any thread can complete a future, through a `Concurrency.Completer` or by finishing the function that gives it, and the code awaiting the future resumes on its own thread.
 
 An asynchronous function can also `await` a `Thread`: the `await` gives what the body gave, or throws what it threw, once the thread finishes.
 
@@ -2007,6 +2024,43 @@ write_line("{hits.load()}")   // 4
 A program that changes a value while another thread reads or changes it, with nothing ordering the two, has a bug, and what either thread then sees is not defined. `join`, a `Mutex`, and the atomics order memory: what a thread wrote before its body ended is seen after `join` gives, what one thread wrote while holding a `Mutex` is seen by the next thread to take it, and the atomic operations are sequentially consistent, so every thread sees them in one order. Collections, pipes, a `memo` cache, the coroutine scheduler and the prime functions' sieve are not safe to use from more than one thread at a time; a program shares them under a `Mutex`. A static constructor runs once, however many threads reach the type together, and they all see what it set up. The state the library keeps out of the program's sight, such as what an interpolation is rendering and the task scheduler, is kept for each thread or locked, so ordinary code on one thread pays nothing for threads. The `wasm` target runs one thread. There, `Concurrency` has the event loop, `run`, `sleep` and `pause`, and the awaited forms of `Mutex`, `Semaphore` and `Channel`. `start` takes only an asynchronous body, which it runs on the calling thread's loop. There is no `Thread`, no blocking form and no atomics.
 
 *More detail on this section: [threads on llvm](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#threads).*
+
+### network connections
+
+`Net` opens TCP connections on the `dotnet` and `llvm` targets, and on `wasm` under Node. In a browser every operation answers `Net.Error.UNSUPPORTED`, because a program there cannot open a connection. Each operation gives a `Concurrency.Future` of a `Result`, so a failure a program is expected to handle, such as a refused connection, is an `Error` variant: `HOST_NOT_FOUND`, `REFUSED`, `UNREACHABLE`, `TIMED_OUT`, `ADDRESS_IN_USE`, `PERMISSION_DENIED`, `RESET`, `CLOSED`, `LINE_TOO_LONG`, `UNSUPPORTED` or `OTHER`. `CLOSED` answers an operation on a listener or connection the program has closed, including one that was waiting when it closed, so a server can stop accepting cleanly. A bug, such as starting a second receive while one waits, throws instead.
+
+- `Net.resolve(host)` gives the addresses a name looks up to. An `Address` is version 4 or version 6 (`is_v6`); `Address.parse(text)` reads one written out, and `Address.LOOPBACK`, `LOOPBACK_V6`, `ANY` and `ANY_V6` are the usual ones. An `Endpoint(address, port)` is one end of a connection.
+- `Tcp.connect(host, port)` tries each address `host` looks up to in turn; `Tcp.connect(endpoint)` connects to one endpoint.
+- `Tcp.listen(port)` listens on every interface, version 4 and version 6 where the system has version 6; `Tcp.listen(endpoint)` listens at one address. Port 0 lets the system choose, and the listener's `endpoint` says which it chose. `accept()` gives the next connection a peer makes, and `close()` stops listening.
+- A `Connection` has `local` and `remote` endpoints. `receive_line()` gives the next line, without its line break, and null once the peer has finished sending; a line longer than the connection's `max_line_length`, 1 MiB unless the program sets another, answers `LINE_TOO_LONG` and stays in `input`. `receive()` and `receive_bytes(count)` read bytes. `send(text)`, `send(bytes)` and `send_line(text)` send, `close_sending()` tells the peer nothing more is coming, and `close()` ends the connection. One receive and one send can be waiting at a time. Text is sent and received as UTF-8, and a line ends at a line feed, with a carriage return before it dropped.
+
+A `Connection` reads into and writes from two `IO.Bytes` buffers, its `input` and `output`. An `IO.Bytes` is a buffer read from the front and written to the back, with `put`, `put_line`, `take(count)`, `take_line()`, `line_length()`, `take_text()` and `index_of(value)`. It never waits and never touches the network, so it works on every target, and code that parses a protocol over one can be tested without a connection.
+
+`Concurrency.detach(future)`, on every target, lets a future go on with nothing waiting for it, which is how a server serves each connection while it accepts the next. A failure in a detached future, or an `Error` that it gives, is written to standard error.
+
+```ghul
+use default
+use Net
+
+echo(connection: Tcp.Connection) -> Concurrency.Future is
+    use connection
+
+    while let line = await connection.receive_line()! do
+        await connection.send_line(line)!
+    od
+si
+
+let listener = use await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
+let accepting = listener.accept()
+
+let client = use await Tcp.connect(listener.endpoint)!
+let connection = await accepting!
+
+Concurrency.detach(echo(connection))
+
+await client.send_line("hello")!
+write_line("{await client.receive_line()!}")   // hello
+```
 
 ### generators
 
@@ -2195,7 +2249,7 @@ let b = 5 |> add(3);             // add(5, 3) is 8
 let c = 5 |> double() |> add(1); // add(double(5), 1) is 11
 ```
 
-`|>` and `~>` have their own precedence level, below range and above relational (see [operators](#operators)). So the left operand is everything on the left with higher precedence: `1 + 2 |> double()` is `double(1 + 2)`, and `0..n |> map(f)` maps the whole range. A comparison or a boolean operator is outside the chain. So `xs |> count() > 3` compares the count with 3, and `ready /\ xs |> any(p)` tests `ready` first.
+`|>`, `&|>` and `||>` have their own precedence level, below range and above relational (see [operators](#operators)). So the left operand is everything on the left with higher precedence: `1 + 2 |> double()` is `double(1 + 2)`, and `0..n |> map(f)` maps the whole range. A comparison or a boolean operator is outside the chain. So `xs |> count() > 3` compares the count with 3, and `ready /\ xs |> any(p)` tests `ready` first.
 
 A prefix operator applies to its operand before the chain. So `!xs |> any(p)` negates `xs`, not the result of `any`, and `await t |> f()` is `f(await t)`. `use` works in the same way. `use open(p) |> first()` disposes the value that `open(p)` returns. `use open(p).iterator` disposes the iterator, because member access has higher precedence than any prefix operator. To negate the result of the chain, put the chain in parentheses: `!(xs |> any(p))`.
 
@@ -2212,24 +2266,37 @@ let e = 5 |> $();                // the same call, written out
 
 Separate the operator name from `|>` with a space. The scanner reads a sequence of operator characters as one token, so `5 |>$` is one operator named `|>$`, not two operators.
 
-The propagating thread-first operator `~>` is `|>` with absence propagation, in the same way that `?.` is member access with absence propagation. The left value must be optional. When the left value is absent, `~>` does not make the call, does not evaluate the argument expressions (as `?.` does not), and gives the absent value. When the left value is present, `~>` passes its unwrapped value, exactly as `|>` passes a value. The result is always optional. A callee that returns a non-optional `U` gives `U?`, as `?.` does with a member's type. A void callee is not called when the value is absent:
+The propagating thread-first operator `&|>` is `|>` with absence propagation, in the same way that `?.` is member access with absence propagation. The left value must be optional. When the left value is absent, `&|>` does not make the call, does not evaluate the argument expressions (as `?.` does not), and gives the absent value. When the left value is present, `&|>` passes its unwrapped value, exactly as `|>` passes a value. The result is always optional. A callee that returns a non-optional `U` gives `U?`, as `?.` does with a member's type. `~>` is an earlier spelling of `&|>` and means exactly the same; the formatter writes it as `&|>`. A void callee is not called when the value is absent:
 
 ```ghul
 parse_port(s: string) -> int?;
 clamp_port(n: int) -> int?;
 label(n: int) -> string;
 
-let port = text.trim() |> parse_port() ~> clamp_port() ~> label() ?? "closed";
+let port = text.trim() |> parse_port() &|> clamp_port() &|> label() ?? "closed";
 ```
 
-`|>` and `~>` can be mixed in one chain. A `|>` stage always runs. A `~>` stage propagates absence. `~>` works with every kind of optional, including an unconstrained `T?` in a generic. `~>` has the same diagnostics as `?.`:
+`|>` and `&|>` can be mixed in one chain. A `|>` stage always runs. A `&|>` stage propagates absence. `&|>` works with every kind of optional, including an unconstrained `T?` in a generic. `&|>` has the same diagnostics as `?.`:
 
-- A `~>` whose left value is never optional is an error on a value type (`receiver is not optional`). On a reference type it is valid, as a defensive null test.
-- When flow analysis has proved the left value present, `~>` gives a `redundant-coalesce` warning.
+- A `&|>` whose left value is never optional is an error on a value type (`receiver is not optional`). On a reference type it is valid, as a defensive null test.
+- When flow analysis has proved the left value present, `&|>` gives a `redundant-coalesce` warning.
 
 Inside a generic, the callee receives the unwrapped `T`, and its result is the optional of whatever the callee returns.
 
-A `|>` or `~>` at the end of a line continues the chain on the next line. Use this to wrap a long chain. Only a name can continue the chain this way. If the next line starts with anything else, the operator has no right-hand side, and the compiler reports that error. The compiler never reads the next statement as the call.
+On a union with a default variant (see [unions](#unions)), `&|>` passes the default variant's field instead. A value that holds another variant skips the call and is carried along unchanged. The result is the same union. When the default variant's field is declared as one of the union's type parameters, that parameter becomes the call's return type, so `parse(text) &|> double()` on a `Result[int, string]` gives a `Result[int, string]` and `parse(text) &|> label()` gives a `Result[string, string]`. When the field has a fixed type, the call must return that type. A call that returns the same union gives its own result, not one union inside another, so `&|>` also chains calls that can each fail. `?.` reads a member of the field in the same way. A value declared optional keeps the optional meaning wherever flow has narrowed it. A default variant that holds other than one field, or whose field's type is built from the union's type parameters without being one of them, is the error `thread-default-variant-fields`, and a result that can't be formed is `thread-result-mismatch`. `thread-passes-field` warns where another overload of the called function takes the union itself, since `&|>` passes the field and that overload is not called.
+
+The thread-first operator `||>` is the mirror of `&|>` for the error side. The union must have a default variant and exactly one other variant, and that variant must hold exactly one field of its own. A value that holds the other variant passes that field to the call. A value that holds the default variant skips the call, including its argument expressions, and is carried along. A call that returns the same union gives its own result, so `||>` recovers: `load(path) ||> load_backup()` tries the backup only when the load fails. A call that returns anything else gives the new error, wrapped in the same variant. The result is the union with the error's type parameter replaced by the call's return type, so `parse(text) ||> to_app()` on a `Result[int, string]`, with `to_app` returning an `AppError`, gives a `Result[int, AppError]`. When the field has a fixed type, the call must return that type. The right-hand side can be a constructor: `parse(text) ||> AppError.BAD_INPUT()` wraps the error in a `BAD_INPUT`, and its type is `Result[int, AppError.BAD_INPUT]`.
+
+`||>` converts an error and `!` leaves with it, so `r ||> X()!` converts and leaves in one step. The `!` applies to the whole chain, as an operator after the call does, so `parse(text) &|> validate() ||> AppError.BAD_INPUT()!` needs no parentheses. The converted error leaves as a failed `!` would: it is returned from a function that returns the same union, and thrown as a `Ghul.ErrorException` elsewhere. When the value holds the default variant, nothing is built: the value is the field. The converted error must implement `Ghul.Error` for this. Otherwise the `!` acts on the converted union as it is.
+
+`||>` has its own diagnostics:
+
+- On an optional, `||>` is an error (`thread-error-optional`): an optional has no error to pass on, and `??` gives the fallback.
+- A left value that is not a union with a default variant is an error (`thread-error-not-union`), and so is a union with other than one other variant, or one whose other variant does not hold exactly one field (`thread-error-variants`).
+- `redundant-default-variant` and `default-variant-never-present` warn where flow analysis has proved which variant the value holds, as they do for `&|>`.
+- `|>`, `&|>` and `||>` are built in, and declaring one is an error.
+
+A `|>`, `&|>` or `||>` at the end of a line continues the chain on the next line, and one at the start of a line continues the chain above it. Use this to wrap a long chain. Only a name can continue the chain this way. If the next line starts with anything else, the operator has no right-hand side, and the compiler reports that error. The compiler never reads the next statement as the call.
 
 *More detail on this section: [language details](https://github.com/ghul-lang/ghul/blob/main/docs/details.md#collections-and-pipes).*
 

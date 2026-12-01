@@ -700,7 +700,7 @@ Every published section lists its **notation**: a note above the code for each
 ghūl construct in the source that a reader from another language may not know -
 `T{}`, `T[]`, the `LIST`, `SET`, `MAP`, `STACK`, `QUEUE`, `LINKED_LIST` and
 `ARRAY` types, `list()`, a collection constructor ending a pipe, `yield`, `|>`,
-`~>`, `*` as an argument, `=~` and `==`, pattern matching, `memo` - every one
+`&|>`, `*` as an argument, `=~` and `==`, pattern matching, `memo` - every one
 that appears, in that fixed order: a note comes after the ones whose terms it
 uses. A solution that declares a type named like one of those library types
 gets no note for it, as the name is its own. The list is derived from the code
