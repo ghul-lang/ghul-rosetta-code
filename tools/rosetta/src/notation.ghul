@@ -64,8 +64,8 @@ namespace Rosetta is
                 "`iterate(seed, next)` is the sequence `seed`, `next(seed)`, `next(next(seed))` and so on, without end")
             fixed(null, ["\\|>", "~>"],
                 "`|>` is the thread-first operator - `x |> f(a, b)` means `f(x, a, b)`")
-            fixed(null, ["~>"],
-                "`~>` is the absent-coalescing thread-first operator - it skips the call when the left value is absent, and the result is then absent too")
+            fixed(null, ["&\\|>", "~>"],
+                "`&|>` is the absent-coalescing thread-first operator - it skips the call when the left value is absent, and the result is then absent too")
             fixed(null, ["[(,]\\s*\\*(?:\\s*[,)]|\\s+[-+*/%<>=!&|~]|\\s*\\.\\w)"],
                 "`*` as an argument is partial application - `f(*, b)` means `a => f(a, b)`")
 

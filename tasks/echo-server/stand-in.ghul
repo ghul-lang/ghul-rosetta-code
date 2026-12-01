@@ -1,72 +1,48 @@
 use default
-use System.Net.IPAddress
-use System.Net.IPEndPoint
-use System.Net.Sockets.TcpClient
-use System.Net.Sockets.TcpListener
-use System.Threading.CountdownEvent
-use System.Threading.Monitor
-use System.Threading.Thread
+use Net
 
 // The test's entry: the task's server on the loopback interface, on a port
 // the system picks, with one client stalled on half a line while another is
 // echoed in full. Not part of the published solution.
 @entry()
-test_entry() is
-    let listener = TcpListener(IPAddress.loopback, 0)
+test_entry() -> Concurrency.Future is
+    let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
 
-    listener.start()
-
-    let port =
-        if let bound: IPEndPoint = listener.local_endpoint then
-            bound.port
-        else
-            throw Ghul.Exception("the listener has no address")
-        fi
-
-    let log = LIST()
-    let departures = CountdownEvent(2)
+    let log = LIST[string]()
+    let departures = Concurrency.Channel[string]()
 
     note(what: string) is
-        Monitor.enter(log)
         log.add(what)
 
         if what.ends_with("went away") then
-            departures.signal()
+            departures.send(what)
         fi
-
-        Monitor.exit(log)
     si
 
-    let server = Thread(() => serve(listener, note))
+    let serving = serve(listener, note)
 
-    server.is_background = true
-    server.start()
+    let first = await Tcp.connect(listener.endpoint)!
 
-    let first = TcpClient("127.0.0.1", port)
-    let first_reader = IO.StreamReader(first.get_stream())
-    let first_writer = IO.StreamWriter(first.get_stream())
+    await first.send("half a li")!
 
-    first_writer.auto_flush = true
-    first_writer.write("half a li")
-
-    let second = TcpClient("127.0.0.1", port)
-    let second_reader = IO.StreamReader(second.get_stream())
-    let second_writer = IO.StreamWriter(second.get_stream())
-
-    second_writer.auto_flush = true
+    let second = await Tcp.connect(listener.endpoint)!
 
     for line in ["hello", "again"] do
-        second_writer.write("{line}\r\n")
-        write_line("client 2 heard {second_reader.read_line()}")
+        await second.send_line(line)!
+        write_line("client 2 heard {await second.receive_line()!}")
     od
 
-    first_writer.write("ne\r\n")
-    write_line("client 1 heard {first_reader.read_line()}")
+    await first.send_line("ne")!
+    write_line("client 1 heard {await first.receive_line()!}")
 
-    first.dispose()
-    second.dispose()
+    first.close()
+    second.close()
 
-    departures.wait()
+    await departures.receive()
+    await departures.receive()
+
+    listener.close()
+    await serving
 
     for line in log |> sort() do
         write_line(line)

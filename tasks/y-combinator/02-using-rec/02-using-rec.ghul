@@ -7,7 +7,7 @@ let fibonacci = n rec => if n < 2 then n else rec(n - 1) + rec(n - 2) fi
 let countdown =
     n rec => if n <= 0 then "liftoff" else "{n}, {rec(n - 1)}" fi
 
-let gcd = ((a, b)) rec => if b == 0 then a else rec((b, a % b)) fi
+let gcd = (a, b) rec => if b == 0 then a else rec(b, a % b) fi
 
 for n in 0::10 do
     write_line(
@@ -17,4 +17,4 @@ for n in 0::10 do
 od
 
 write_line("countdown(5) = {countdown(5)}")
-write_line("gcd(1071, 462) = {gcd((1071, 462))}")
+write_line("gcd(1071, 462) = {gcd(1071, 462)}")
