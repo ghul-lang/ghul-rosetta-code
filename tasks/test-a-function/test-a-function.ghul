@@ -46,11 +46,12 @@ let tests = typeof PALINDROME_TESTS
 let fixture = Ghul.Reflection.Activator.create_instance(tests)
 let flags = BindingFlags.PUBLIC | BindingFlags.INSTANCE
 let methods = tests.get_methods(flags) |> filter(is_test) |> list()
+let empty: ARRAY[object?] = []
 let passed mut = 0
 
 for method in methods do
     try
-        method.invoke(fixture, null)
+        method.invoke(fixture, empty)
         passed = passed + 1
         write_line("pass  {method.name}")
     catch e: Ghul.Exception
