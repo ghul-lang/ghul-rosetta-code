@@ -1,8 +1,6 @@
 use default
 use Ghul.Reflection.BindingFlags
 
-use Microsoft.VisualStudio.TestTools.UnitTesting
-
 is_palindrome(text: string) -> bool =>
     let letters =
         text.to_lower().to_char_array()
@@ -11,38 +9,38 @@ is_palindrome(text: string) -> bool =>
     in
     letters =~ (letters |> reverse() |> list())
 
-// MSTest 4 records the text of the checked expression through trailing
-// optional parameters, which a call has to supply.
-is_true(condition: bool) => Assert.is_true(condition, "", "")
-is_false(condition: bool) => Assert.is_false(condition, "", "")
-
-@TestClass()
 class PALINDROME_TESTS is
     init() is si
 
-    @TestMethod()
-    an_empty_string_is_a_palindrome() => is_true(is_palindrome(""))
+    @test()
+    an_empty_string_is_a_palindrome() is
+        assert is_palindrome("")
+    si
 
-    @TestMethod()
-    a_single_letter_is_a_palindrome() => is_true(is_palindrome("a"))
+    @test()
+    a_single_letter_is_a_palindrome() is
+        assert is_palindrome("a")
+    si
 
-    @TestMethod()
-    a_word_that_reads_the_same_backwards_is_a_palindrome() =>
-        is_true(is_palindrome("racecar"))
+    @test()
+    a_word_that_reads_the_same_backwards_is_a_palindrome() is
+        assert is_palindrome("racecar")
+    si
 
-    @TestMethod()
-    case_spaces_and_punctuation_are_ignored() =>
-        is_true(is_palindrome("A man, a plan, a canal: Panama!"))
+    @test()
+    case_spaces_and_punctuation_are_ignored() is
+        assert is_palindrome("A man, a plan, a canal: Panama!")
+    si
 
-    @TestMethod()
-    a_word_that_does_not_is_not() => is_false(is_palindrome("rosetta"))
+    @test()
+    a_word_that_does_not_is_not() is
+        assert !is_palindrome("rosetta")
+    si
 si
 
 is_test(method: Ghul.Reflection.MethodInfo) -> bool =>
-    method.get_custom_attributes(typeof TestMethodAttribute, true).count > 0
+    method.is_defined(typeof Ghul.TEST_ATTRIBUTE, false)
 
-// MSTest's own runner is a test host rather than a program, so this
-// finds the test methods itself and reports each one.
 let tests = typeof PALINDROME_TESTS
 let fixture = Ghul.Reflection.Activator.create_instance(tests)
 let flags = BindingFlags.PUBLIC | BindingFlags.INSTANCE
