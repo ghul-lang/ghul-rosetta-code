@@ -29,12 +29,13 @@ jobs:
 
     timeout-minutes: 5
 
-    # Only for what this repository's own agent raises. A fork can open a pull
-    # request touching nothing but the ledger as easily as we can, and this job
-    # would otherwise approve it.
+    # Only for what this repository's own accounts raise: its agent, its owner
+    # and the project account. A fork can open a pull request touching nothing
+    # but the ledger as easily as we can, and this job would otherwise approve
+    # it.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.actor == 'ghul-coder[bot]' || github.actor == 'degory') &&
+      (github.actor == 'ghul-coder[bot]' || github.actor == 'degory' || github.actor == 'ghul-dev') &&
       github.event.pull_request.draft == false
 
     steps:
