@@ -1,3 +1,4 @@
+@@rtti()
 use default
 use Ghul.Reflection.BindingFlags
 
@@ -52,8 +53,8 @@ for method in methods do
         method.invoke(fixture, null)
         passed = passed + 1
         write_line("pass  {method.name}")
-    catch e: System.Reflection.TargetInvocationException
-        write_line("FAIL  {method.name}: {e.inner_exception?.message}")
+    catch e: Ghul.Exception
+        write_line("FAIL  {method.name}: {e.inner_exception?.message ?? e.message}")
     yrt
 od
 
