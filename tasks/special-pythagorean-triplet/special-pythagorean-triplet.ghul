@@ -1,0 +1,20 @@
+use default
+
+find_triplet() -> (int, int, int)? is
+    for a in 1::1000 do
+        for b in (a + 1)::1000 do
+            let c = 1000 - a - b
+            if c > b /\ a * a + b * b == c * c then
+                return (a, b, c)
+            fi
+        od
+    od
+    null
+si
+
+let found = find_triplet()
+
+if let (a, b, c) = found then
+    write_line("{a} {b} {c}")
+    write_line("{a * b * c}")
+fi

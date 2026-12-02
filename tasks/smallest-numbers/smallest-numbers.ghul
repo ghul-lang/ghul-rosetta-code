@@ -1,0 +1,20 @@
+use default
+
+let num_limit = 51
+let found = repeat(false, num_limit) |> LIST()
+let answer = repeat(0, num_limit) |> LIST()
+
+let base mut = 1
+while found |> count(x => x) < num_limit do
+    let value = "{bigint(base) ** base}"
+    for i in 0..num_limit do
+        if !found[i] /\ value.contains("{i}") then
+            found[i] = true
+            answer[i] = base
+        fi
+    od
+    base = base + 1
+od
+
+let output = (0..num_limit) |> map(i => "{answer[i]}") |> join(" ")
+write_line(output)

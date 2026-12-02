@@ -1,0 +1,7 @@
+use default
+
+gcd(a: int, b: int) -> int => if b == 0 then a else gcd(b, a % b) fi
+
+let result = (1::20) |> reduce(1, (acc, x) => acc / gcd(acc, x) * x)
+
+write_line("{result}")

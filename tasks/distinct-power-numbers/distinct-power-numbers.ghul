@@ -1,0 +1,6 @@
+use default
+
+let powers = (2::5) |> flat_map(a => (2::5) |> map(b => a ** b))
+let distinct = powers |> SET() |> sort() |> join()
+
+write_line(distinct)

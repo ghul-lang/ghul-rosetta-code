@@ -1,0 +1,19 @@
+use default
+
+let words = ["133252abcdeeffd", "a6789798st", "yxcdfgxcyz"]
+let counts = MAP[char, int]()
+
+for w in words do
+    for c in w do
+        let prev = if counts.contains_key(c) then counts[c] else 0 fi
+        counts[c] = prev + 1
+    od
+od
+
+let result =
+    counts
+        |> filter(p => p.value == 1)
+        |> map(p => "{p.key}")
+        |> sort()
+        |> join("")
+write_line(result)

@@ -1,0 +1,12 @@
+use default
+
+let s mut = 0
+let row mut = ""
+for n in 0::50 do
+    s = s + n * n * n
+    row = "{row}{s,7} "
+    if (n + 1) % 10 == 0 then
+        write_line(row.trim())
+        row = ""
+    fi
+od

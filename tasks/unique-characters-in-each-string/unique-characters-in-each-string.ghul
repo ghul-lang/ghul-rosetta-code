@@ -1,0 +1,26 @@
+use default
+
+let words = ["1a3c52debeffd", "2b6178c97a938stf", "3ycxdb1fgxa2yz"]
+
+let all_chars =
+    words
+        |> flat_map(w => w |> runes() |> map(r => "{r}"))
+        |> SET()
+        |> sort()
+
+let result =
+    all_chars
+        |> filter(c =>
+            words
+                |> all(w =>
+                    (
+                        w
+                            |> runes()
+                            |> map(r => "{r}")
+                            |> count(x => x =~ c)
+                    ) == 1
+                )
+        )
+        |> join(" ")
+
+write_line(result)
