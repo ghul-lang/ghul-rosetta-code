@@ -1,16 +1,12 @@
 use default
 use Ghul.NumberTheory.*
 
-let a mut = 1L
-let b mut = 1L
-let found mut = 0
-while found < 9 do
-    let next_a = b
-    let next_b = a + b
-    a = next_a
-    b = next_b
-    if is_prime(a) then
-        write_line("{a}")
-        found = found + 1
-    fi
+let primes =
+    iterate((1L, 1L), (a, b) => (b, a + b))
+        |> map((a, b) => a)
+        |> filter(is_prime)
+        |> take(9)
+
+for p in primes do
+    write_line("{p}")
 od
