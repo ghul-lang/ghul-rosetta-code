@@ -42,6 +42,7 @@ bin_to_dec(s: string) -> double is
 si
 
 for x in [0.0, 1.0, 0.5, 10.25, 3.14159] do
-    write_line("{x} -> {dec_to_bin(x)}")
+    let b = dec_to_bin(x)
+    write_line("{x} -> {b}")
+    write_line("{b} -> {bin_to_dec(b)}")
 od
-write_line("1010.01 -> {bin_to_dec("1010.01")}")
