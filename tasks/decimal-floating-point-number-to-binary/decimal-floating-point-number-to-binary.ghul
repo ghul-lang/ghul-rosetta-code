@@ -24,7 +24,7 @@ si
 bin_to_dec(s: string) -> double is
     let neg = s.starts_with("-")
     let body = if neg then s.substring(1) else s fi
-    let parts = body.split(".")
+    let parts = body.split(['.'])
     let int_part = if parts.count > 0 then parts[0] else "0" fi
     let frac_part = if parts.count > 1 then parts[1] else "" fi
     let value mut = 0.0
