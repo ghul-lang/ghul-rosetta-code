@@ -1,0 +1,42 @@
+use default
+
+ulam(n: int) -> int is
+    if n <= 2 then
+        return n
+    fi
+
+    let mx = 200000
+    let lst = (repeat(0, mx + 1)) |> LIST()
+    lst[0] = 1
+    lst[1] = 2
+    let sums = (repeat(0, mx * 2 + 1)) |> LIST()
+
+    sums[3] = 1
+    let size mut = 2
+    let query mut = 0
+
+    while size < n do
+        query = lst[size - 1] + 1
+        while true do
+            if sums[query] == 1 then
+                for i in 0..size do
+                    let sum = query + lst[i]
+                    let t = sums[sum] + 1
+                    if t <= 2 then
+                        sums[sum] = t
+                    fi
+                od
+                lst[size] = query
+                size = size + 1
+                break
+            fi
+            query = query + 1
+        od
+    od
+
+    lst[n - 1]
+si
+
+write_line("The 100th Ulam number is {ulam(100)}")
+write_line("The 1000th Ulam number is {ulam(1000)}")
+write_line("The 10000th Ulam number is {ulam(10000)}")

@@ -1,0 +1,29 @@
+use default
+
+text_between(text: string, start: string, endd: string) -> string is
+    let start_idx mut = 0
+    if start =~ "start" then
+        start_idx = 0
+    else
+        // find first occurrence of start
+        let pos = text.index_of(start)
+        if pos < 0 then
+            return ""
+        fi
+        start_idx = pos + start.length
+    fi
+
+    if endd =~ "end" then
+        return text.substring(start_idx)
+    fi
+
+    let pos2 = text.index_of(endd, start_idx)
+    if pos2 < 0 then
+        return text.substring(start_idx)
+    fi
+    text.substring(start_idx, pos2 - start_idx)
+si
+
+write_line(text_between("Hello Rosetta Code world", "Hello ", " world"))
+write_line(text_between("Hello Rosetta Code world", "start", " world"))
+write_line(text_between("Hello Rosetta Code world", "Hello", "end"))

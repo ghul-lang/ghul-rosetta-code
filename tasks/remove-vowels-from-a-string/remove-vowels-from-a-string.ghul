@@ -1,0 +1,13 @@
+use default
+
+let input = "The quick brown fox jumps over the lazy dog"
+let vowels = "aeiouAEIOU"
+let result =
+    input
+        |> runes()
+        |> filter(c => !vowels.contains("{c}"))
+        |> map(c => "{c}")
+        |> join("")
+
+write_line("Input  : {input}")
+write_line("Output : {result}")

@@ -1,0 +1,12 @@
+use default
+
+let input = "The quick brown fox jumps over the lazy dog"
+let result =
+    input
+        |> runes()
+        |> map(c => "{c}")
+        |> filter(s => !(s =~ " "))
+        |> sort()
+        |> join("")
+
+write_line("{input} -> {result}")

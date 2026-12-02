@@ -1,0 +1,5 @@
+use default
+
+let result =
+    (1::999) |> filter(n => (digits(n) |> count(* == 1)) == 2) |> join(" ")
+write_line(result)

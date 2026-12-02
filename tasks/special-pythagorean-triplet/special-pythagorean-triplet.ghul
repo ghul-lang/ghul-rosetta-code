@@ -1,0 +1,12 @@
+use default
+
+let found =
+    (1::1000)
+        |> flat_map(a => ((a + 1)::1000) |> map(b => (a, b, 1000 - a - b)))
+        |> filter((a, b, c) => c > b /\ a * a + b * b == c * c)
+        |> first()
+
+if let (a, b, c) = found then
+    write_line("{a} {b} {c}")
+    write_line("{a * b * c}")
+fi

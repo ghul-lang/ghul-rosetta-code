@@ -1,0 +1,15 @@
+use default
+use Ghul.NumberTheory.*
+
+write_line("   p  p+2  p+6")
+let result =
+    (3..5499)
+        |> filter(n => n % 2 != 0)
+        |> filter(n => is_prime(n) /\ is_prime(n + 2) /\ is_prime(n + 6))
+let count mut = 0
+for n in result do
+    write_line("{n,4} {n + 2,4} {n + 6,4}")
+    count = count + 1
+od
+write_line("")
+write_line("Found {count} prime triplets for p < 5500.")
