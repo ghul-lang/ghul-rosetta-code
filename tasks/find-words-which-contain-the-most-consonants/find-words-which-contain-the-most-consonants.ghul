@@ -26,15 +26,12 @@ consonant_count(word: string) -> int is
     distinct.count
 si
 
-let max_count mut = 0
-for w in words do
-    if w.length > 10 then
-        let cc = consonant_count(w)
-        if cc > max_count then
-            max_count = cc
-        fi
-    fi
-od
+let max_count =
+    words
+        |> filter(w => w.length > 10)
+        |> map(consonant_count)
+        |> filter(c => c >= 0)
+        |> max() ?? 0
 
 let result =
     words
