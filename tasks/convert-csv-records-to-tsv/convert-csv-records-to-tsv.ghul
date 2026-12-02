@@ -2,13 +2,11 @@ use default
 
 parse_field(s: string, i: int) -> (string, int) is
     let n = s.length
-    // skip leading ws
     let j mut = i
     while j < n /\ s[j] == ' ' do
         j = j + 1
     od
     if j < n /\ s[j] == '"' then
-        // quoted field
         let k mut = j + 1
         let buf mut = ""
         while k < n do
@@ -25,13 +23,11 @@ parse_field(s: string, i: int) -> (string, int) is
                 k = k + 1
             fi
         od
-        // skip trailing ws
         while k < n /\ s[k] == ' ' do
             k = k + 1
         od
         (buf, k)
     else
-        // unquoted field
         let k mut = j
         let buf mut = ""
         while k < n /\ s[k] != ',' do
