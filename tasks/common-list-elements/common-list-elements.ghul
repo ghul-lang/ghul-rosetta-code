@@ -5,10 +5,8 @@ let nums = [
     [3, 5, 6, 2, 9, 8, 4],
     [1, 3, 7, 6, 9]
 ]
-let sets = nums |> map(l => l |> SET())
+let sets = nums |> map(l => l |> SET()) |> ARRAY()
 let result =
-    (nums[0] |> SET())
-        |> filter(x => sets |> all(s => s.contains(x)))
-        |> sort()
-        |> join(", ")
+    sets |> reduce(sets[0], (a, b) => a & b) |> sort() |> join(", ")
+
 write_line("[{result}]")

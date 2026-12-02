@@ -10,3 +10,5 @@ for i in 0..names.count do
     write_line("{names[i],-5} = {i}")
 od
 write_line("DEL   = 127")
+
+write_line("LF = {names |> find_index(* =~ "LF") ?? -1}")

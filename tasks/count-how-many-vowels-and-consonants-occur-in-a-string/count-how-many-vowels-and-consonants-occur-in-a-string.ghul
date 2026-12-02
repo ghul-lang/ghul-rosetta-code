@@ -2,14 +2,17 @@ use default
 
 let input =
     "Now is the time for all good men to come to the aid of their country."
-let vowels = input |> runes() |> count(c => "aeiouAEIOU".contains("{c}"))
-let consonants =
-    input
-        |> runes()
-        |> count(c =>
-            "bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ".contains("{c}")
-        )
+let chars = input |> runes() |> map(c => "{c}".to_lower()) |> ARRAY()
+let vowels = "aeiou"
+let unique_chars = chars |> SET()
+
+let total_vowels = chars |> count(c => vowels.contains(c))
+let total_consonants =
+    chars |> count(c => c >= "a" /\ c <= "z" /\ !vowels.contains(c))
+let unique_vowels = unique_chars |> count(c => vowels.contains(c))
+let unique_consonants =
+    unique_chars |> count(c => c >= "a" /\ c <= "z" /\ !vowels.contains(c))
 
 write_line("Input: {input}")
-write_line("Vowels: {vowels}")
-write_line("Consonants: {consonants}")
+write_line("Vowels: {total_vowels} (unique: {unique_vowels})")
+write_line("Consonants: {total_consonants} (unique: {unique_consonants})")
