@@ -1,0 +1,40 @@
+use default
+
+let alphabet =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+char_code(c: char) -> int => int(Ghul.Math.BitConverter.get_bytes(c)[0])
+
+base64_encode(data: string) -> string is
+    let n = data.length
+    let result mut = ""
+    let i mut = 0
+    while i < n do
+        let b0 = char_code(data[i])
+        let b1 = if i + 1 < n then char_code(data[i + 1]) else 0 fi
+        let b2 = if i + 2 < n then char_code(data[i + 2]) else 0 fi
+        let packed = b0 * 65536 + b1 * 256 + b2
+        let aa = alphabet[packed / 262144 % 64]
+        let div = packed / 4096
+        let bb = alphabet[div % 64]
+        result = "{result}{aa}{bb}"
+        if i + 1 < n then
+            result = "{result}{alphabet[packed / 64 % 64]}"
+        else
+            result = "{result}="
+        fi
+        if i + 2 < n then
+            result = "{result}{alphabet[packed % 64]}"
+        else
+            result = "{result}="
+        fi
+        i = i + 3
+    od
+    result
+si
+
+write_line(base64_encode("Man"))
+write_line(base64_encode("Ma"))
+write_line(base64_encode("M"))
+write_line(base64_encode("pleasure."))
+write_line(base64_encode("leasure."))
