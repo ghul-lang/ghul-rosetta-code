@@ -1,0 +1,26 @@
+use default
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> map(w => w.trim())
+        |> filter(w => w.length > 0)
+let word_set = words |> SET()
+let letters = "abcdefghijklmnopqrstuvwxyz"
+
+for word in words do
+    if word.length > 11 then
+        let changed = [
+            "{word.substring(0, i)}{c}{word.substring(i + 1)}"
+            for i in 0..word.length
+            for c in letters
+            if c != word[i] /\
+            word_set.contains(
+                "{word.substring(0, i)}{c}{word.substring(i + 1)}"
+            )
+        ]
+            |> SET()
+        for c in changed do
+            write_line("{word} -> {c}")
+        od
+    fi
+od

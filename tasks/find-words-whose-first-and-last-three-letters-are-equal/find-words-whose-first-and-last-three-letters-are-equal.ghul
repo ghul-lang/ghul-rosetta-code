@@ -1,0 +1,12 @@
+use default
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> map(w => w.trim())
+        |> filter(w => w.length > 0)
+
+words
+    |> filter(w =>
+        w.length > 5 /\ w.substring(0, 3) =~ w.substring(w.length - 3)
+    )
+    |> each(w => write_line(w))
