@@ -1,19 +1,13 @@
 use default
 
 let words = ["133252abcdeeffd", "a6789798st", "yxcdfgxcyz"]
-let counts = MAP[char, int]()
-
-for w in words do
-    for c in w do
-        let prev = if counts.contains_key(c) then counts[c] else 0 fi
-        counts[c] = prev + 1
-    od
-od
-
+let chars = words |> flat_map(w => w |> runes() |> map(r => "{r}"))
+let groups = chars |> group_by(c => c)
 let result =
-    counts
-        |> filter(p => p.value == 1)
-        |> map(p => "{p.key}")
+    groups
+        |> filter(p => p.value.count == 1)
+        |> map(p => p.key)
         |> sort()
         |> join("")
+
 write_line(result)

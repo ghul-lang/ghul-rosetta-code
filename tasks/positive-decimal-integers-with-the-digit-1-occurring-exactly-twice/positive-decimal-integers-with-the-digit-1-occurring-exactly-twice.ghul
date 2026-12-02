@@ -1,15 +1,5 @@
 use default
 
-count_ones(n: int) -> int is
-    let s = "{n}"
-    let total mut = 0
-    for c in s do
-        if c == '1' then
-            total = total + 1
-        fi
-    od
-    total
-si
-
-let result = (1::999) |> filter(n => count_ones(n) == 2) |> join(" ")
+let result =
+    (1::999) |> filter(n => (digits(n) |> count(* == 1)) == 2) |> join(" ")
 write_line(result)

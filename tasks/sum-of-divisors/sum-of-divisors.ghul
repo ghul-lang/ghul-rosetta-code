@@ -1,20 +1,6 @@
 use default
 
-sum_of_divisors(n: int) -> int is
-    let total mut = 0
-    let i mut = 1
-    while i * i <= n do
-        if n % i == 0 then
-            total = total + i
-            let j = n / i
-            if j != i then
-                total = total + j
-            fi
-        fi
-        i = i + 1
-    od
-    total
-si
+sum_of_divisors(n: int) -> int => (1::n) |> filter(d => n % d == 0) |> sum()
 
 let values = (1::100) |> map(n => sum_of_divisors(n)) |> join(", ")
 write_line("[{values}]")

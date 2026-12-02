@@ -1,18 +1,10 @@
 use default
 
-find_triplet() -> (int, int, int)? is
-    for a in 1::1000 do
-        for b in (a + 1)::1000 do
-            let c = 1000 - a - b
-            if c > b /\ a * a + b * b == c * c then
-                return (a, b, c)
-            fi
-        od
-    od
-    null
-si
-
-let found = find_triplet()
+let found =
+    (1::1000)
+        |> flat_map(a => ((a + 1)::1000) |> map(b => (a, b, 1000 - a - b)))
+        |> filter((a, b, c) => c > b /\ a * a + b * b == c * c)
+        |> first()
 
 if let (a, b, c) = found then
     write_line("{a} {b} {c}")
