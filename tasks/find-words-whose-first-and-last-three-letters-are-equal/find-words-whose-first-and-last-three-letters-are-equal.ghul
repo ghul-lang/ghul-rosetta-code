@@ -1,0 +1,16 @@
+use default
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> map(w => w.trim())
+        |> filter(w => w.length > 0)
+
+for word in words do
+    if word.length > 5 then
+        let first3 = word.substring(0, 3)
+        let last3 = word.substring(word.length - 3)
+        if first3 =~ last3 then
+            write_line(word)
+        fi
+    fi
+od

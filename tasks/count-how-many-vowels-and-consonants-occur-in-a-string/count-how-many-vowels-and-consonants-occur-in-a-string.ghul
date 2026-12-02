@@ -1,0 +1,15 @@
+use default
+
+let input =
+    "Now is the time for all good men to come to the aid of their country."
+let vowels = input |> runes() |> count(c => "aeiouAEIOU".contains("{c}"))
+let consonants =
+    input
+        |> runes()
+        |> count(c =>
+            "bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ".contains("{c}")
+        )
+
+write_line("Input: {input}")
+write_line("Vowels: {vowels}")
+write_line("Consonants: {consonants}")

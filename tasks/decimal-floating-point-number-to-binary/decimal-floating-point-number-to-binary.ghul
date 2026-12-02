@@ -1,0 +1,26 @@
+use default
+
+dec_to_bin(x: double) -> string is
+    let neg = x < 0.0
+    let ax = if neg then -x else x fi
+    let whole = int(ax)
+    let frac = ax - double(whole)
+    let int_part = digits(whole, 2) |> join("")
+    let frac_part mut = ""
+    let f mut = frac
+    for _ in 0..16 do
+        f = f * 2.0
+        if f >= 1.0 then
+            frac_part = "{frac_part}1"
+            f = f - 1.0
+        else
+            frac_part = "{frac_part}0"
+        fi
+    od
+    let sign = if neg then "-" else "" fi
+    "{sign}{int_part}.{frac_part}"
+si
+
+for x in [0.0, 1.0, 0.5, 10.25, 3.14159] do
+    write_line("{x} -> {dec_to_bin(x)}")
+od

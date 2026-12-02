@@ -1,0 +1,15 @@
+use default
+
+bcd_to_dec(n: int) -> int => int.parse("{n:X}")
+
+dec_to_bcd(n: int) -> int is
+    let result mut = 0
+    for ch in "{n}" do
+        result = result * 16 + (int(ch) - int('0'))
+    od
+    result
+si
+
+write_line("0x19 + 1 = 0x{dec_to_bcd(bcd_to_dec(0x19) + 1):X}")
+write_line("0x30 - 1 = 0x{dec_to_bcd(bcd_to_dec(0x30) - 1):X}")
+write_line("0x99 + 1 = 0x{dec_to_bcd(bcd_to_dec(0x99) + 1):X}")

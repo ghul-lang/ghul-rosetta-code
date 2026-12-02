@@ -1,0 +1,12 @@
+use default
+use Ghul.NumberTheory.*
+
+write_line("Cousin prime pairs (p, p+4) below 1000:")
+let count mut = 0
+for p in 3..996 do
+    if p % 2 != 0 /\ is_prime(p) /\ is_prime(p + 4) then
+        write_line("({p}, {p + 4})")
+        count = count + 1
+    fi
+od
+write_line("Total: {count}")

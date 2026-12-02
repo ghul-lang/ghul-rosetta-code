@@ -1,0 +1,34 @@
+use default
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> map(w => w.trim())
+        |> filter(w => w.length > 0)
+let word_set = words |> SET()
+
+is_word(w: string) -> bool => word_set.contains(w)
+
+alternade_parts(word: string) -> (string, string)? is
+    if word.length < 6 then
+        return null
+    fi
+    let even mut = ""
+    let odd mut = ""
+    for i in 0..word.length do
+        if i % 2 == 0 then
+            even = "{even}{word[i]}"
+        else
+            odd = "{odd}{word[i]}"
+        fi
+    od
+    if is_word(even) /\ is_word(odd) then
+        return (even, odd)
+    fi
+    null
+si
+
+for word in words do
+    if let (a, b) = alternade_parts(word) then
+        write_line("{word} => {a} {b}")
+    fi
+od

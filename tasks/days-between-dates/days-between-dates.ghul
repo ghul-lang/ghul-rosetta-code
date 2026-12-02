@@ -1,0 +1,10 @@
+use default
+
+days_between(a: string, b: string) -> int is
+    let d1 = Time.DateTime.parse(a)
+    let d2 = Time.DateTime.parse(b)
+    (d2 - d1).days
+si
+
+let d = days_between("2019-01-01", "2019-09-30")
+write_line("2019-01-01 to 2019-09-30: {d} days")

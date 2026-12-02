@@ -1,0 +1,70 @@
+use default
+
+parse_csv(s: string) -> LIST[string] is
+    let fields = LIST[string]()
+    let i mut = 0
+    let n = s.length
+    while i <= n do
+        if i == n then
+            fields.add("")
+            break
+        fi
+        if s[i] == '"' then
+            // quoted field
+            let j mut = i + 1
+            let buf mut = ""
+            while j < n do
+                if s[j] == '"' then
+                    if j + 1 < n /\ s[j + 1] == '"' then
+                        buf = "{buf}\""
+                        j = j + 2
+                    else
+                        j = j + 1
+                        break
+                    fi
+                else
+                    buf = "{buf}{s[j]}"
+                    j = j + 1
+                fi
+            od
+            fields.add(buf)
+            // skip comma
+            if j < n /\ s[j] == ',' then
+                j = j + 1
+            fi
+            i = j
+        else
+            // unquoted field
+            let j mut = i
+            let buf mut = ""
+            while j < n /\ s[j] != ',' do
+                buf = "{buf}{s[j]}"
+                j = j + 1
+            od
+            fields.add(buf)
+            if j < n then
+                j = j + 1
+            fi
+            i = j
+            if i >= n then
+                // handle trailing
+            fi
+        fi
+        if i >= n then
+            break
+        fi
+    od
+    fields
+si
+
+// transform a field value for TSV
+transform(f: string) -> string is
+    let r = f.replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+    r
+si
+
+let csv = "a,\"b,c\",d"
+let fields = parse_csv(csv)
+let tsv = fields |> map(f => transform(f)) |> join("\t")
+write_line("CSV: {csv}")
+write_line("TSV: {tsv}")
