@@ -1,0 +1,9 @@
+use default
+
+let numbers = 1..500 |> filter(n => digits(n, 16) |> all(* > 9)) |> list()
+
+numbers
+    |> chunk(14)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line("{numbers.count} such numbers found.")
