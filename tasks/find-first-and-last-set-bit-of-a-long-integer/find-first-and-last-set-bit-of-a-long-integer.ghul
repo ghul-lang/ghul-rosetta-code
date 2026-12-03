@@ -1,0 +1,91 @@
+use default
+
+upper_step(x: ulong, half: int) -> (ulong, int) =>
+    if x >> half != 0uL then (x >> half, half) else (x, 0) fi
+
+lower_step(x: ulong, half: int) -> (ulong, int) =>
+    if x & \(\0uL << half) == 0uL then (x >> half, half) else (x, 0) fi
+
+rupb(x: ulong) -> int =>
+    if x == 0uL then
+        -1
+    else
+        let
+            (x32, a) = upper_step(x, 32),
+            (x16, b) = upper_step(x32, 16),
+            (x8, c) = upper_step(x16, 8),
+            (x4, d) = upper_step(x8, 4),
+            (x2, e) = upper_step(x4, 2),
+            (_, f) = upper_step(x2, 1)
+        in
+            a | b | c | d | e | f
+    fi
+
+rlwb(x: ulong) -> int =>
+    if x == 0uL then
+        -1
+    else
+        let
+            (x32, a) = lower_step(x, 32),
+            (x16, b) = lower_step(x32, 16),
+            (x8, c) = lower_step(x16, 8),
+            (x4, d) = lower_step(x8, 4),
+            (x2, e) = lower_step(x4, 2),
+            (_, f) = lower_step(x2, 1)
+        in
+            a | b | c | d | e | f
+    fi
+
+rupb(x: bigint) -> int =>
+    if x =~ 0n then
+        -1
+    else
+        iterate(1, step => step << 1)
+            |> take_while(step => x >> step !~ 0n)
+            |> list()
+            |> reverse()
+            |> reduce(0, (index, step) =>
+                if x >> (index | step) !~ 0n then index | step else index fi
+            )
+    fi
+
+rlwb(x: bigint) -> int => if x =~ 0n then -1 else rupb(x & -x) fi
+
+write_line("ulong:")
+write_line("power              number  rupb  rlwb")
+
+let words = iterate(1uL, n => n * 42uL) |> take(12) |> list()
+
+words
+    |> index()
+    |> each((power, n) =>
+        write_line("42^{power,-2} {n,19} {rupb(n),5} {rlwb(n),5}")
+    )
+
+let library_agrees =
+    words
+        |> all(n =>
+            rupb(n) == 63 - Ghul.Math.BitOperations.leading_zero_count(n) /\
+            rlwb(n) == Ghul.Math.BitOperations.trailing_zero_count(n)
+        )
+
+write_line("Agrees with BitOperations: {library_agrees}")
+write_line("")
+write_line("bigint:")
+write_line("  power                               number  rupb  rlwb")
+
+let limit = 1n << 128
+
+let big_powers =
+    iterate(1n, n => n * 1302n) |> take_while(n => n < limit) |> list()
+
+big_powers
+    |> index()
+    |> each((power, n) =>
+        write_line("1302^{power,-2} {n,36} {rupb(n),5} {rlwb(n),5}")
+    )
+
+write_line(
+    "Agrees with bigint.get_bit_length: "
+    "{big_powers |> all(n => long(rupb(n)) == n.get_bit_length() - 1L)}"
+)
