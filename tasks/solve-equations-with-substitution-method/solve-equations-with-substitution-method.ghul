@@ -15,21 +15,21 @@ operator(coefficient: double) -> string =>
 linear(offset: double, slope: double) -> string =>
     "{offset} {operator(slope)} {size(slope)}x"
 
-solve(first: Equation, second: Equation) is
-    let offset = first.total / first.y
-    let slope = -first.x / first.y
-    let combined = second.x + second.y * slope
-    let rhs = second.total - second.y * offset
+solve(first_equation: Equation, second_equation: Equation) is
+    let offset = first_equation.total / first_equation.y
+    let slope = -first_equation.x / first_equation.y
+    let combined = second_equation.x + second_equation.y * slope
+    let rhs = second_equation.total - second_equation.y * offset
     let x = rhs / combined
     let y = offset + slope * x
     let y_in_x = linear(offset, slope)
 
-    write_line("Equations: {first} and {second}")
+    write_line("Equations: {first_equation} and {second_equation}")
     write_line("From the first equation: y = {y_in_x}")
     write_line(
         "Substitute into the second: "
-        "{second.x}x {operator(second.y)} {abs(second.y)}({y_in_x}) "
-        "= {second.total}"
+        "{second_equation.x}x {operator(second_equation.y)} "
+        "{abs(second_equation.y)}({y_in_x}) = {second_equation.total}"
     )
     write_line("Collect the terms in x: {combined}x = {rhs}")
     write_line("Then x = {x} and y = {y}")
