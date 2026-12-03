@@ -24,8 +24,8 @@ decimal_places(text: string) -> int? =>
 decimal_places(x: double) -> int? => decimal_places("{x}")
 
 report(shown: string, places: int?) is
-    if let count = places then
-        write_line("{shown} has {count} decimals")
+    if let decimals = places then
+        write_line("{shown} has {decimals} decimals")
     else
         write_line("{shown} is not a number")
     fi
@@ -33,28 +33,28 @@ si
 
 write_line("Numbers:")
 
-for
-    number in [
-        12.0,
-        12.345,
-        12.345555555555,
-        1.0 / 3.0,
-        pi,
-        12.345e53,
-        0.000000012345
-    ]
-do
+let numbers = [
+    12.0,
+    12.345,
+    12.345555555555,
+    1.0 / 3.0,
+    pi,
+    12.345e53,
+    0.000000012345
+]
+
+for number in numbers do
     report("{number}", decimal_places(number))
 od
 
 write_line("")
 write_line("Text:")
 
-for
-    text in [
-        "12", "12.3450", "12.34555555555555555555", "0.00100",
-        "-1.2345e-08", "+7.", "1.2.3", "x1.5"
-    ]
-do
+let texts = [
+    "12", "12.3450", "12.34555555555555555555", "0.00100",
+    "-1.2345e-08", "+7.", "1.2.3", "x1.5"
+]
+
+for text in texts do
     report("\"{text}\"", decimal_places(text))
 od
