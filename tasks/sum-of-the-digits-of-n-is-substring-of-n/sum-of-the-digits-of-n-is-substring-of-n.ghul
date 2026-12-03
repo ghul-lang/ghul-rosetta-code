@@ -1,7 +1,9 @@
 use default
 
 let numbers =
-    0::999 |> filter(n => "{n}".contains("{digits(n) |> sum()}")) |> list()
+    0::999
+        |> filter(n => "{n}".contains("{n |> digits() |> sum()}"))
+        |> list()
 
 write_line("{numbers.count} numbers:")
 
