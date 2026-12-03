@@ -1,0 +1,15 @@
+use default
+use Ghul.NumberTheory.*
+
+let numbers =
+    1..6000
+        |> filter(n =>
+            is_prime(n - 1) /\ is_prime(n + 3) /\ is_prime(n + 5)
+        )
+        |> list()
+
+write_line("Numbers n < 6000 where n - 1, n + 3 and n + 5 are all prime:")
+
+numbers |> each(n => write_line("{n,5} => {n - 1,5} {n + 3,5} {n + 5,5}"))
+
+write_line("{numbers.count} such numbers found")

@@ -1,0 +1,18 @@
+use default
+
+with_digit_sum(prefix: int, remaining: int) -> int{} =>
+    [2, 3, 5, 7]
+        |> filter(* <= remaining)
+        |> flat_map(digit =>
+            if digit == remaining then [prefix * 10 + digit]
+            else with_digit_sum(prefix * 10 + digit, remaining - digit)
+            fi
+        )
+
+let numbers = with_digit_sum(0, 13) |> sort() |> list()
+
+write_line("{numbers.count} numbers with prime digits that sum to 13:")
+
+numbers
+    |> chunk(11)
+    |> each(row => write_line(row |> map(n => "{n,7}") |> join("")))

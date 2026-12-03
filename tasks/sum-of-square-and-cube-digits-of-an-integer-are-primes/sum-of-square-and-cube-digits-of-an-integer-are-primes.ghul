@@ -1,0 +1,11 @@
+use default
+use Ghul.NumberTheory.*
+
+has_prime_digit_sum(n: int) -> bool => is_prime(digit_sum(n))
+
+write_line(
+    1..100
+        |> filter(n => has_prime_digit_sum(n ** 2))
+        |> filter(n => has_prime_digit_sum(n ** 3))
+        |> list()
+)

@@ -1,0 +1,10 @@
+use default
+use Ghul.NumberTheory.*
+
+write_line("The first 50 Sophie Germain primes:")
+
+primes()
+    |> filter(p => is_prime(2 * p + 1))
+    |> take(50)
+    |> chunk(10)
+    |> each(row => write_line(row |> map(p => "{p,5}") |> join("")))

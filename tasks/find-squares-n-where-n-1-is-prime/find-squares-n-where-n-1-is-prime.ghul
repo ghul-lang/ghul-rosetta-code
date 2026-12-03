@@ -1,0 +1,14 @@
+use default
+use Ghul.NumberTheory.*
+
+let squares =
+    from(1)
+        |> map(root => root * root)
+        |> take_while(* < 1000)
+        |> filter(square => is_prime(square + 1))
+        |> list()
+
+write_line(
+    "There are {squares.count} squares n below 1000 where n+1 is prime:"
+)
+write_line(squares)
