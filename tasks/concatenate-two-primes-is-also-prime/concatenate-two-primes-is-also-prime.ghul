@@ -1,15 +1,9 @@
 use default
 use Ghul.NumberTheory.*
 
-for p1 in 2..99 do
-    if is_prime(p1) then
-        for p2 in 2..99 do
-            if is_prime(p2) then
-                let concat = int.parse("{p1}{p2}")
-                if is_prime(concat) then
-                    write_line("{p1} {p2} -> {concat}")
-                fi
-            fi
-        od
-    fi
-od
+let primes = 2..100 |> filter(is_prime) |> list()
+let joined = [(p, q, int.parse("{p}{q}")) for p in primes for q in primes]
+
+joined
+    |> filter((_, _, n) => is_prime(n))
+    |> each((p, q, n) => write_line("{p} {q} -> {n}"))
