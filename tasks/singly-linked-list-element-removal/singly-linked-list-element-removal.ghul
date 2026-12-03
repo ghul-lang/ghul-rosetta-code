@@ -1,10 +1,10 @@
 use default
 
-class NODE[T](value: T) is
-    next: NODE[T]?
+class Node[T](value: T) is
+    next: Node[T]?
 
-    insert_after(value: T) -> NODE[T] is
-        let inserted = NODE(value)
+    insert_after(value: T) -> Node[T] is
+        let inserted = Node(value)
 
         inserted.next = next
         next = inserted
@@ -12,7 +12,7 @@ class NODE[T](value: T) is
         inserted
     si
 
-    remove(target: T) -> NODE[T]? =>
+    remove(target: T) -> Node[T]? =>
         if value =~ target then
             next
         else
@@ -24,7 +24,7 @@ class NODE[T](value: T) is
         fi
 
     values() -> T{} is
-        let cursor: NODE[T]? mut = self
+        let cursor: Node[T]? mut = self
 
         while let node = cursor do
             yield node.value
@@ -33,14 +33,14 @@ class NODE[T](value: T) is
     si
 si
 
-show[T](head: NODE[T]?) -> string =>
+show[T](head: Node[T]?) -> string =>
     if let node = head then "{node.values()}" else "[]" fi
 
-let head = NODE(1)
+let head = Node(1)
 
 head.insert_after(2).insert_after(3).insert_after(4).insert_after(5)
 
-let remaining: NODE[int]? mut = head
+let remaining: Node[int]? mut = head
 
 write_line(show(remaining))
 
