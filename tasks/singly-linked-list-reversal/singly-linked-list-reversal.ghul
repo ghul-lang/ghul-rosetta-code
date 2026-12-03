@@ -1,0 +1,41 @@
+use default
+
+class NODE[T](value: T) is
+    next: NODE[T]?
+
+    insert_after(value: T) -> NODE[T] is
+        let inserted = NODE(value)
+
+        inserted.next = next
+        next = inserted
+
+        inserted
+    si
+
+    reverse_onto(previous: NODE[T]?) -> NODE[T] is
+        let following = next
+
+        next = previous
+
+        if let node = following then node.reverse_onto(self) else self fi
+    si
+
+    values() -> T{} is
+        let cursor: NODE[T]? mut = self
+
+        while let node = cursor do
+            yield node.value
+            cursor = node.next
+        od
+    si
+si
+
+let head = NODE("one")
+
+head.insert_after("two").insert_after("three").insert_after("four")
+
+write_line("{head.values()}")
+
+let reversed = head.reverse_onto(null)
+
+write_line("{reversed.values()}")
