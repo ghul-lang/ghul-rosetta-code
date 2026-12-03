@@ -1,5 +1,5 @@
 use default
 
-let result =
-    (1::999) |> filter(n => (digits(n) |> count(* == 1)) == 2) |> join(" ")
-write_line(result)
+let numbers = 1::999 |> filter(n => n |> digits() |> count(* == 1) == 2)
+
+write_line(numbers |> join(" "))
