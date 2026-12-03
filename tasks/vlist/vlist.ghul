@@ -1,0 +1,98 @@
+use default
+
+class Block[T](
+    capacity: int public,
+    link: Block[T]? public,
+    link_offset: int public
+) is
+    elements: LIST[T] public
+
+    init(..) is
+        elements = LIST[T]()
+    si
+
+    is_full: bool => elements.count == capacity
+si
+
+class VList[T](block: Block[T]?, offset: int) is
+    cons(value: T) -> VList[T] =>
+        if let current = block then
+            if offset + 1 == current.elements.count /\ !current.is_full then
+                current.elements.add(value)
+
+                VList(current, offset + 1)
+            else
+                let larger = Block[T](2 * current.capacity, current, offset)
+
+                larger.elements.add(value)
+
+                VList(larger, 0)
+            fi
+        else
+            let initial = Block[T](1, null, -1)
+
+            initial.elements.add(value)
+
+            VList(initial, 0)
+        fi
+
+    tail: VList[T] =>
+        let current = block! in
+        if offset > 0 then VList(current, offset - 1)
+        else VList(current.link, current.link_offset)
+        fi
+
+    head: T => block!.elements[offset]
+
+    count: int =>
+        if let current = block then
+            offset + 1 + VList(current.link, current.link_offset).count
+        else
+            0
+        fi
+
+    [index: int]: T  =>
+        if index <= offset then
+            block!.elements[offset - index]
+        else
+            VList(block!.link, block.link_offset)[index - offset - 1]
+        fi
+
+    capacities() -> int{} is
+        let current: Block[T]? mut = block
+
+        while let found = current do
+            yield found.capacity
+            current = found.link
+        od
+    si
+
+    values() -> T{} is
+        let remaining mut = self
+
+        while remaining.count > 0 do
+            yield remaining.head
+            remaining = remaining.tail
+        od
+    si
+si
+
+let empty = VList[int](null, -1)
+let numbers = 1::20 |> reduce(empty, (list, n) => list.cons(n))
+
+write_line("{numbers.values()}")
+write_line("count {numbers.count}, first {numbers.head}")
+write_line("element 0 is {numbers[0]}, element 5 is {numbers[5]}")
+write_line("element 19 is {numbers[19]}")
+write_line("block capacities {numbers.capacities()}")
+
+let shorter = numbers.tail.tail
+let left = shorter.cons(100)
+let right = shorter.cons(200)
+
+write_line("{shorter.values()}")
+write_line("{left.values()}")
+write_line("{right.values()}")
+write_line(
+    "original still {numbers.count} long, starting at {numbers.head}"
+)
