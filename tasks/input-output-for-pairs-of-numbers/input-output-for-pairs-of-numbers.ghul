@@ -1,0 +1,9 @@
+use default
+use IO.Std.read_line
+
+sum_of_pair(line: string) -> int =>
+    line.split([' ']) |> map(int.parse(*)) |> sum()
+
+let pair_count = int.parse(read_line()!)
+
+1::pair_count |> each(_ => write_line("{sum_of_pair(read_line()!)}"))
