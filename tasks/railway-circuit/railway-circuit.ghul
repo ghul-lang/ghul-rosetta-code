@@ -1,0 +1,87 @@
+use default
+
+let chord = 2.0 * sin(pi / 12.0)
+
+compare(a: int[], b: int[]) -> int =>
+    let difference =
+        a |> zip(b) |> find_map((x, y) => if x != y then x - y else null fi)
+    in
+    difference ?? 0
+
+is_smallest_so_far(steps: int[]) -> bool =>
+    1..steps.count
+        |> all(start =>
+            let
+                tail = steps |> skip(start) |> list(),
+                head = steps |> take(tail.count) |> list()
+            in
+                compare(tail, head) >= 0 /\
+                compare(tail |> map(bit => 1 - bit) |> list(), head) >= 0
+        )
+
+is_smallest(steps: int[]) -> bool =>
+    1..steps.count
+        |> all(start =>
+            let
+                turned =
+                    steps
+                        |> skip(start)
+                        |> cat(steps |> take(start))
+                        |> list(),
+                mirrored = turned |> map(bit => 1 - bit) |> list()
+            in
+                compare(turned, steps) >= 0 /\ compare(mirrored, steps) >= 0
+        )
+
+circuits(
+    steps: int[],
+    heading: int,
+    x: double,
+    y: double,
+    remaining: int
+) -> int[]{} is
+    let off_course =
+        sqrt(x * x + y * y) > double(remaining) + 0.000000001 \/
+        min(heading, 12 - heading) > remaining
+
+    if !off_course then
+        if remaining == 0 then
+            if heading == 0 /\ is_smallest(steps) then
+                yield steps
+            fi
+        else
+            for turn in [0, 1] do
+                let next = steps |> cat([turn]) |> list()
+
+                if is_smallest_so_far(next) then
+                    let sign = 1 - 2 * turn
+                    let direction = double(2 * heading + sign) * pi / 12.0
+
+                    yield in circuits(
+                        next,
+                        (heading + sign + 12) % 12,
+                        x + cos(direction),
+                        y + sin(direction),
+                        remaining - 1
+                    )
+                fi
+            od
+        fi
+    fi
+si
+
+all_circuits(length: int) -> int[]{} => circuits([], 0, 0.0, 0.0, length)
+
+for n in [12, 16, 20] do
+    let found = all_circuits(n) |> list()
+
+    write_line("{found.count} solution(s) for C{n}")
+
+    for steps in found do
+        write_line("  {steps |> map(bit => 1 - 2 * bit) |> list()}")
+    od
+od
+
+for n in [24, 28] do
+    write_line("{all_circuits(n) |> count()} solution(s) for C{n}")
+od

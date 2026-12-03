@@ -1,0 +1,44 @@
+use default
+use Ghul.NumberTheory.*
+
+enum Kind is
+    ANY,
+    ODD,
+    EVEN
+si
+
+first_candidate(kind: Kind, after: int) -> int =>
+    case kind
+    when Kind.ANY then after + 1
+    when Kind.ODD then if after % 2 == 0 then after + 1 else after + 2 fi
+    when Kind.EVEN then if after % 2 == 0 then after + 2 else after + 1 fi
+    esac
+
+next_element(sums: int[], kind: Kind, after: int) -> int =>
+    let stride = if kind == Kind.ANY then 1 else 2 fi in
+    from(first_candidate(kind, after), stride)
+        |> find(candidate =>
+            sums |> all(sum_so_far => !is_prime(candidate + sum_so_far))
+        )!
+
+extend(sums: int[], element: int) -> int[] =>
+    sums |> cat(sums |> map(sum_so_far => sum_so_far + element)) |> list()
+
+sequence(kind: Kind, length: int) -> int[] =>
+    [1]
+        |> cat(
+            stream(
+                ([0, 1], 1),
+                (sums, latest) =>
+                    let element = next_element(sums, kind, latest) in
+                    (element, (extend(sums, element), element))
+            )
+                |> take(length - 1)
+        )
+        |> list()
+
+write_line("Sequences starting with 1, no subsequence summing to a prime:")
+write_line("")
+write_line("lexicographically earliest: {sequence(Kind.ANY, 8)}")
+write_line("odd: {sequence(Kind.ODD, 8)}")
+write_line("even: {sequence(Kind.EVEN, 8)}")

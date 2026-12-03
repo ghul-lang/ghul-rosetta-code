@@ -1,0 +1,392 @@
+use default
+
+let size = 32
+let max_known = 40000
+
+let upper = [1, 2] |> cat(repeat(0, size - 2)) |> LIST()
+let lower_bound = [1, 2] |> cat(repeat(0, size - 2)) |> LIST()
+let out = repeat(0, size) |> LIST()
+let sums = repeat(0, size) |> LIST()
+let tails = repeat(0, size) |> LIST()
+let cache = repeat(0, max_known + 1) |> LIST()
+let undo_which = repeat(0, size * size) |> LIST()
+let undo_index = repeat(0, size * size) |> LIST()
+let undo_value = repeat(0, size * size) |> LIST()
+let stack mut = 0
+let known mut = 2
+
+cache[2] = 1
+
+replace(which: int, index: int, value: int) is
+    undo_which[stack] = which
+    undo_index[stack] = index
+
+    if which == 0 then
+        undo_value[stack] = lower_bound[index]
+        lower_bound[index] = value
+    else
+        undo_value[stack] = upper[index]
+        upper[index] = value
+    fi
+
+    stack = stack + 1
+si
+
+restore(level: int) is
+    while stack > level do
+        stack = stack - 1
+
+        if undo_which[stack] == 0 then
+            lower_bound[undo_index[stack]] = undo_value[stack]
+        else
+            upper[undo_index[stack]] = undo_value[stack]
+        fi
+    od
+si
+
+bit_length(n: int) -> int => n |> digits(2) |> count()
+
+population(n: int) -> int => n |> digits(2) |> count(* == 1)
+
+binary_length(n: int) -> int => bit_length(n) - 1 + population(n) - 1
+
+lower(n: int) -> (int, int) =>
+    if n <= 2 \/ cache[n] != 0 then
+        (cache[n], cache[n])
+    else
+        let
+            fl = bit_length(n) - 1,
+            low = fl - 1 + bit_length(population(n)),
+            by_divisors =
+                2..n
+                    |> take_while(d => d * d <= n)
+                    |> filter(d => n % d == 0)
+                    |> map(d => cache[d] + cache[n / d]),
+            high =
+                [binary_length(n), cache[n - 1] + 1, cache[n - 2] + 1]
+                    |> cat(by_divisors)
+                    |> min()!
+        in
+            (low, high)
+    fi
+
+insert(x: int, position: int) -> bool is
+    let level = stack
+    let failed mut = false
+
+    if lower_bound[position] > x \/ upper[position] < x then
+        return false
+    fi
+
+    if lower_bound[position] != x then
+        replace(0, position, x)
+
+        let i mut = position - 1
+
+        while !failed /\ upper[i] * 2 < upper[i + 1] do
+            let t = lower_bound[i + 1] + 1
+
+            if t * 2 > upper[i] then
+                failed = true
+            else
+                replace(0, i, t)
+                i = i - 1
+            fi
+        od
+
+        i = position + 1
+
+        while !failed /\ lower_bound[i] <= lower_bound[i - 1] do
+            let t = lower_bound[i - 1] + 1
+
+            if t > upper[i] then
+                failed = true
+            else
+                replace(0, i, t)
+                i = i + 1
+            fi
+        od
+    fi
+
+    if !failed /\ upper[position] != x then
+        replace(1, position, x)
+
+        let i mut = position - 1
+
+        while !failed /\ upper[i] >= upper[i + 1] do
+            let t = upper[i + 1] - 1
+
+            if t < lower_bound[i] then
+                failed = true
+            else
+                replace(1, i, t)
+                i = i - 1
+            fi
+        od
+
+        i = position + 1
+
+        while !failed /\ upper[i] > upper[i - 1] * 2 do
+            let t = upper[i - 1] * 2
+
+            if t < lower_bound[i] then
+                failed = true
+            else
+                replace(1, i, t)
+                i = i + 1
+            fi
+        od
+    fi
+
+    if failed then
+        restore(level)
+    fi
+
+    return !failed
+si
+
+try_split(p: int, q: int, le: int) -> bool is
+    let pl mut = cache[p]
+
+    if pl >= le then
+        return false
+    fi
+
+    let ql mut = cache[q]
+
+    if ql >= le then
+        return false
+    fi
+
+    while pl < le /\ upper[pl] < p do
+        pl = pl + 1
+    od
+
+    let pu mut = pl - 1
+
+    while pu < le - 1 /\ upper[pu + 1] >= p do
+        pu = pu + 1
+    od
+
+    while ql < le /\ upper[ql] < q do
+        ql = ql + 1
+    od
+
+    let qu mut = ql - 1
+
+    while qu < le - 1 /\ upper[qu + 1] >= q do
+        qu = qu + 1
+    od
+
+    if p != q /\ pl <= ql then
+        pl = ql + 1
+    fi
+
+    if pl > pu \/ ql > qu \/ ql > pu then
+        return false
+    fi
+
+    if out[le] == 0 then
+        pu = le - 1
+        pl = pu
+    fi
+
+    let level = stack
+
+    while pu >= pl do
+        if insert(p, pu) then
+            out[pu] = out[pu] + 1
+            sums[pu] = sums[pu] + le
+
+            if p != q then
+                let inner = stack
+                let j mut = if qu >= pu then pu - 1 else qu fi
+
+                while j >= ql do
+                    if insert(q, j) then
+                        out[j] = out[j] + 1
+                        sums[j] = sums[j] + le
+                        tails[le] = q
+
+                        if seq_recur(le - 1) then
+                            return true
+                        fi
+
+                        restore(inner)
+                        out[j] = out[j] - 1
+                        sums[j] = sums[j] - le
+                    fi
+
+                    j = j - 1
+                od
+            else
+                out[pu] = out[pu] + 1
+                sums[pu] = sums[pu] + le
+                tails[le] = p
+
+                if seq_recur(le - 1) then
+                    return true
+                fi
+
+                out[pu] = out[pu] - 1
+                sums[pu] = sums[pu] - le
+            fi
+
+            out[pu] = out[pu] - 1
+            sums[pu] = sums[pu] - le
+            restore(level)
+        fi
+
+        pu = pu - 1
+    od
+
+    return false
+si
+
+seq_recur(le: int) -> bool is
+    let n = lower_bound[le]
+
+    if le < 2 then
+        return true
+    fi
+
+    let limit mut = n - 1
+
+    if out[le] == 1 then
+        limit = n - tails[sums[le]]
+    fi
+
+    if limit > upper[le - 1] then
+        limit = upper[le - 1]
+    fi
+
+    let p mut = limit
+    let q mut = n - p
+
+    while q <= p do
+        if try_split(p, q, le) then
+            return true
+        fi
+
+        q = q + 1
+        p = p - 1
+    od
+
+    return false
+si
+
+seq(n: int, length: int) -> int is
+    stack = 0
+    lower_bound[length] = n
+    upper[length] = n
+
+    for i in 0::length do
+        out[i] = 0
+        sums[i] = 0
+    od
+
+    for i in 2..length do
+        lower_bound[i] = lower_bound[i - 1] + 1
+        upper[i] = upper[i - 1] * 2
+    od
+
+    for i in (3..length) |> reverse() do
+        if lower_bound[i] * 2 < lower_bound[i + 1] then
+            lower_bound[i] = (1 + lower_bound[i + 1]) / 2
+        fi
+
+        if upper[i] >= upper[i + 1] then
+            upper[i] = upper[i + 1] - 1
+        fi
+    od
+
+    return if seq_recur(length) then length else 0 fi
+si
+
+seq_length(n: int) -> int is
+    if n <= known then
+        return cache[n]
+    fi
+
+    while known + 1 < n do
+        seq_length(known + 1)
+    od
+
+    let (low, high) = lower(n)
+    let candidate mut = low
+
+    while candidate < high /\ seq(n, candidate) == 0 do
+        candidate = candidate + 1
+    od
+
+    known = n
+    cache[n] = candidate
+
+    if n % 1024 == 0 then
+        write_line("Cached {n}")
+    fi
+
+    return candidate
+si
+
+chain_for(n: int) -> int[] is
+    seq(n, seq_length(n))
+
+    return upper |> take(seq_length(n) + 1) |> list()
+si
+
+power(x: double, chain: int[]) -> double is
+    let values = [x] |> LIST()
+
+    for exponent in chain |> skip(1) do
+        let earlier = 0..values.count |> reverse()
+        let combined =
+            earlier
+                |> find_map(j =>
+                    let k =
+                        chain |> find_index(e => e == exponent - chain[j])
+                    in
+                    if k? /\ k <= j then
+                        values[j] * values[k]
+                    else
+                        null
+                    fi
+                )
+
+        values.add(combined!)
+    od
+
+    return values[values.count - 1]
+si
+
+let lengths = 1::100 |> map(seq_length) |> list()
+
+write_line("")
+write_line("The first 100 terms of A003313 are:")
+
+for row in lengths |> chunk(10) do
+    write_line(row |> map(length => "{length,2}") |> join(" "))
+od
+
+write_line("")
+write_line("Precompute chain lengths up to 31415:")
+
+let exponents = [12509, 31415, 27182]
+
+for exponent in exponents do
+    let chain = chain_for(exponent)
+
+    write_line("")
+    write_line("Exponent {exponent}: {chain.count - 1} multiplications")
+    write_line("  chain: {chain}")
+    write_line("  binary method: {binary_length(exponent)} multiplications")
+od
+
+let powers = [(1.00002206445416, 31415), (1.00002550055251, 27182)]
+
+for (base, exponent) in powers do
+    let chain = chain_for(exponent)
+
+    write_line("")
+    write_line("{base}^{exponent} = {power(base, chain):F12}")
+od
