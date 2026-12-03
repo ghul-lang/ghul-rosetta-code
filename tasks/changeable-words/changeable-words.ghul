@@ -1,26 +1,23 @@
 use default
 
-let words =
-    IO.File.read_all_lines("unixdict.txt")
-        |> map(w => w.trim())
-        |> filter(w => w.length > 0)
-let word_set = words |> SET()
-let letters = "abcdefghijklmnopqrstuvwxyz"
+let words = IO.File.read_all_lines("unixdict.txt")
+let dictionary = words |> SET()
 
-for word in words do
-    if word.length > 11 then
-        let changed = [
-            "{word.substring(0, i)}{c}{word.substring(i + 1)}"
-            for i in 0..word.length
-            for c in letters
-            if c != word[i] /\
-            word_set.contains(
-                "{word.substring(0, i)}{c}{word.substring(i + 1)}"
-            )
-        ]
-            |> SET()
-        for c in changed do
-            write_line("{word} -> {c}")
-        od
-    fi
+one_letter_changes(word: string) -> string{} => {
+    "{word.substring(0, i)}{c}{word.substring(i + 1)}"
+    for i in 0..word.length
+    for c in 'a'::'z'
+    if c != word[i]
+}
+
+let changeable = [
+    (word, changed)
+    for word in words
+    if word.length > 11
+    for changed in one_letter_changes(word)
+    if changed ~ dictionary
+]
+
+for (word, changed) in changeable do
+    write_line("{word} -> {changed}")
 od
