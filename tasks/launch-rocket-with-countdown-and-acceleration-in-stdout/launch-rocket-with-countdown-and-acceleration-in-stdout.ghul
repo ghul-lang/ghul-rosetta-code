@@ -29,12 +29,12 @@ si
 
 IO.Std.write("\u001B[2J")
 
-for count in 0::5 |> reverse() do
+for seconds in 0::5 |> reverse() do
     for tick in 0..10 do
         await show(
             on_pad,
-            if count == 0 then flames[tick % 2] else "" fi,
-            "T-{count}"
+            if seconds == 0 then flames[tick % 2] else "" fi,
+            "T-{seconds}"
         )
     od
 od
