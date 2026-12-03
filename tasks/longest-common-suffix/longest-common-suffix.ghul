@@ -1,0 +1,32 @@
+use default
+use Ghul.inspect
+
+lcs(words: string[]) -> string =>
+    words
+        |> map(word => word |> reverse())
+        |> transpose()
+        |> take_while(column => column |> distinct() |> count() == 1)
+        |> map(column => column[0])
+        |> reverse()
+        |> string()
+
+let tests = [
+    [
+        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
+        "Saturday"
+    ],
+    [
+        "Sondag", "Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrydag",
+        "Saterdag", "dag"
+    ],
+    ["baabababc", "baabc", "bbbabc"],
+    ["baabababc", "baabc", "bbbazc"],
+    ["longest", "common", "suffix"],
+    ["suffix"],
+    [""],
+    []
+]
+
+for words in tests do
+    write_line("lcs({inspect(words)}) = \"{lcs(words)}\"")
+od

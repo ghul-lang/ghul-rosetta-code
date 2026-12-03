@@ -1,0 +1,8 @@
+use default
+use IO.Std.read_line
+
+show(line: string) => write_line(line)
+
+let line_count = int.parse(read_line()!)
+
+1::line_count |> each(_ => show(read_line()!))

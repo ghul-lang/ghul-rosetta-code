@@ -1,0 +1,13 @@
+use default
+use Ghul.NumberTheory.is_prime
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> filter(word => word |> all(letter => is_prime(int(letter))))
+        |> list()
+
+write_line("{words.count} words:")
+
+words
+    |> chunk(9)
+    |> each(row => write_line(row |> map(word => "{word,-10}") |> join("")))

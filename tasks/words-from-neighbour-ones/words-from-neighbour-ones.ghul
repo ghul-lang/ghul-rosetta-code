@@ -1,0 +1,16 @@
+use default
+
+let dictionary = IO.File.read_all_lines("unixdict.txt")
+let words = dictionary |> filter(word => word.length >= 9) |> list()
+let nine_letter_words = words |> filter(word => word.length == 9) |> SET()
+
+let neighbours =
+    words
+        |> windows(9)
+        |> map(nine =>
+            nine |> index() |> map((n, word) => word[n]) |> string()
+        )
+        |> filter(nine_letter_words.contains(*))
+        |> distinct()
+
+neighbours |> each(write_line(*))

@@ -1,0 +1,12 @@
+use default
+
+let numbers =
+    0::999
+        |> filter(n => "{n}".contains("{n |> digits() |> sum()}"))
+        |> list()
+
+write_line("{numbers.count} numbers:")
+
+numbers
+    |> chunk(10)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
