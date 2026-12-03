@@ -1,0 +1,20 @@
+use default
+use Ghul.NumberTheory.*
+
+number(places: int[]) => places |> reduce(0, (n, place) => n * 10 + place)
+
+largest_pandigital_prime(lowest: int) =>
+    lowest + 1::9
+        |> reverse()
+        |> filter(highest => (lowest::highest |> sum()) % 3 != 0)
+        |> flat_map(highest => permutations(lowest::highest |> reverse()))
+        |> filter(places => places[0] != 0)
+        |> map(number)
+        |> find(is_prime(*))
+
+write_line(
+    "Largest pandigital prime (1 to n): {largest_pandigital_prime(1)}"
+)
+write_line(
+    "Largest pandigital0 prime (0 to n): {largest_pandigital_prime(0)}"
+)
