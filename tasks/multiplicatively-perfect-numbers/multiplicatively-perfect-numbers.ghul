@@ -19,9 +19,10 @@ write_line()
 for limit in [500, 5000, 50_000, 500_000] do
     let found = numbers |> count(* < limit),
         cubes = primes() |> take_while(p => p ** 3 < limit) |> count(),
-        squares = primes() |> take_while(p => p ** 2 < limit) |> count()
+        squares = primes() |> take_while(p => p ** 2 < limit) |> count(),
+        semiprimes = found - cubes + squares
 
     write_line(
-        "Under {limit,7}: MPNs = {found,7}, semi-primes = {found - cubes + squares,7}"
+        "Under {limit,7}: MPNs = {found,7}, semi-primes = {semiprimes,7}"
     )
 od
