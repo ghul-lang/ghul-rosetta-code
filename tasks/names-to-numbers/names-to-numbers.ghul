@@ -41,7 +41,10 @@ let ignored = ["minus", "and"] |> SET()
 at_least_one(amount: bigint) -> bigint =>
     if amount == 0n then 1n else amount fi
 
-step(total: bigint, current: bigint, word: string) -> (bigint, bigint) =>
+add_word(total: bigint, current: bigint, word: string) -> (
+    bigint,
+    bigint
+) =>
     let value = values[word] in
     if value < 100n then (total, current + value)
     elif value == 100n then (total, at_least_one(current) * 100n)
@@ -58,7 +61,7 @@ to_number(name: string) -> bigint is
             |> filter(word => !(word ~ ignored))
             |> reduce(
                 (0n, 0n),
-                ((total, current), word) => step(total, current, word)
+                ((total, current), word) => add_word(total, current, word)
             )
 
     if words |> any(* =~ "minus") then -(total + current)
