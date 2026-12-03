@@ -2,7 +2,7 @@ use default
 use Ghul.NumberTheory.*
 
 has_one_odd_digit(n: int) -> bool =>
-    digits(n) |> count(d => d % 2 == 1) == 1
+    n |> digits() |> count(d => d % 2 == 1) == 1
 
 let found =
     primes() |> take_while(p => p < 1000000) |> filter(has_one_odd_digit)
