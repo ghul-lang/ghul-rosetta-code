@@ -1,44 +1,20 @@
 use default
 
-let words =
-    IO.File.read_all_lines("unixdict.txt")
-        |> map(w => w.trim())
-        |> filter(w => w.length > 0)
 let consonants = "bcdfghjklmnpqrstvwxyz"
 
-consonant_count(word: string) -> int is
-    let lower = word.to_lower()
-    let distinct =
-        lower
-            |> runes()
-            |> map(c => "{c}")
-            |> filter(c => consonants.contains(c))
-            |> SET()
-    let counts =
-        lower
-            |> runes()
-            |> map(c => "{c}")
-            |> filter(c => consonants.contains(c))
-            |> ARRAY()
-    if counts.count != distinct.count then
-        return -1
-    fi
-    distinct.count
-si
+consonants_in(word: string) -> char[] =>
+    word |> filter(c => consonants.contains(c)) |> list()
 
-let max_count =
-    words
-        |> filter(w => w.length > 10)
-        |> map(consonant_count)
-        |> filter(c => c >= 0)
-        |> max() ?? 0
+has_unique_consonants(word: string) -> bool =>
+    let found = consonants_in(word) in
+    found |> distinct() |> count() == found.count
 
-let result =
-    words
-        |> filter(w => w.length > 10 /\ consonant_count(w) == max_count)
-        |> sort()
+let by_count =
+    IO.File.read_all_lines("unixdict.txt")
+        |> filter(w => w.length > 10 /\ has_unique_consonants(w))
+        |> group_by(w => consonants_in(w).count)
 
-write_line("Maximum consonants: {max_count}")
-for w in result do
-    write_line(w)
-od
+if let most = by_count |> max_by(group => group.key) then
+    write_line("Maximum consonants: {most.key}")
+    most.value |> sort() |> each(write_line(*))
+fi

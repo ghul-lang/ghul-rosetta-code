@@ -3,10 +3,9 @@ use default
 bcd_to_dec(n: int) -> int => int.parse("{n:X}")
 
 dec_to_bcd(n: int) -> int =>
-    digits(n) |> reduce(0, (acc, d) => acc * 16 + d)
+    n |> digits() |> reduce(0, (packed, digit) => packed * 16 + digit)
 
-// unpacked BCD: one decimal digit per byte (value stored as list of digits)
-unpacked(n: int) -> ARRAY[int] => digits(n) |> ARRAY()
+unpacked(n: int) -> int[] => n |> digits() |> list()
 
 write_line("Packed BCD:")
 write_line("  0x19 + 1 = 0x{dec_to_bcd(bcd_to_dec(0x19) + 1):X}")

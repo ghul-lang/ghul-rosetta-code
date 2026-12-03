@@ -1,40 +1,24 @@
 use default
 
-extract_ext(path: string) -> string is
-    let name =
-        if path.contains("/") then
-            path.substring(path.last_index_of("/") + 1)
-        else
-            path
-        fi
-    let dot = name.last_index_of(".")
-    if dot < 0 then
-        return ""
-    fi
-    if dot == name.length - 1 then
-        return ""
-    fi
-    // extension chars after dot must be alphanumeric
-    let ext = name.substring(dot)
-    let chars = ext.substring(1)
-    if
-        chars
-            |> all(c =>
-                (c >= 'a' /\ c <= 'z') \/
-                (c >= 'A' /\ c <= 'Z') \/
-                (c >= '0' /\ c <= '9')
-            )
-    then
-        ext
-    else
-        ""
-    fi
-si
+is_alphanumeric(c: char) -> bool =>
+    c ~ 'a'::'z' \/ c ~ 'A'::'Z' \/ c ~ '0'::'9'
+
+is_extension(suffix: string) -> bool =>
+    suffix.length > 0 /\ suffix |> all(is_alphanumeric)
+
+extension(path: string) -> string =>
+    let
+        name = path.substring(path.last_index_of('/') + 1),
+        dot = name.last_index_of('.'),
+        suffix = name.substring(dot + 1)
+    in
+        if dot >= 0 /\ is_extension(suffix) then ".{suffix}" else "" fi
 
 let examples = [
     "http://example.com/download.tar.gz", "CharacterModel.3DS", ".desktop",
     "document", "document.txt_backup", "/etc/pam.d/login"
 ]
-for e in examples do
-    write_line("{e} -> {extract_ext(e)}")
+
+for path in examples do
+    write_line("{path} -> {extension(path)}")
 od

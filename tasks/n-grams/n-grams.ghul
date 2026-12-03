@@ -1,21 +1,13 @@
 use default
 
-n_grams(text: string, n: int) -> MAP[string, int] is
-    let counts = MAP[string, int]()
-    for i in 0..(text.length - n + 1) do
-        let gram = text.substring(i, n)
-        let prev = if counts.contains_key(gram) then counts[gram] else 0 fi
-        counts[gram] = prev + 1
-    od
-    counts
-si
+n_grams(text: string, n: int) -> Map[string, int] =>
+    text |> windows(n) |> map(string) |> frequencies()
 
 let text = "Live and let live"
-let upper = text.to_upper()
 let n = 2
-let counts = n_grams(upper, n)
+
 write_line("{n}-grams for '{text}':")
-let keys = counts |> map(p => p.key) |> sort()
-for key in keys do
-    write_line("'{key}' - {counts[key]}")
+
+for (gram, count) in n_grams(text.to_upper(), n) |> sort_by(p => p.key) do
+    write_line("'{gram}' - {count}")
 od

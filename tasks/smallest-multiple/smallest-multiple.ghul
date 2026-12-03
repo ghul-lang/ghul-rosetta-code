@@ -1,6 +1,4 @@
 use default
 use Ghul.NumberTheory.*
 
-let result = (1::20) |> reduce(1, (acc, x) => acc / gcd(acc, x) * x)
-
-write_line("{result}")
+write_line("{1::20 |> reduce(1, lcm)}")

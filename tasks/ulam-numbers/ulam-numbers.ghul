@@ -1,42 +1,27 @@
 use default
 
-ulam(n: int) -> int is
-    if n <= 2 then
-        return n
-    fi
+ulam_numbers() -> int{} is
+    let found = LIST([1, 2])
+    let ways = repeat(0, 400_000) |> LIST()
+    ways[3] = 1
 
-    let mx = 200000
-    let lst = (repeat(0, mx + 1)) |> LIST()
-    lst[0] = 1
-    lst[1] = 2
-    let sums = (repeat(0, mx * 2 + 1)) |> LIST()
+    yield in [1, 2]
 
-    sums[3] = 1
-    let size mut = 2
-    let query mut = 0
+    while true do
+        let next =
+            from(found[found.count - 1] + 1) |> find(n => ways[n] == 1)!
 
-    while size < n do
-        query = lst[size - 1] + 1
-        while true do
-            if sums[query] == 1 then
-                for i in 0..size do
-                    let sum = query + lst[i]
-                    let t = sums[sum] + 1
-                    if t <= 2 then
-                        sums[sum] = t
-                    fi
-                od
-                lst[size] = query
-                size = size + 1
-                break
-            fi
-            query = query + 1
+        for u in found do
+            ways[next + u] = min(ways[next + u] + 1, 2)
         od
-    od
 
-    lst[n - 1]
+        found.add(next)
+        yield next
+    od
 si
 
-write_line("The 100th Ulam number is {ulam(100)}")
-write_line("The 1000th Ulam number is {ulam(1000)}")
-write_line("The 10000th Ulam number is {ulam(10000)}")
+let ulam = ulam_numbers() |> list()
+
+for n in [100, 1000, 10000] do
+    write_line("The {n}th Ulam number is {ulam[n - 1]}")
+od

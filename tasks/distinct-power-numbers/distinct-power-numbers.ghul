@@ -1,6 +1,5 @@
 use default
 
-let powers = (2::5) |> flat_map(a => (2::5) |> map(b => a ** b))
-let distinct = powers |> SET() |> sort() |> join()
+let powers = [a ** b for a in 2::5 for b in 2::5]
 
-write_line(distinct)
+write_line(powers |> distinct() |> sort() |> join())

@@ -1,17 +1,9 @@
 use default
 use Ghul.NumberTheory.*
 
-is_palindrome(n: int) -> bool is
-    let s = "{n}"
-    let len = s.length
-    for i in 0..(len / 2) do
-        if s[i] != s[len - 1 - i] then
-            return false
-        fi
-    od
-    true
-si
+is_palindrome(n: int) -> bool =>
+    let text = "{n}" in text =~ (text |> reverse() |> string())
 
-let result =
-    (2::999) |> filter(n => is_prime(n) /\ is_palindrome(n)) |> join(" ")
-write_line(result)
+write_line(
+    2::999 |> filter(n => is_prime(n) /\ is_palindrome(n)) |> join(" ")
+)
