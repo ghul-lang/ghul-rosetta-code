@@ -1,0 +1,37 @@
+use default
+use Ghul.NumberTheory.*
+
+carmichael_lambda(n: int) -> int =>
+    n
+        |> factorize()
+        |> map(((p, e)) =>
+            if p == 2 /\ e > 2 then
+                2 ** (e - 2)
+            else
+                (p - 1) * p ** (e - 1)
+            fi
+        )
+        |> reduce(1, lcm)
+
+iterations_to_one(n: int) -> int =>
+    if n <= 1 then 0 else iterations_to_one(carmichael_lambda(n)) + 1 fi
+
+write_line(" n   carmichael(n) iterations(n)")
+write_line("--------------------------------")
+
+for n in 1::25 do
+    write_line("{n,2}{carmichael_lambda(n),10}{iterations_to_one(n),14}")
+od
+
+write_line()
+write_line("Iterations to 1     n     lambda(n)")
+write_line("-----------------------------------")
+
+1::15
+    |> scan(1, (n, i) => from(n) |> find(m => iterations_to_one(m) == i)!)
+    |> index()
+    |> each(entry =>
+        write_line(
+            "{entry.index,2}{entry.value,19}{carmichael_lambda(entry.value),13}"
+        )
+    )
