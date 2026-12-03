@@ -61,11 +61,11 @@ drift(bodies: Body[], dt: double) -> Body[] =>
         )
         |> list()
 
-step(bodies: Body[]) -> Body[] =>
+advance(bodies: Body[]) -> Body[] =>
     kick(drift(kick(bodies, time_step / 2.0), time_step), time_step / 2.0)
 
 report(bodies: Body[]) -> Body[] =>
-    1::steps_per_report |> reduce(bodies, (current, _) => step(current))
+    1::steps_per_report |> reduce(bodies, (current, _) => advance(current))
 
 energy(bodies: Body[]) -> double =>
     let
