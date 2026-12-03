@@ -1,0 +1,20 @@
+use default
+use Ghul.NumberTheory.*
+
+extend(terms: int[], limit: int) -> int[] =>
+    let
+        a = terms[terms.count - 2],
+        b = terms[terms.count - 1],
+        next =
+            from(3)
+                |> find(n =>
+                    !(terms |> contains(n)) /\
+                    gcd(n, a) == 1 /\
+                    gcd(n, b) == 1
+                )!
+    in
+        if next >= limit then terms
+        else extend(terms ++ [next] |> list(), limit)
+        fi
+
+write_line(extend([1, 2], 50) |> join(" "))

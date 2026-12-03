@@ -1,0 +1,31 @@
+use default
+
+let numerals = [
+    (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
+    (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"),
+    (4, "IV"), (1, "I")
+]
+
+roman(n: int) -> string =>
+    if let (value, text) = numerals |> find((value, _) => value <= n) then
+        "{text}{roman(n - value)}"
+    else
+        ""
+    fi
+
+expand(format: char[], args: int[]) -> string{} =>
+    case (format, args)
+    when (['%', 'd', ..rest], [n, ..more]) then
+        ["{n}"] ++ expand(rest, more)
+    when (['%', 'R', ..rest], [n, ..more]) then
+        [roman(n)] ++ expand(rest, more)
+    when ([c, ..rest], _) then ["{c}"] ++ expand(rest, args)
+    else []
+    esac
+
+print(format: string, args: int[]) is
+    write_line(expand(format |> list(), args) |> join(""))
+si
+
+print("%d in Roman numerals is %R", [2026, 2026])
+print("%R plus %R is %R", [14, 29, 14 + 29])

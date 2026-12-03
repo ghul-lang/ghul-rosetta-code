@@ -1,0 +1,18 @@
+use default
+use Ghul.NumberTheory.*
+
+next_cubic_special(p: int, limit: int) -> int? =>
+    from(1)
+        |> map(n => p + n ** 3)
+        |> take_while(q => q < limit)
+        |> find(is_prime)
+
+cubic_special_primes(p: int, limit: int) -> int{} is
+    yield p
+
+    if let next = next_cubic_special(p, limit) then
+        yield in cubic_special_primes(next, limit)
+    fi
+si
+
+write_line(cubic_special_primes(2, 15000) |> join(" "))

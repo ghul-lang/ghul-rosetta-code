@@ -1,0 +1,9 @@
+use default
+use Ghul.NumberTheory.*
+
+let primes = 2..100 |> filter(is_prime) |> list()
+let joined = [(p, q, int.parse("{p}{q}")) for p in primes for q in primes]
+
+joined
+    |> filter((_, _, n) => is_prime(n))
+    |> each((p, q, n) => write_line("{p} {q} -> {n}"))
