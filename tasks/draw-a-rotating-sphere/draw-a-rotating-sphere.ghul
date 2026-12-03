@@ -1,0 +1,69 @@
+use default
+use Raster.ANIMATION
+use Raster.IMAGE
+
+let size = 160
+let frames = 24
+let radius = 70.0
+let light = (x = -0.4, y = 0.5, z = 0.77)
+let red_band = (230, 60, 50)
+let cream_band = (250, 230, 200)
+
+lit(base: (int, int, int), brightness: double) -> (
+    red: ubyte,
+    green: ubyte,
+    blue: ubyte
+) =>
+    let (red, green, blue) = base in
+    (
+        red = ubyte(red * brightness),
+        green = ubyte(green * brightness),
+        blue = ubyte(blue * brightness)
+    )
+
+surface(x: double, y: double, turn: double) -> (
+    red: ubyte,
+    green: ubyte,
+    blue: ubyte
+) =>
+    let
+        z = sqrt(1.0 - x * x - y * y),
+        longitude = atan2(
+            x * cos(turn) + z * sin(turn),
+            z * cos(turn) - x * sin(turn)
+        ),
+        bands = floor(longitude / (pi / 6.0)) + floor(asin(y) / (pi / 6.0)),
+        brightness =
+            0.25 + 0.75 * max(0.0, x * light.x + y * light.y + z * light.z)
+    in
+        lit(
+            if int(bands) % 2 == 0 then red_band else cream_band fi,
+            brightness
+        )
+
+draw_sphere(image: IMAGE, turn: double) is
+    for column in 0..size do
+        for row in 0..size do
+            let x = (column - size / 2.0) / radius
+            let y = (size / 2.0 - row) / radius
+
+            if x * x + y * y <= 1.0 then
+                image.color(surface(x, y, turn))
+                image.set_pixel(column, row)
+            fi
+        od
+    od
+si
+
+let image = IMAGE(size, size)
+let animation = ANIMATION(size, size)
+
+for frame in 0..frames do
+    image.clear(20ub, 20ub, 40ub)
+    draw_sphere(image, 2.0 * pi * frame / frames)
+    animation.add(image, 60)
+od
+
+animation.write("sphere.png")
+
+animation.show("sphere.png")
