@@ -1,0 +1,23 @@
+use default
+
+let denominations = [1, 2, 5, 10, 20, 50, 100, 200]
+let value = 988
+
+dispense(remaining: int, coins: int[]) -> (coin: int, count: int){} =>
+    case coins
+    when [] then []
+    when [coin, ..smaller] then
+        [(coin, remaining / coin)] ++ dispense(remaining % coin, smaller)
+    esac
+
+let dispensed =
+    dispense(value, denominations |> reverse() |> list())
+        |> filter(change => change.count > 0)
+        |> list()
+
+let total = dispensed |> map(change => change.count) |> sum()
+
+write_line("The minimum number of coins that make {value} is {total}:")
+
+dispensed
+    |> each(change => write_line("{change.count,3} x {change.coin,3}"))
