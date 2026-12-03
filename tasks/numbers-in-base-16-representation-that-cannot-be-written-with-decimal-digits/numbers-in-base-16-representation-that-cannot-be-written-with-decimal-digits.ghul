@@ -1,6 +1,6 @@
 use default
 
-let numbers = 1..500 |> filter(n => digits(n, 16) |> all(* > 9)) |> list()
+let numbers = 1..500 |> filter(n => n |> digits(16) |> all(* > 9)) |> list()
 
 numbers
     |> chunk(14)
