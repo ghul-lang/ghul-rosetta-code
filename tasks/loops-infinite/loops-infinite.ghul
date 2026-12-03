@@ -1,0 +1,8 @@
+use default
+
+let spam = repeat("SPAM")
+
+let printed =
+    if args.count > 0 then spam |> take(int.parse(args[0])) else spam fi
+
+printed |> each(write_line(*))

@@ -1,0 +1,98 @@
+use default
+
+let sample_rate = 8000
+let unit_samples = 480
+let pitch = 600.0
+
+let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+let codes = [
+    ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---",
+    "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-",
+    "..-", "...-", ".--", "-..-", "-.--", "--..", "-----", ".----", "..---",
+    "...--", "....-", ".....", "-....", "--...", "---..", "----."
+]
+
+let morse = letters |> zip(codes) |> MAP()
+
+little_endian(value: int, size: int) -> ubyte{} =>
+    0..size |> map(at => ubyte((value >> (8 * at)) & 0xFF))
+
+separated(groups: int[][], gap: int) -> int{} =>
+    groups
+        |> index()
+        |> flat_map((at, units) =>
+            if at == 0 then units else [gap] ++ units fi
+        )
+
+units_of(word: string) -> int{} =>
+    word
+        |> filter(letter => morse.contains_key(letter))
+        |> map(letter =>
+            morse[letter]
+                |> map(symbol => [if symbol == '.' then 1 else 3 fi])
+                |> list()
+                |> separated(-1)
+                |> list()
+        )
+        |> list()
+        |> separated(-3)
+
+wave_file(samples: short[]) -> ARRAY[ubyte] =>
+    let size = samples.count * 2 in
+    [
+        "RIFF" |> map(letter => ubyte(letter)),
+        little_endian(36 + size, 4),
+        "WAVEfmt " |> map(letter => ubyte(letter)),
+        little_endian(16, 4),
+        little_endian(1, 2),
+        little_endian(1, 2),
+        little_endian(sample_rate, 4),
+        little_endian(sample_rate * 2, 4),
+        little_endian(2, 2),
+        little_endian(16, 2),
+        "data" |> map(letter => ubyte(letter)),
+        little_endian(size, 4),
+        samples |> flat_map(sample => little_endian(int(sample), 2))
+    ]
+        |> flatten()
+        |> ARRAY()
+
+tone(units: int) -> short{} =>
+    0..abs(units) * unit_samples
+        |> map(at =>
+            if units > 0 then
+                short(20000.0 * sin(2.0 * pi * pitch * at / sample_rate))
+            else 0s
+            fi
+        )
+
+words_of(text: string) -> string[] => text.to_upper().split([' ']) |> list()
+
+morse_text(text: string) -> string =>
+    words_of(text)
+        |> map(word =>
+            word
+                |> filter(letter => morse.contains_key(letter))
+                |> map(letter => morse[letter])
+                |> join(" ")
+        )
+        |> join(" / ")
+
+let message = "Send this message"
+
+let signal =
+    words_of(message)
+        |> map(word => units_of(word) |> list())
+        |> list()
+        |> separated(-7)
+        |> flat_map(tone)
+        |> list()
+
+let file = wave_file(signal)
+
+IO.File.write_all_bytes("morse.wav", file)
+
+write_line(message)
+write_line(morse_text(message))
+write_line("morse.wav: {file.count} bytes")
