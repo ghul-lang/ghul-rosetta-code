@@ -1,0 +1,29 @@
+use default
+
+brent[T](step: T -> T, start: T) -> (length: int, index: int) is
+    find_length(power: int, length: int, tortoise: T, hare: T) -> int =>
+        if tortoise =~ hare then length
+        elif power == length then
+            find_length(2 * power, 1, hare, step(hare))
+        else find_length(power, length + 1, tortoise, step(hare))
+        fi
+
+    find_index(index: int, tortoise: T, hare: T) -> int =>
+        if tortoise =~ hare then index
+        else find_index(index + 1, step(tortoise), step(hare))
+        fi
+
+    let length = find_length(1, 1, start, step(start))
+    let ahead = iterate(start, step) |> nth(length)!
+
+    (length = length, index = find_index(0, start, ahead))
+si
+
+f(x: int) -> int => (x * x + 1) % 255
+
+write_line(iterate(3, f) |> take(41) |> join(","))
+
+let (length, index) = brent(f, 3)
+
+write_line("Cycle length = {length}")
+write_line("Start index = {index}")
