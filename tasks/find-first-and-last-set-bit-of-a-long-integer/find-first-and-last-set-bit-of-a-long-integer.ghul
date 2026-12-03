@@ -40,12 +40,16 @@ rupb(x: bigint) -> int =>
     if x =~ 0n then
         -1
     else
-        iterate(1, step => step << 1)
-            |> take_while(step => x >> step !~ 0n)
+        iterate(1, shift => shift << 1)
+            |> take_while(shift => x >> shift !~ 0n)
             |> list()
             |> reverse()
-            |> reduce(0, (index, step) =>
-                if x >> (index | step) !~ 0n then index | step else index fi
+            |> reduce(0, (index, shift) =>
+                if x >> (index | shift) !~ 0n then
+                    index | shift
+                else
+                    index
+                fi
             )
     fi
 
