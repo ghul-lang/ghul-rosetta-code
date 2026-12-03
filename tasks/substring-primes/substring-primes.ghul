@@ -1,0 +1,43 @@
+use default
+use Ghul.NumberTheory.is_prime
+
+extensions(level: int[], primes: int[]) -> int[] =>
+    level
+        |> flat_map(p =>
+            [3, 7]
+                |> filter(d =>
+                    d != p % 10 /\
+                    (p < 10 \/ primes |> contains(d + 10 * (p % 10)))
+                )
+                |> map(d => 10 * p + d)
+        )
+        |> list()
+
+search(level: int[], primes: int[], composites: int[]) -> (int[], int[]) is
+    let candidates = extensions(level, primes)
+
+    if candidates.count == 0 then
+        return (primes, composites)
+    fi
+
+    let (found, rejected) = candidates |> partition(is_prime)
+
+    search(
+        found,
+        primes ++ found |> list(),
+        composites ++ rejected |> list()
+    )
+si
+
+let digit_primes = [2, 3, 5, 7]
+let (primes, composites) = search(digit_primes, digit_primes, [])
+
+write_line("{primes.count} primes have only prime substrings:")
+write_line("{primes}")
+write_line("")
+write_line("Numbers tested for primality and found to be composite:")
+write_line("{composites}")
+write_line("")
+write_line(
+    "Numbers tested: {primes.count - digit_primes.count + composites.count}"
+)
