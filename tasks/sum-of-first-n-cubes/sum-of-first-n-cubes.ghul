@@ -1,16 +1,9 @@
 use default
 
-let sums =
-    iterate((0, 0), (n, s) => (n + 1, s + (n + 1) * (n + 1) * (n + 1)))
-        |> take(50)
-        |> map((n, s) => s)
-        |> list()
+let rows =
+    1..50
+        |> scan(0, (total, n) => total + n ** 3)
+        |> chunk(10)
+        |> map(row => row |> map(total => "{total,7}") |> join(" "))
 
-let row mut = ""
-for i in 0..sums.count do
-    row = "{row}{sums[i],7} "
-    if (i + 1) % 10 == 0 then
-        write_line(row.trim())
-        row = ""
-    fi
-od
+rows |> each(write_line(*))

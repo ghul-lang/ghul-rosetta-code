@@ -1,45 +1,28 @@
 use default
 
-is_pal_str(s: string) -> bool is
-    let n = s.length
-    for i in 0..(n / 2) do
-        if s[i] != s[n - 1 - i] then
-            return false
-        fi
-    od
-    true
-si
+is_palindrome(s: string) -> bool => s =~ (s |> reverse() |> string())
 
-palindromes_of_str(s: string) -> SET[string] is
-    let result = SET[string]()
-    for i in 0..s.length do
-        for j in (i + 1)..(s.length + 1) do
-            let sub = s.substring(i, j - i)
-            if is_pal_str(sub) then
-                result.add(sub)
-            fi
-        od
-    od
-    result
-si
+palindromes(s: string) -> string{} =>
+    [s.substring(i, j - i) for i in 0..s.length for j in i + 1::s.length]
+        |> filter(is_palindrome)
+        |> distinct()
+        |> sort()
 
 write_line("Number  Palindromes")
 for n in 100::125 do
-    let ps = palindromes_of_str("{n}")
-    let pstr = ps |> sort() |> join("   ")
-    write_line("{n}      {pstr}")
+    write_line("{n}      {palindromes("{n}") |> join("   ")}")
 od
 
 write_line("")
 write_line("Number            Has no >= 2 digit palindromes")
+
 let test_nums = [
     "9", "169", "12769", "1238769", "123498769", "12346098769",
     "1234572098769", "123456832098769", "12345679432098769",
     "1234567905432098769", "123456790165432098769",
     "83071934127905179083", "1320267947849490361205695"
 ]
+
 for n in test_nums do
-    let ps = palindromes_of_str(n)
-    let has_big = ps |> any(p => p.length >= 2)
-    write_line("{n}  {!(has_big)}")
+    write_line("{n}  {palindromes(n) |> all(p => p.length < 2)}")
 od

@@ -1,13 +1,13 @@
 use default
 
 let words = ["133252abcdeeffd", "a6789798st", "yxcdfgxcyz"]
-let chars = words |> flat_map(w => w |> runes() |> map(r => "{r}"))
-let groups = chars |> group_by(c => c)
-let result =
-    groups
-        |> filter(p => p.value.count == 1)
+
+let unique =
+    words
+        |> flatten()
+        |> frequencies()
+        |> filter(p => p.value == 1)
         |> map(p => p.key)
         |> sort()
-        |> join("")
 
-write_line(result)
+write_line(unique |> string())

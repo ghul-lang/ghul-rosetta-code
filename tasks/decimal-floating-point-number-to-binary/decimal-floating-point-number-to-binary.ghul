@@ -1,48 +1,39 @@
 use default
 
-dec_to_bin(x: double) -> string is
-    let neg = x < 0.0
-    let ax = if neg then -x else x fi
-    let whole = int(ax)
-    let frac = ax - double(whole)
-    let int_part = digits(whole, 2) |> join("")
-    let frac_part mut = ""
-    let f mut = frac
-    for _ in 0..16 do
-        f = f * 2.0
-        if f >= 1.0 then
-            frac_part = "{frac_part}1"
-            f = f - 1.0
-        else
-            frac_part = "{frac_part}0"
-        fi
-    od
-    let sign = if neg then "-" else "" fi
-    "{sign}{int_part}.{frac_part}"
-si
+fraction_bits(fraction: double) -> char{} =>
+    iterate(fraction * 2.0, f => (f - floor(f)) * 2.0)
+        |> take(16)
+        |> map(f => if f >= 1.0 then '1' else '0' fi)
 
-bin_to_dec(s: string) -> double is
-    let neg = s.starts_with("-")
-    let body = if neg then s.substring(1) else s fi
-    let parts = body.split(['.'])
-    let int_part = if parts.count > 0 then parts[0] else "0" fi
-    let frac_part = if parts.count > 1 then parts[1] else "" fi
-    let value mut = 0.0
-    for ch in int_part do
-        value = value * 2.0 + double(int(ch) - int('0'))
-    od
-    let place mut = 0.5
-    for ch in frac_part do
-        if ch == '1' then
-            value = value + place
-        fi
-        place = place / 2.0
-    od
-    if neg then -value else value fi
-si
+dec_to_bin(x: double) -> string =>
+    let
+        sign = if x < 0.0 then "-" else "" fi,
+        whole = int(abs(x)),
+        fraction = abs(x) - whole
+    in
+        "{sign}{digits(whole, 2) |> join("")}."
+        "{fraction_bits(fraction) |> string()}"
+
+bit(c: char) -> double => if c == '1' then 1.0 else 0.0 fi
+
+bin_to_dec(text: string) -> double =>
+    if text.starts_with("-") then
+        -bin_to_dec(text.substring(1))
+    else
+        let
+            parts = text.split(['.']),
+            fraction = if parts.count > 1 then parts[1] else "" fi
+        in
+            (parts[0] |> reduce(0.0, (value, c) => value * 2.0 + bit(c))) +
+            (
+                fraction
+                    |> reverse()
+                    |> reduce(0.0, (value, c) => (value + bit(c)) / 2.0)
+            )
+    fi
 
 for x in [0.0, 1.0, 0.5, 10.25, 3.14159] do
-    let b = dec_to_bin(x)
-    write_line("{x} -> {b}")
-    write_line("{b} -> {bin_to_dec(b)}")
+    let binary = dec_to_bin(x)
+    write_line("{x} -> {binary}")
+    write_line("{binary} -> {bin_to_dec(binary)}")
 od
