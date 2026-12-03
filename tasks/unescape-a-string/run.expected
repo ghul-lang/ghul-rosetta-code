@@ -1,0 +1,14 @@
+abc                  abc
+a☺c                  a☺c
+a\"c                 a"c
+\u0061\u0062\u0063   abc
+a\\c                 a\c
+a\u263Ac             a☺c
+a\\u263Ac            a\u263Ac
+a\uD834\uDD1Ec       a𝄞c
+a\ud834\udd1ec       a𝄞c
+a\u263               error: incomplete escape sequence
+a\u263Xc             error: invalid hexadecimal digit
+a\uDD1Ec             error: low surrogate without a high surrogate
+a\uD834c             error: high surrogate without a low surrogate
+a\uD834\u263Ac       error: high surrogate without a low surrogate

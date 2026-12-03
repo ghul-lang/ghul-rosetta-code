@@ -1,0 +1,18 @@
+use default
+
+year_of(line: string) -> int =>
+    let
+        fields = line |> words() |> list(),
+        magnitude = int.parse(fields[fields.count - 2])
+    in
+        if fields[fields.count - 1] =~ "BCE" then
+            -magnitude
+        else
+            magnitude
+        fi
+
+for path in args do
+    IO.File.read_all_lines(path) |> sort_by(year_of) |> each(write_line(*))
+
+    write_line("")
+od

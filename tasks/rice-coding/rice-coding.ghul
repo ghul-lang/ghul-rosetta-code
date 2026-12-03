@@ -1,0 +1,41 @@
+use default
+
+rice_encode(n: int, k: int) -> string =>
+    let
+        quotient = n >> k,
+        remainder = 0..k |> map(at => (n >> (k - 1 - at)) & 1)
+    in
+        "{repeat(1, quotient) |> join("")}0{remainder |> join("")}"
+
+rice_decode(code: string, k: int) -> int =>
+    let
+        quotient = code |> take_while(* == '1') |> count(),
+        remainder =
+            code
+                |> skip(quotient + 1)
+                |> reduce(0, (value, bit) =>
+                    value * 2 + if bit == '1' then 1 else 0 fi
+                )
+    in
+        (quotient << k) + remainder
+
+zigzag(n: int) -> int => if n < 0 then -2 * n - 1 else 2 * n fi
+
+unzigzag(n: int) -> int => if n % 2 == 1 then -(n + 1) / 2 else n / 2 fi
+
+write_line("Rice coding:")
+
+for n in 0::10 do
+    let code = rice_encode(n, 2)
+
+    write_line("{n,3} -> {code,-8} -> {rice_decode(code, 2)}")
+od
+
+write_line("")
+write_line("Rice coding of signed numbers:")
+
+for n in -10::10 do
+    let code = rice_encode(zigzag(n), 2)
+
+    write_line("{n,3} -> {code,-8} -> {unzigzag(rice_decode(code, 2))}")
+od

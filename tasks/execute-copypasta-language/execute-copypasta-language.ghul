@@ -1,0 +1,56 @@
+use default
+use Ghul.Result
+
+execute(
+    lines: string[],
+    number: int,
+    clipboard: string,
+    source: string
+) -> Result[string, string] =>
+    case lines
+    when [] then Result.ERROR("the program ends without Pasta!")
+    when [command, ..rest] then
+        case (command.trim(), rest)
+        when ("Pasta!", _) then Result.OK(clipboard)
+        when ("Copy", [text, ..more]) then
+            execute(more, number + 2, "{clipboard}{text}", source)
+        when ("CopyFile", ["TheF*ckingCode", ..more]) then
+            execute(more, number + 2, "{clipboard}{source}", source)
+        when ("CopyFile", [path, ..more]) then
+            let text = IO.File.read_all_text(path)
+
+            execute(more, number + 2, "{clipboard}{text}", source)
+        when ("Duplicate", [times, ..more]) then
+            let copies = repeat(clipboard, int.parse(times)) |> join("")
+
+            execute(more, number + 2, copies, source)
+        else
+            Result.ERROR(
+                "unknown command '{command.trim()}' on line {number}"
+            )
+        esac
+    esac
+
+run_file(path: string) -> Result[string, string] is
+    let source = IO.File.read_all_text(path)
+
+    try
+        return execute(source.split(['\n']) |> list(), 1, "", source)
+    catch failure: Ghul.Exception
+        return Result.ERROR("error while running {path}: {failure.message}")
+    yrt
+si
+
+run(path: string) -> Result[string, string] =>
+    if IO.File.exists(path) then run_file(path)
+    else Result.ERROR("error while trying to read {path}")
+    fi
+
+for path in args do
+    write_line("> {path}")
+
+    case run(path)
+    when done: Result.OK then write_line(done.value)
+    when failed: Result.ERROR then write_line("%{failed.error}")
+    esac
+od

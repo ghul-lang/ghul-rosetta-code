@@ -1,0 +1,45 @@
+use default
+
+struct Position(page: int, line: int, tab_field: int, offset: int)
+
+standard_input() -> char{} is
+    let code mut = IO.Std.read()
+
+    while code >= 0 do
+        yield char(code)
+
+        code = IO.Std.read()
+    od
+si
+
+advance(at: Position, letter: char) -> Position =>
+    case letter
+    when '\u000C' then Position(at.page + 1, 0, 0, 0)
+    when '\n' then Position(at.page, at.line + 1, 0, 0)
+    when '\t' then Position(at.page, at.line, at.tab_field + 1, 0)
+    else Position(at.page, at.line, at.tab_field, at.offset + 1)
+    esac
+
+selected(at: Position) -> bool =>
+    at.line == at.page /\ at.tab_field == at.page /\ at.offset == at.page
+
+decode(letters: char{}, wanted: Position -> bool) -> string =>
+    let start = Position(0, 0, 0, 0) in
+    letters
+        |> scan(
+            (letter = ' ', at = start, next = start),
+            (state, letter) => (
+                letter = letter,
+                at = state.next,
+                next = advance(state.next, letter)
+            )
+        )
+        |> skip(1)
+        |> filter(state =>
+            !"\u000C\n\t".contains(state.letter) /\ wanted(state.at)
+        )
+        |> map(state => state.letter)
+        |> take_while(* != '!')
+        |> string()
+
+write_line(decode(standard_input(), selected))
