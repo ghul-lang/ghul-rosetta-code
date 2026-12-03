@@ -7,7 +7,7 @@ candidates(steps: int[], target: int, remaining: int) -> int[] =>
     if remaining == 1 then
         if
             latest < target /\
-            steps |> any(step => steps |> any(* == target - step))
+            steps |> any(earlier => steps |> any(* == target - earlier))
         then
             [target]
         else
