@@ -1,0 +1,30 @@
+use default
+
+measurement_numbers() -> int{} is
+    let elements = LIST[int](), measurable = SET[int]()
+
+    for n in from(1) do
+        if !measurable.contains(n) then
+            yield n
+
+            elements
+                |> reverse()
+                |> scan(n, (total, element) => total + element)
+                |> each(total => measurable.add(total))
+
+            elements.add(n)
+        fi
+    od
+si
+
+let numbers = measurement_numbers() |> take(1000) |> list()
+
+write_line("The first 100 prime numbers of measurement:")
+
+numbers
+    |> take(100)
+    |> chunk(10)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line()
+write_line("The 1000th is {numbers[999]}")
