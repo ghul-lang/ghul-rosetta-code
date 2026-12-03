@@ -1,6 +1,5 @@
 use default
 
-sum_of_divisors(n: int) -> int => (1::n) |> filter(d => n % d == 0) |> sum()
+sum_of_divisors(n: int) -> int => 1::n |> filter(d => n % d == 0) |> sum()
 
-let values = (1::100) |> map(n => sum_of_divisors(n)) |> join(", ")
-write_line("[{values}]")
+write_line("{1::100 |> map(sum_of_divisors)}")
