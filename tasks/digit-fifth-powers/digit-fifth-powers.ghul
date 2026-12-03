@@ -1,7 +1,7 @@
 use default
 
 is_sum_of_fifth_powers(n: int) -> bool =>
-    n == digits(n) |> map(digit => digit ** 5) |> sum()
+    n |> digits() |> map(digit => digit ** 5) |> sum() == n
 
 let numbers = 2::6 * 9 ** 5 |> filter(is_sum_of_fifth_powers) |> list()
 
