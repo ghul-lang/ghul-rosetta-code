@@ -23,6 +23,6 @@ write_line("There are {practical.count} practical numbers from 1 to 333.")
 write_line("{practical |> take(10)} ... {practical |> take_last(10)}")
 
 write_line()
-write_line(
-    "666 is {if is_practical(666) then "" else "not " fi}a practical number."
-)
+let verdict = if is_practical(666) then "" else "not " fi
+
+write_line("666 is {verdict}a practical number.")
