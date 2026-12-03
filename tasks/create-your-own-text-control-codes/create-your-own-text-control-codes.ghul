@@ -1,17 +1,30 @@
 use default
 
-let nul = "\u0000"
-let bel = "\u0007"
-let bs = "\u0008"
-let ht = "\u0009"
-let lf = "\u000A"
-let cr = "\u000D"
-let esc = "\u001B"
+let numerals = [
+    (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"),
+    (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"),
+    (4, "IV"), (1, "I")
+]
 
-write_line("NUL = {int(nul[0])}")
-write_line("BEL = {int(bel[0])}")
-write_line("BS  = {int(bs[0])}")
-write_line("HT  = {int(ht[0])}")
-write_line("LF  = {int(lf[0])}")
-write_line("CR  = {int(cr[0])}")
-write_line("ESC = {int(esc[0])}")
+roman(n: int) -> string =>
+    case numerals |> find((value, _) => value <= n)
+    when (value, letters) then "{letters}{roman(n - value)}"
+    else ""
+    esac
+
+expand(format: char[], args: int[]) -> string{} =>
+    case (format, args)
+    when (['%', 'd', ..rest], [n, ..more]) then
+        ["{n}"] ++ expand(rest, more)
+    when (['%', 'R', ..rest], [n, ..more]) then
+        [roman(n)] ++ expand(rest, more)
+    when ([c, ..rest], _) then ["{c}"] ++ expand(rest, args)
+    else []
+    esac
+
+print(format: string, args: int[]) is
+    write_line(expand(format |> list(), args) |> join(""))
+si
+
+print("%d in Roman numerals is %R", [2026, 2026])
+print("%R plus %R is %R", [14, 29, 14 + 29])
