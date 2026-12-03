@@ -1,0 +1,114 @@
+use default
+
+shift(value: uint, bits: int) -> uint =>
+    if bits > 0 then value << bits else value >> -bits fi
+
+mix(state: LIST[uint]) is
+    let shifts = [11, -2, 8, -16, 10, -4, 8, -9]
+
+    for at in 0..8 do
+        let (a, b, c, d) = (at, (at + 1) % 8, (at + 2) % 8, (at + 3) % 8)
+
+        state[a] = state[a] ^ shift(state[b], shifts[at])
+        state[d] = state[d] + state[a]
+        state[b] = state[b] + state[c]
+    od
+si
+
+spread(state: LIST[uint], words: uint[]) -> uint{} is
+    for group in words |> chunk(8) do
+        for at in 0..8 do
+            state[at] = state[at] + group[at]
+        od
+
+        mix(state)
+
+        yield in state |> ARRAY()
+    od
+si
+
+class Isaac is
+    _memory: LIST[uint]
+    _results: LIST[uint]
+    _a: uint
+    _b: uint
+    _c: uint
+    _used: int
+
+    init(key: string) is
+        let state = repeat(0x9e3779b9u, 8) |> LIST()
+
+        0..4 |> each(_ => mix(state))
+
+        let seed =
+            key |> map(letter => uint(letter)) ++ repeat(0u) |> take(256)
+
+        _memory = spread(state, seed |> ARRAY()) |> LIST()
+        _memory = spread(state, _memory |> ARRAY()) |> LIST()
+        _results = repeat(0u, 256) |> LIST()
+        _used = 256
+    si
+
+    next() -> uint is
+        if _used == 256 then
+            _generate()
+        fi
+
+        _used = _used + 1
+
+        _results[_used - 1]
+    si
+
+    _generate() is
+        let steps = [13, -6, 2, -16]
+
+        _c = _c + 1u
+        _b = _b + _c
+
+        for at in 0..256 do
+            let x = _memory[at]
+
+            _a = _memory[at ^ 128] + (_a ^ shift(_a, steps[at % 4]))
+
+            let y = _memory[int((x >> 2) & 255u)] + _a + _b
+
+            _memory[at] = y
+            _b = _memory[int((y >> 10) & 255u)] + x
+            _results[at] = _b
+        od
+
+        _used = 0
+    si
+si
+
+let key = "this is my secret key"
+let message = "a Top Secret secret"
+
+printable(isaac: Isaac) -> int => int(isaac.next() % 95u) + 32
+
+xor(isaac: Isaac, text: string) -> string =>
+    text |> map(letter => char(int(letter) ^ printable(isaac))) |> string()
+
+caesar(isaac: Isaac, text: string, direction: int) -> string =>
+    text
+        |> map(letter =>
+            let offset = int(letter) - 32 + direction * printable(isaac) in
+            char(32 + (offset % 95 + 95) % 95)
+        )
+        |> string()
+
+hex(text: string) -> string =>
+    text |> map(letter => "{int(letter),2:X2}") |> join("")
+
+let encrypting = Isaac(key)
+let encrypted = xor(encrypting, message)
+let shifted = caesar(encrypting, message, 1)
+
+let decrypting = Isaac(key)
+
+write_line("Message: {message}")
+write_line("Key    : {key}")
+write_line("XOR    : {hex(encrypted)}")
+write_line("MOD    : {hex(shifted)}")
+write_line("XOR dcr: {xor(decrypting, encrypted)}")
+write_line("MOD dcr: {caesar(decrypting, shifted, -1)}")
