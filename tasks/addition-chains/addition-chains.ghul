@@ -1,0 +1,82 @@
+use default
+
+use Chain = (steps: int[], brauer: bool)
+
+candidates(steps: int[], target: int, remaining: int) -> int[] =>
+    let latest = steps[0] in
+    if remaining == 1 then
+        if
+            latest < target /\
+            steps |> any(step => steps |> any(* == target - step))
+        then
+            [target]
+        else
+            []
+        fi
+    else
+        [a + b for (i, a) in steps |> index() for b in steps |> skip(i)]
+            |> distinct()
+            |> filter(value =>
+                value > latest /\
+                value <= target /\
+                value << (remaining - 1) >= target
+            )
+            |> sort()
+            |> list()
+    fi
+
+chains(
+    steps: int[],
+    brauer: bool,
+    target: int,
+    remaining: int
+) -> Chain{} is
+    let latest = steps[0]
+
+    if remaining == 0 then
+        if latest == target then
+            yield (steps = steps, brauer = brauer)
+        fi
+    else
+        let sums = candidates(steps, target, remaining)
+
+        for value in sums do
+            let next_brauer = brauer /\ steps |> any(* == value - latest)
+
+            yield in chains(
+                [value] |> cat(steps) |> list(),
+                next_brauer,
+                target,
+                remaining - 1
+            )
+        od
+    fi
+si
+
+all_chains(target: int, length: int) -> Chain{} =>
+    chains([1], true, target, length)
+
+minimal_length(target: int) -> int =>
+    from(0) |> find(length => all_chains(target, length) |> any(_ => true))!
+
+describe(target: int) is
+    write_line("N = {target}")
+
+    let length = minimal_length(target)
+    let found = all_chains(target, length) |> list()
+    let (brauer, other) = found |> partition(chain => chain.brauer)
+
+    write_line("L({target}) = {length}")
+    show("Brauer", brauer)
+    show("non-Brauer", other)
+si
+
+show(kind: string, chains: Chain[]) is
+    write_line("  {kind} chains: {chains.count}")
+
+    if let chain = chains |> first() then
+        write_line("    e.g. {chain.steps |> reverse() |> list()}")
+    fi
+si
+
+[7, 14, 21, 29, 32, 42, 64, 47, 79, 191, 382, 379] |> each(describe)
