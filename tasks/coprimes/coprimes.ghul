@@ -1,0 +1,6 @@
+use default
+use Ghul.NumberTheory.*
+
+let pairs = [(21, 15), (17, 23), (36, 12), (18, 29), (60, 15)]
+let coprime_pairs = pairs |> filter((a, b) => gcd(a, b) == 1)
+write_line("{coprime_pairs}")

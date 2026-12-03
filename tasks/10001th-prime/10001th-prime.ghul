@@ -1,0 +1,14 @@
+use default
+use Ghul.NumberTheory.*
+
+let n_found mut = 0
+let candidate mut = 2
+while n_found < 10001 do
+    if is_prime(candidate) then
+        n_found = n_found + 1
+        if n_found == 10001 then
+            write_line("{candidate}")
+        fi
+    fi
+    candidate = candidate + 1
+od

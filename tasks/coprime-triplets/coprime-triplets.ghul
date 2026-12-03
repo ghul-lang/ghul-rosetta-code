@@ -1,0 +1,21 @@
+use default
+use Ghul.NumberTheory.*
+
+let lst mut = LIST[int]([1, 2])
+let seen mut = SET[int](lst)
+
+while true do
+    let prev2 = lst[lst.count - 2]
+    let prev1 = lst[lst.count - 1]
+    let n mut = 3
+    while seen.contains(n) \/ gcd(n, prev2) != 1 \/ gcd(n, prev1) != 1 do
+        n = n + 1
+    od
+    if n >= 50 then
+        break
+    fi
+    lst.add(n)
+    seen.add(n)
+od
+
+write_line(lst |> join(" "))

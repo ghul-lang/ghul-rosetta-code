@@ -1,0 +1,16 @@
+use default
+use Ghul.NumberTheory.*
+
+let p mut = 2
+let n mut = 1
+let out mut = "2"
+while p + n ** 3 < 15000 do
+    if is_prime(p + n ** 3) then
+        p = p + n ** 3
+        n = 1
+        out = "{out} {p}"
+    else
+        n = n + 1
+    fi
+od
+write_line(out)

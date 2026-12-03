@@ -1,0 +1,17 @@
+use default
+
+let lists = [
+    [3, 4, 34, 25, 9, 12, 36, 56, 36],
+    [2, 8, 81, 169, 34, 55, 76, 49, 7],
+    [75, 121, 75, 144, 35, 16, 46, 35]
+]
+
+is_square(n: int) -> bool is
+    if n < 0 then return false fi
+    let r = int(Ghul.Math.sqrt(double(n)))
+    r * r == n
+si
+
+let squares =
+    lists |> flat_map(l => l) |> filter(is_square) |> SET() |> sort()
+write_line("{squares}")
