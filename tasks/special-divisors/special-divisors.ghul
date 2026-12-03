@@ -2,12 +2,13 @@ use default
 use Ghul.NumberTheory.*
 
 reversed(n: int) -> int =>
-    digits(n)
+    n
+        |> digits()
         |> reverse()
         |> reduce(0, (total, digit) => total * 10 + digit)
 
 is_special(n: int) -> bool =>
-    divisors(n) |> all(d => reversed(n) % reversed(d) == 0)
+    n |> divisors() |> all(d => reversed(n) % reversed(d) == 0)
 
 let specials = 1..200 |> filter(is_special) |> list()
 
