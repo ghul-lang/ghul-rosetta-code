@@ -65,9 +65,9 @@ class Lattice is
         fi
 
         if q != 0.0 then
-            let last = if c1 == nx then m else mn fi
+            let final = if c1 == nx then m else mn fi
 
-            for s in 0..last + 1 do
+            for s in 0..final + 1 do
                 a[k][s] = a[k][s] - q * a[t][s]
             od
 
@@ -225,7 +225,7 @@ read_system(lattice: Lattice, equations: int) -> bool is
             rejected = true
         fi
 
-        for (s, token) in words(line) |> index() do
+        for (s, token) in line |> words() |> index() do
             if s <= lattice.m then
                 lattice.a[s][lattice.m1 + r] = double.parse(token)
             fi
