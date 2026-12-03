@@ -1,0 +1,77 @@
+use default
+
+failure_table(pattern: string) -> int[] is
+    let table = repeat(0, pattern.length) |> LIST()
+    let matched mut = 0
+
+    for at in 1..pattern.length do
+        while matched > 0 /\ pattern[at] != pattern[matched] do
+            matched = table[matched - 1]
+        od
+
+        if pattern[at] == pattern[matched] then
+            matched = matched + 1
+        fi
+
+        table[at] = matched
+    od
+
+    table
+si
+
+kmp_search(text: string, pattern: string) -> int{} is
+    let table = failure_table(pattern)
+
+    advance(matched: int, letter: char) -> int =>
+        if pattern[matched] == letter then matched + 1
+        elif matched == 0 then 0
+        else advance(table[matched - 1], letter)
+        fi
+
+    resume(matched: int) -> int =>
+        if matched == pattern.length then table[matched - 1] else matched fi
+
+    let lengths =
+        text
+            |> scan(0, (matched, letter) =>
+                advance(resume(matched), letter)
+            )
+
+    lengths
+        |> index()
+        |> filter((_, length) => length == pattern.length)
+        |> map((at, _) => at - pattern.length)
+si
+
+let book =
+    "InhisbookseriesTheArtofComputerProgrammingpublishedbyAddisonWesley"
+    "DKnuthusesanimaginarycomputertheMIXanditsassociatedmachinecodeand"
+    "assemblylanguagestoillustratetheconceptsandalgorithmsastheyare"
+    "presented"
+
+let tests = [
+    ("GCTAGCTCTACGAGTCTA", "TCTA"),
+    ("GGCTATAATGCGTA", "TAATAAA"),
+    ("there would have been a time for such a word", "word"),
+    ("needle need noodle needle", "needle"),
+    (book, "put"),
+    (book, "and"),
+    (
+        "Nearby farms grew a half acre of alfalfa on the dairy's behalf, "
+        "with bales of all that alfalfa exchanged for milk.", "alfalfa"
+    )
+]
+
+for (text, pattern) in tests do
+    let positions = kmp_search(text, pattern) |> list()
+    let start = text.substring(0, 10)
+
+    if positions.count == 0 then
+        write_line("`{pattern}` not found in `{start}...`")
+    else
+        write_line("Found `{pattern}` in `{start}...` at {positions}")
+    fi
+od
+
+write_line("")
+write_line("failure table for ababaca: {failure_table("ababaca")}")
