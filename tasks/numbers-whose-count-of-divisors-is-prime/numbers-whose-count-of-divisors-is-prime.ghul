@@ -2,7 +2,7 @@ use default
 use Ghul.NumberTheory.*
 
 has_prime_divisor_count(n: int) -> bool =>
-    let count = divisor_count(n) in count != 2 /\ is_prime(count)
+    let how_many = divisor_count(n) in how_many != 2 /\ is_prime(how_many)
 
 show(limit: int) is
     let found = 1..limit |> filter(has_prime_divisor_count) |> list()
