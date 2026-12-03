@@ -1,0 +1,10 @@
+available [3, 1, 1, 2]
+P1 needs [2, 1, 0, 1]
+P2 needs [0, 2, 0, 1]
+P3 needs [0, 1, 4, 0]
+safe sequence: [P1, P2, P3]
+P1 requests [1, 0, 0, 0]: granted, safe sequence [P1, P2, P3]
+P2 requests [0, 1, 0, 0]: refused, state would be unsafe
+P3 requests [0, 0, 2, 0]: must wait, not available
+P3 requests [3, 0, 0, 0]: exceeds its maximum claim
+P1 requests [2, 1, 0, 1]: granted, safe sequence [P1, P2, P3]
