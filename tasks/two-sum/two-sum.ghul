@@ -1,21 +1,19 @@
 use default
 
-two_sum(arr: int[], target: int) -> int[] is
-    let i mut = 0
-    let j mut = arr.count - 1
-    while i < j do
-        let sum = arr[i] + arr[j]
-        if sum == target then
-            return [i, j]
-        elif sum < target then
-            i = i + 1
+two_sum(numbers: int[], target: int) -> int[] is
+    search(i: int, j: int) -> int[] =>
+        if i >= j then
+            []
         else
-            j = j - 1
+            let total = numbers[i] + numbers[j]
+
+            if total == target then [i, j]
+            elif total < target then search(i + 1, j)
+            else search(i, j - 1)
+            fi
         fi
-    od
-    []
+
+    search(0, numbers.count - 1)
 si
 
-let numbers = [0, 2, 11, 19, 90]
-let result = two_sum(numbers, 21)
-write_line("{result}")
+write_line("{two_sum([0, 2, 11, 19, 90], 21)}")
