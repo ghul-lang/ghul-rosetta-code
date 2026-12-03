@@ -1,0 +1,15 @@
+use default
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> filter(word => word.length > 10)
+        |> filter(word =>
+            "aeiou" |> all(vowel => word |> count(* == vowel) == 1)
+        )
+        |> list()
+
+write_line("{words.count} words:")
+
+words
+    |> chunk(5)
+    |> each(row => write_line(row |> map(word => "{word,-14}") |> join("")))
