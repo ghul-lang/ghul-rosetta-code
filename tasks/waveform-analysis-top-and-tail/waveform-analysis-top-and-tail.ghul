@@ -1,0 +1,51 @@
+use default
+use Ghul.Math.BitConverter
+
+let squelch = 1000
+
+loud(frame: int[]) -> bool => frame |> any(sample => abs(sample) >= squelch)
+
+little_endian(value: int) -> ubyte[] =>
+    0..4 |> map(at => ubyte((value >> (8 * at)) & 0xFF)) |> list()
+
+frame_samples(bytes: ARRAY[ubyte], frame_size: int, at: int) -> int[] =>
+    0..frame_size / 2
+        |> map(channel =>
+            BitConverter.to_int16(bytes, 44 + at * frame_size + 2 * channel)
+        )
+        |> map(int)
+        |> list()
+
+crop(path: string, output: string) -> (before: int, after: int) is
+    let bytes = IO.File.read_all_bytes(path)
+    let frame_size = int(BitConverter.to_int16(bytes, 32))
+    let frames =
+        0..(bytes.count - 44) / frame_size
+            |> map(frame_samples(bytes, frame_size, *))
+            |> list()
+    let first = frames |> find_index(loud)!
+    let last = frames.count - 1 - (frames |> reverse() |> find_index(loud)!)
+    let kept = (last - first + 1) * frame_size
+    let cropped = [
+        bytes |> take(4),
+        little_endian(36 + kept),
+        bytes |> skip(8) |> take(32),
+        little_endian(kept),
+        bytes |> skip(44 + first * frame_size) |> take(kept)
+    ]
+        |> flatten()
+        |> ARRAY()
+
+    IO.File.write_all_bytes(output, cropped)
+
+    (before = frames.count, after = last - first + 1)
+si
+
+let (before, after) = crop("tone.wav", "cropped.wav")
+let written = IO.File.read_all_bytes("cropped.wav")
+
+write_line("{before} frames cropped to {after} with squelch {squelch}")
+write_line(
+    "cropped.wav: {BitConverter.to_int32(written, 40) / 2} frames, "
+    "{BitConverter.to_int32(written, 24)} Hz"
+)
