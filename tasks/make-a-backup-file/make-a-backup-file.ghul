@@ -1,0 +1,24 @@
+use default
+
+backup_and_write(path: string, text: string) is
+    let full_path = IO.Path.get_full_path(path)
+    let target =
+        IO.File.resolve_link_target(full_path, true)?.full_name ?? full_path
+
+    IO.File.move(target, "{target}.backup")
+    IO.File.write_all_text(target, text)
+si
+
+IO.File.create_symbolic_link("report.txt", "notes/report.txt")
+
+backup_and_write("report.txt", "new text\n")
+
+let files = IO.Directory.get_files(
+    ".",
+    "*",
+    IO.SearchOption.ALL_DIRECTORIES
+)
+
+for path in files |> sort() do
+    write_line("{path}: {IO.File.read_all_text(path).trim()}")
+od

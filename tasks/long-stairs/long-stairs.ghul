@@ -1,0 +1,55 @@
+use default
+
+use State = (seconds: int, behind: int, length: int)
+
+let random = Ghul.Random(20261203)
+let trials = 10_000
+
+lengthen(behind: int, length: int, steps: int) -> (int, int) =>
+    if steps == 0 then (behind, length)
+    else
+        lengthen(
+            if random.next(length) < behind then behind + 1 else behind fi,
+            length + 1,
+            steps - 1
+        )
+    fi
+
+climb() -> State{} is
+    let state: State mut = (seconds = 0, behind = 0, length = 100)
+
+    while state.behind <= state.length do
+        let behind = state.behind + 1
+        let (grown_behind, grown_length) =
+            if behind > state.length then (behind, state.length)
+            else lengthen(behind, state.length, 5)
+            fi
+
+        state = (
+            seconds = state.seconds + 1,
+            behind = grown_behind,
+            length = grown_length
+        )
+
+        yield state
+    od
+si
+
+let first_trial = climb() |> list()
+
+write_line("Seconds    steps behind    steps ahead")
+
+for state in first_trial |> filter(state => state.seconds ~ 600::609) do
+    let ahead = state.length - state.behind
+
+    write_line("{state.seconds,7}    {state.behind,12}    {ahead,11}")
+od
+
+let finals =
+    [first_trial |> last()!] ++ (2::trials |> map(_ => climb() |> last()!))
+
+let total_seconds = finals |> map(final => final.seconds) |> sum()
+let total_length = finals |> map(final => final.length) |> sum()
+
+write_line("Average seconds taken: {double(total_seconds) / trials:F4}")
+write_line("Average final length: {double(total_length) / trials:F4}")

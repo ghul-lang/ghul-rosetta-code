@@ -1,0 +1,92 @@
+use default
+
+use Resources = int[]
+use Claim = (name: string, allocated: Resources, maximum: Resources)
+
++(a: Resources, b: Resources) -> Resources =>
+    zip(a, b, (x, y) => x + y) |> list()
+-(a: Resources, b: Resources) -> Resources =>
+    zip(a, b, (x, y) => x - y) |> list()
+
+fits(need: Resources, available: Resources) -> bool =>
+    zip(need, available) |> all((x, y) => x <= y)
+
+need(process: Claim) -> Resources => process.maximum - process.allocated
+
+safe_sequence(available: Resources, processes: Claim[]) -> string[]? =>
+    if processes.count == 0 then
+        [] |> list()
+    elif let
+        ready = processes |> find(process => fits(need(process), available))
+    then
+        let others =
+            processes
+                |> filter(process => process.name !~ ready.name)
+                |> list()
+
+        if let
+            rest = safe_sequence(available + ready.allocated, others)
+        then
+            [ready.name] ++ rest |> list()
+        fi
+    fi
+
+request(
+    processes: Claim[],
+    available: Resources,
+    name: string,
+    amount: Resources
+) -> string =>
+    let process = processes |> find(candidate => candidate.name =~ name)! in
+    if !fits(amount, need(process)) then "exceeds its maximum claim"
+    elif !fits(amount, available) then "must wait, not available"
+    else
+        let after =
+            processes
+                |> map(candidate =>
+                    if candidate.name =~ name then
+                        (
+                            name = name,
+                            allocated = candidate.allocated + amount,
+                            maximum = candidate.maximum
+                        )
+                    else
+                        candidate
+                    fi
+                )
+                |> list()
+
+        if let order = safe_sequence(available - amount, after) then
+            "granted, safe sequence {order}"
+        else
+            "refused, state would be unsafe"
+        fi
+    fi
+
+let total = [6, 5, 7, 6]
+let processes: Claim[] = [
+    (name = "P1", allocated = [1, 2, 2, 1], maximum = [3, 3, 2, 2]),
+    (name = "P2", allocated = [1, 0, 3, 3], maximum = [1, 2, 3, 4]),
+    (name = "P3", allocated = [1, 2, 1, 0], maximum = [1, 3, 5, 0])
+]
+let available =
+    processes |> reduce(total, (left, process) => left - process.allocated)
+
+write_line("available {available}")
+processes
+    |> each(process => write_line("{process.name} needs {need(process)}"))
+write_line("safe sequence: {safe_sequence(available, processes)}")
+
+let requests = [
+    ("P1", [1, 0, 0, 0]),
+    ("P2", [0, 1, 0, 0]),
+    ("P3", [0, 0, 2, 0]),
+    ("P3", [3, 0, 0, 0]),
+    ("P1", [2, 1, 0, 1])
+]
+
+for (name, amount) in requests do
+    let outcome = request(processes, available, name, amount)
+
+    write_line("{name} requests {amount}: {outcome}")
+od

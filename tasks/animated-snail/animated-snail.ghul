@@ -1,0 +1,70 @@
+use default
+use Raster.ANIMATION
+use Raster.IMAGE
+
+use Point = (x: double, y: double)
+
+let width = 400
+let height = 200
+let frames = 24
+let crawl = 8.0
+let start = 30.0
+
+spiral(center: Point, radius: double) -> Point[] =>
+    0..80
+        |> map(i =>
+            let
+                turn = 0.2 * i,
+                reach = radius * i / 80.0
+            in
+                (
+                    x = center.x + reach * cos(turn),
+                    y = center.y + reach * sin(turn)
+                )
+        )
+        |> list()
+
+draw_snail(image: IMAGE, left: double, wave: double) is
+    image.color(205ub, 225ub, 235ub)
+    image.stroke(4.0)
+    image.line(start, 18.0, left + 20.0, 18.0)
+
+    image.color(150ub, 200ub, 120ub)
+    image.stroke(20.0)
+    image.line([
+        (x = left, y = 30.0),
+        (x = left + 110.0, y = 32.0),
+        (x = left + 120.0, y = 60.0)
+    ])
+
+    image.color(190ub, 130ub, 70ub)
+    image.disc(left + 50.0, 80.0, 44.0)
+    image.color(110ub, 70ub, 30ub)
+    image.stroke(3.0)
+    image.line(spiral((x = left + 50.0, y = 80.0), 40.0))
+
+    image.color(150ub, 200ub, 120ub)
+    image.stroke(4.0)
+    image.line(left + 122.0, 66.0, left + 138.0 + 5.0 * wave, 104.0)
+    image.line(left + 114.0, 66.0, left + 112.0 - 5.0 * wave, 106.0)
+
+    image.color(30ub, 40ub, 30ub)
+    image.disc(left + 138.0 + 5.0 * wave, 104.0, 4.0)
+    image.disc(left + 112.0 - 5.0 * wave, 106.0, 4.0)
+si
+
+let image = IMAGE(width, height)
+let animation = ANIMATION(width, height)
+
+for frame in 0..frames do
+    image.view(0.0, 0.0, double(width), double(height))
+    image.clear(250ub, 250ub, 240ub)
+
+    draw_snail(image, start + crawl * frame, sin(2.0 * pi * frame / 6.0))
+
+    animation.add(image, 80)
+od
+
+animation.write("snail.png")
+
+animation.show("snail.png")

@@ -1,0 +1,47 @@
+use default
+
+let conditions = [
+    (name = "Printer does not print", answers = "YYYYNNNN"),
+    (name = "A red light is flashing", answers = "YYNNYYNN"),
+    (name = "Printer is unrecognized", answers = "YNYNYNYN")
+]
+
+let actions = [
+    (name = "Check the power cable", marks = "--X-----"),
+    (name = "Check the printer-computer cable", marks = "X-X-----"),
+    (name = "Ensure printer software is installed", marks = "X-X-X-X-"),
+    (name = "Check/replace ink", marks = "XX--XX--"),
+    (name = "Check for paper jam", marks = "-X-X----")
+]
+
+let rules =
+    0..8
+        |> map(rule => (
+            situation = conditions |> map(c => c.answers[rule]) |> string(),
+            to_do =
+                actions
+                    |> filter(action => action.marks[rule] == 'X')
+                    |> map(action => action.name)
+                    |> list()
+        ))
+        |> list()
+
+advise(situation: string) -> string[] =>
+    rules |> find(rule => rule.situation =~ situation)!.to_do
+
+write_line("Answers, in this order:")
+conditions |> each(c => write_line("  {c.name}"))
+write_line("")
+
+for rule in rules do
+    let steps = advise(rule.situation)
+
+    let summary =
+        if steps.count == 0 then
+            "no action needed"
+        else
+            steps |> join(", ")
+        fi
+
+    write_line("{rule.situation}: {summary}")
+od

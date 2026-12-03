@@ -1,0 +1,49 @@
+use default
+use Raster.ANIMATION
+use Raster.IMAGE
+
+use Point = (x: double, y: double)
+
+let size = 240
+let frames = 36
+let half_length = 70.0
+let radius = 30.0
+
+outline(turn: double) -> Point[] =>
+    0::36
+        |> map(i =>
+            let
+                sweep = pi * i / 18.0 - pi / 2.0,
+                centre = if i <= 18 then half_length else -half_length fi,
+                x = centre + radius * cos(sweep),
+                y = radius * sin(sweep)
+            in
+                (
+                    x = x * cos(turn) - y * sin(turn),
+                    y = x * sin(turn) + y * cos(turn)
+                )
+        )
+        |> list()
+
+let image = IMAGE(size, size)
+let animation = ANIMATION(size, size)
+
+for frame in 0..frames do
+    let points = outline(2.0 * pi * frame / frames)
+
+    image.view(-120.0, -120.0, 120.0, 120.0)
+    image.clear(245ub, 245ub, 235ub)
+
+    image.color(70ub, 130ub, 90ub)
+    image.fill(points)
+
+    image.color(20ub, 60ub, 40ub)
+    image.stroke(3.0)
+    image.line(points ++ [points[0]] |> list())
+
+    animation.add(image, 60)
+od
+
+animation.write("stadium.png")
+
+animation.show("stadium.png")

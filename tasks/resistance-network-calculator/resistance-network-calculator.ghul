@@ -1,0 +1,86 @@
+use default
+
+use Resistor = (from: int, to: int, ohms: double)
+
+parse(network: string) -> Resistor[] =>
+    network.split(['|'])
+        |> map(text =>
+            let fields = text |> words() |> map(double.parse(*)) |> list()
+            in
+            (from = int(fields[0]), to = int(fields[1]), ohms = fields[2])
+        )
+        |> list()
+
+conductance(resistors: Resistor[], a: int, b: int) -> double =>
+    resistors
+        |> filter(r =>
+            (r.from == a /\ r.to == b) \/ (r.from == b /\ r.to == a)
+        )
+        |> map(r => 1.0 / r.ohms)
+        |> sum()
+
+eliminate(rows: double[][], at: int) -> double[][] =>
+    let pivot = rows[at] |> map(x => x / rows[at][at]) |> list() in
+    rows
+        |> index()
+        |> map((i, row) =>
+            if i == at then pivot
+            else zip(row, pivot) |> map((x, y) => x - row[at] * y) |> list()
+            fi
+        )
+        |> list()
+
+network(nodes: int, source: int, sink: int, text: string) -> double is
+    let resistors = parse(text)
+    let kept = 0..nodes |> filter(node => node != sink) |> list()
+
+    let rows: double[][] = [
+        (
+            [
+                if a == b then
+                    0..nodes
+                        |> filter(c => c != a)
+                        |> map(c => conductance(resistors, a, c))
+                        |> sum()
+                else -conductance(resistors, a, b)
+                fi
+                for b in kept
+            ] ++
+            [if a == source then 1.0 else 0.0 fi]
+        )
+            |> list()
+        for a in kept
+    ]
+
+    let solved = 0..kept.count |> reduce(rows, eliminate)
+
+    solved[kept |> find_index(* == source)!] |> last()!
+si
+
+mesh(side: int) -> string =>
+    [
+        "{node} {neighbor} 1"
+        for node in 0..side * side
+        for neighbor in [node + 1, node + side]
+        if neighbor < side * side /\
+        (neighbor == node + side \/ neighbor % side != 0)
+    ]
+        |> join("|")
+
+let networks = [
+    ("regular 3x3 mesh", 9, 0, 8, mesh(3), 1.5),
+    ("regular 4x4 mesh", 16, 0, 15, mesh(4), 13.0 / 7.0),
+    (
+        "ten resistor network", 7, 0, 1,
+        "0 2 6|2 3 4|3 4 10|4 5 2|5 6 8|6 1 4|3 5 6|3 6 6|3 1 8|2 1 8", 10.0
+    ),
+    ("Wheatstone network", 4, 0, 3, "0 1 150|0 2 50|1 3 300|2 3 250", 180.0)
+]
+
+for (name, nodes, source, sink, text, expected) in networks do
+    let ohms = network(nodes, source, sink, text)
+
+    assert abs(ohms - expected) < 0.000001
+
+    write_line("{name,-22}{ohms,10:F6} ohms")
+od

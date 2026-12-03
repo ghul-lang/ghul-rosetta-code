@@ -1,0 +1,22 @@
+use default
+
+let random = Ghul.Random(20261203)
+
+random_order[T](items: T[]) -> T{} is
+    let remaining = items |> LIST()
+
+    while remaining.count > 0 do
+        let at = random.next(remaining.count)
+
+        yield remaining[at]
+        remaining.remove_at(at)
+    od
+si
+
+write_line("shuffled: {random_order(1::20 |> list())}")
+
+let repeating = from(0) |> map(_ => random.next(256))
+
+let constrained = repeating |> filter(* ~ 1::20) |> distinct() |> take(20)
+
+write_line("constrained from 0 to 255: {constrained}")

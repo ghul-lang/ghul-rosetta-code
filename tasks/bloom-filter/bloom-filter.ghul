@@ -1,0 +1,55 @@
+use default
+
+fnv(text: string, basis: long) -> long =>
+    text
+        |> reduce(basis, (hash, c) =>
+            ((hash ^ long(c)) * 16777619L) & 0xFFFFFFFFL
+        )
+
+class BloomFilter(bit_count: int public, hash_count: int) is
+    _words: LIST[long]
+
+    init(..) is
+        _words = repeat(0L, (bit_count + 63) / 64) |> LIST()
+    si
+
+    add(item: string) is
+        for position in _positions(item) do
+            _words[position / 64] =
+                _words[position / 64] | (1L << (position % 64))
+        od
+    si
+
+    contains(item: string) -> bool =>
+        _positions(item)
+            |> all(position =>
+                (_words[position / 64] >> (position % 64)) & 1L == 1L
+            )
+
+    _positions(item: string) -> int{} =>
+        let
+            first = fnv(item, 2166136261L),
+            step = fnv(item, 84696351L) | 1L
+        in
+            0..hash_count |> map(i => int((first + i * step) % bit_count))
+si
+
+let members = 0..1000 |> map(i => "member-{i}") |> list()
+let others = 0..10000 |> map(i => "other-{i}") |> list()
+let error_rate = 0.01
+let bits = int(ceiling(-1000.0 * log(error_rate) / (log(2.0) * log(2.0))))
+let hashes = int(round(double(bits) / 1000.0 * log(2.0)))
+
+let filter = BloomFilter(bits, hashes)
+
+members |> each(member => filter.add(member))
+
+write_line("filter: {bits} bits, {hashes} hash functions")
+let found = members |> count(filter.contains(*))
+
+write_line("members found: {found} of {members.count}")
+
+let false_positives = others |> count(filter.contains(*))
+
+write_line("false positives: {false_positives} of {others.count}")
+write_line("a set of 32-bit hashes needs {members.count * 32} bits")

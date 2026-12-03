@@ -1,0 +1,58 @@
+use default
+
+use Jump = (from: int, over: int, to: int)
+
+number(row: int, column: int) -> int => row * (row + 1) / 2 + column + 1
+
+inside(row: int, column: int) -> bool =>
+    row >= 0 /\ row < 5 /\ column >= 0 /\ column <= row
+
+let directions = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1)]
+
+let jumps = [
+    (
+        from = number(row, column),
+        over = number(row + down, column + across),
+        to = number(row + 2 * down, column + 2 * across)
+    )
+    for row in 0..5
+    for column in 0..row + 1
+    for (down, across) in directions
+    if inside(row + 2 * down, column + 2 * across)
+]
+
+bit(peg: int) -> int => 1 << (peg - 1)
+
+playable(pegs: int, jump: Jump) -> bool =>
+    pegs & bit(jump.from) != 0 /\
+    pegs & bit(jump.over) != 0 /\
+    pegs & bit(jump.to) == 0
+
+after(pegs: int, jump: Jump) -> int =>
+    pegs ^ bit(jump.from) ^ bit(jump.over) ^ bit(jump.to)
+
+solutions(pegs: int, final: int) -> Jump[]{} is
+    if pegs == bit(final) then
+        yield []
+    else
+        for jump in jumps |> filter(playable(pegs, *)) do
+            for rest in solutions(after(pegs, jump), final) do
+                yield [jump] ++ rest |> list()
+            od
+        od
+    fi
+si
+
+let full_board = (1 << 15) - 1
+let empty = 1
+let final = 1
+
+write_line("Start with peg {empty} empty, finish with one peg at {final}:")
+
+if let moves = solutions(full_board ^ bit(empty), final) |> first() then
+    for (from, over, to) in moves do
+        write_line("peg {from} jumps over {over} to {to}")
+    od
+else
+    write_line("no solution")
+fi
