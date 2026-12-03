@@ -1,0 +1,17 @@
+use default
+use Ghul.NumberTheory.*
+
+let numbers =
+    primes()
+        |> windows(2)
+        |> map(pair => pair[0] * pair[1] - pair[0] - pair[1])
+        |> take_while(* < 10000)
+        |> list()
+
+write_line("Frobenius numbers below 10,000:")
+
+numbers
+    |> chunk(9)
+    |> each(row => write_line(row |> map(n => "{n,5}") |> join("")))
+
+write_line("{numbers.count} such numbers found")
