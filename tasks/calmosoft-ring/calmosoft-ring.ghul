@@ -1,0 +1,88 @@
+use default
+use Raster.ANIMATION
+use Raster.Anchor
+use Raster.IMAGE
+
+use Vector = (x: double, y: double, z: double)
+
+let width = 240
+let height = 250
+let frames = 24
+let scale = 62.0
+let major = 1.0
+let minor = 0.36
+let tilt = 0.6
+let light = (x = -0.4, y = 0.6, z = 0.7)
+let highlight = (x = -0.2, y = 0.3, z = 0.93)
+
+⋅(a: Vector, b: Vector) -> double => a.x * b.x + a.y * b.y + a.z * b.z
+
+around_y(p: Vector, angle: double) -> Vector => (
+    x = p.x * cos(angle) + p.z * sin(angle),
+    y = p.y,
+    z = p.z * cos(angle) - p.x * sin(angle)
+)
+
+around_x(p: Vector, angle: double) -> Vector => (
+    x = p.x,
+    y = p.y * cos(angle) - p.z * sin(angle),
+    z = p.y * sin(angle) + p.z * cos(angle)
+)
+
+seen(p: Vector, turn: double) -> Vector => around_x(around_y(p, turn), tilt)
+
+draw_ring(image: IMAGE, turn: double) is
+    let nearest = repeat(-9.0, width * height) |> LIST()
+
+    for step in 0..720 do
+        for around in 0..160 do
+            let u = 2.0 * pi * step / 720.0
+            let v = 2.0 * pi * around / 160.0
+            let reach = major + minor * cos(v)
+            let point = seen(
+                (
+                    x = reach * cos(u),
+                    y = reach * sin(u),
+                    z = minor * sin(v)
+                ),
+                turn
+            )
+            let normal = seen(
+                (x = cos(v) * cos(u), y = cos(v) * sin(u), z = sin(v)),
+                turn
+            )
+            let column = int(width / 2.0 + scale * point.x)
+            let row = int(110.0 - scale * point.y)
+
+            if point.z > nearest[row * width + column] then
+                let body = 0.2 + 0.8 * max(0.0, normal ⋅ light)
+                let shine = max(0.0, normal ⋅ highlight) ** 24.0 * 255.0
+
+                nearest[row * width + column] = point.z
+
+                image.color(
+                    ubyte(min(255.0, 255.0 * body + shine)),
+                    ubyte(min(255.0, 190.0 * body + shine)),
+                    ubyte(min(255.0, 60.0 * body + shine))
+                )
+                image.set_pixel(column, row)
+            fi
+        od
+    od
+si
+
+let image = IMAGE(width, height)
+let animation = ANIMATION(width, height)
+
+for frame in 0..frames do
+    image.clear(30ub, 30ub, 48ub)
+    draw_ring(image, 2.0 * pi * frame / frames)
+    image.color(235ub, 235ub, 245ub)
+    image.stroke(1.0)
+    image.text(width / 2.0, 238.0, 18.0, "CalmoSoft Ring", Anchor.CENTER)
+    animation.add(image, 60)
+od
+
+animation.write("ring.png")
+
+animation.show("ring.png")
