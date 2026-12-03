@@ -1,17 +1,12 @@
 use default
 
 square(size: int) -> int[][] =>
+    let on_edge = (index: int) => index == 0 \/ index == size - 1 in
     0..size
         |> map(row =>
             0..size
                 |> map(column =>
-                    if
-                        [row, column]
-                            |> any(index => index == 0 \/ index == size - 1)
-                    then
-                        1
-                    else 0
-                    fi
+                    if on_edge(row) \/ on_edge(column) then 1 else 0 fi
                 )
                 |> list()
         )
