@@ -1,0 +1,67 @@
+use default
+
+union Subset is
+    EMPTY
+    ADDED(word: string, weight: int, rest: Subset)
+si
+
+members(subset: Subset) -> (word: string, weight: int){} =>
+    case subset
+    when added: Subset.ADDED then
+        [(added.word, added.weight)] ++ members(added.rest)
+    else []
+    esac
+
+let weighted_words = [
+    ("alliance", -624), ("archbishop", -915), ("balm", 397),
+    ("bonnet", 452), ("brute", 870), ("centipede", -658),
+    ("cobol", 362), ("covariate", 590), ("departure", 952),
+    ("deploy", 44), ("diophantine", 645), ("efferent", 54),
+    ("elysee", -326), ("eradicate", 376), ("escritoire", 856),
+    ("exorcism", -983), ("fiat", 170), ("filmy", -874),
+    ("flatworm", 503), ("gestapo", 915), ("infra", -847),
+    ("isis", -982), ("lindholm", 999), ("markham", 475),
+    ("mincemeat", -880), ("moresby", 756), ("mycenae", 183),
+    ("plugging", -266), ("smokescreen", 423), ("speakeasy", -745),
+    ("vein", 813)
+]
+
+find_zero_sum(words: (string, int)[]) -> Subset? is
+    let reachable = MAP[int, Subset]()
+
+    let found: Subset? =
+        for (name, weight) in words do
+            extended(subset: Subset) -> Subset => Subset.ADDED(
+                name,
+                weight,
+                subset
+            )
+
+            let added =
+                [(weight, extended(Subset.EMPTY))] ++
+                (reachable |> map(r => (r.key + weight, extended(r.value))))
+                    |> ARRAY()
+
+            for (total, subset) in added do
+                if !reachable.contains_key(total) then
+                    reachable[total] = subset
+                fi
+            od
+
+            if reachable.contains_key(0) then
+                break reachable[0]
+            fi
+        od
+
+    found
+si
+
+if let subset = find_zero_sum(weighted_words) then
+    let found = members(subset) |> list()
+    let weights = found |> map(member => member.weight)
+
+    write_line("{found |> map(member => member.word) |> join(", ")}")
+    write_line("{weights |> join(" + ")} = {weights |> sum()}")
+else
+    write_line("no subset sums to zero")
+fi

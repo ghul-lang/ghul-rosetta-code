@@ -1,0 +1,20 @@
+use default
+use Ghul
+
+where_it_failed(error: AssertFailedException) -> string =>
+    error.message.substring(error.message.index_of(".ghul ") + 6)
+
+let names = ["alice", "bob"]
+let point = (x = 1, y = 2)
+let heights = [4, 8, 15]
+
+write_line("names = {names}")
+write_line("names = {inspect(names)}")
+write_line("point = {point}")
+
+try
+    assert heights[1] * heights[2] < 100
+    assert heights[0] + heights[1] == 20
+catch error: AssertFailedException
+    write_line(where_it_failed(error))
+yrt

@@ -1,0 +1,48 @@
+use default
+
+subsets_by_size(coins: int[], target: int) -> int[] is
+    let sizes = coins.count
+
+    let empty = [
+        [if total == 0 /\ size == 0 then 1 else 0 fi for size in 0::sizes]
+        for total in 0::target
+    ]
+
+    let table =
+        coins
+            |> reduce(empty, (previous, coin) => [
+                [
+                    previous[total][size] +
+                    if total >= coin /\ size > 0 then
+                        previous[total - coin][size - 1]
+                    else 0
+                    fi
+                    for size in 0::sizes
+                ]
+                for total in 0::target
+            ])
+
+    table[target]
+si
+
+factorial(n: int) -> long => 1::n |> map(long) |> product()
+
+let examples = [
+    ([1, 2, 3, 4, 5], 6),
+    ([1, 1, 2, 3, 3, 4, 5], 6),
+    ([1, 2, 3, 4, 5, 5, 5, 5, 15, 15, 10, 10, 10, 10, 25, 100], 40)
+]
+
+for (coins, target) in examples do
+    let by_size = subsets_by_size(coins, target)
+    let ordered =
+        by_size
+            |> index()
+            |> map((size, ways) => ways * factorial(size))
+            |> sum()
+
+    write_line("Sum {target} from coins {coins}")
+    write_line("Number of ways, order important: {ordered}")
+    write_line("Number of ways, order unimportant: {by_size |> sum()}")
+    write_line("")
+od

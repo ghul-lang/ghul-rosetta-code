@@ -1,0 +1,60 @@
+use default
+
+class FixedMap[K, V] is
+    _initial: Map[K, V]
+    _current: MAP[K, V]
+
+    init(entries: (K, V)[]) is
+        _initial = MAP(entries)
+        _current = MAP(entries)
+    si
+
+    count: int => _current.count
+
+    [key: K]: V
+        => _current[key],
+        = value is
+            _check(key)
+            _current[key] = value
+        si
+
+    remove(key: K) is
+        _check(key)
+        _current[key] = _initial[key]
+    si
+
+    to_string() -> string =>
+        "{_current |> map(entry => (entry.key, entry.value))}"
+
+    _check(key: K) is
+        if !_current.contains_key(key) then
+            throw Ghul.Exception("no such key: {key}")
+        fi
+    si
+si
+
+let colors = FixedMap([("apple", "red"), ("banana", "yellow")])
+
+write_line("{colors}")
+
+colors["apple"] = "green"
+
+write_line("{colors}")
+
+colors.remove("apple")
+
+write_line("{colors}")
+
+try
+    colors["cherry"] = "dark red"
+catch error: Ghul.Exception
+    write_line(error.message)
+yrt
+
+try
+    colors.remove("durian")
+catch error: Ghul.Exception
+    write_line(error.message)
+yrt
+
+write_line("{colors.count} keys")

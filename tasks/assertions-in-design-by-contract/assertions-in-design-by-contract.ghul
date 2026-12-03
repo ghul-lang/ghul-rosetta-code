@@ -1,0 +1,50 @@
+use default
+
+class Account is
+    balance: int public
+
+    init() is si
+
+    deposit(amount: int) is
+        assert amount > 0 else "precondition: deposit is positive"
+
+        let before = balance
+
+        balance = balance + amount
+
+        assert balance == before + amount
+            else "postcondition: balance grew by the deposit"
+        assert balance >= 0 else "invariant: balance is never negative"
+    si
+
+    withdraw(amount: int) is
+        assert amount > 0 else "precondition: withdrawal is positive"
+        assert amount <= balance
+            else "precondition: withdrawal is covered by the balance"
+
+        let before = balance
+
+        balance = balance - amount
+
+        assert balance == before - amount
+            else "postcondition: balance fell by the withdrawal"
+        assert balance >= 0 else "invariant: balance is never negative"
+    si
+si
+
+let account = Account()
+
+account.deposit(100)
+account.withdraw(30)
+
+write_line("balance: {account.balance}")
+
+for amount in [500, -5] do
+    try
+        account.withdraw(amount)
+    catch error: Ghul.AssertFailedException
+        write_line("withdraw({amount}) breaks its contract")
+    yrt
+od
+
+write_line("balance: {account.balance}")
