@@ -1,0 +1,75 @@
+use default
+
+let words = [
+    ("CODE", 'κ'), ("ACK", 'α'), ("REQ", 'ρ'), ("MSG", 'μ'),
+    ("RV", 'ν'), ("GRID", 'γ'), ("SEND", 'σ'), ("SUPP", 'π')
+]
+
+let rows = [
+    (prefix = "", symbols = "AEINOTκ"),
+    (prefix = "7", symbols = "BCDFGHJKLM"),
+    (prefix = "8", symbols = "PQRSUVWXYZ"),
+    (prefix = "9", symbols = " .αρμνγσ/π")
+]
+
+code_of(symbol: char) -> string? =>
+    rows
+        |> find_map(row =>
+            let column = row.symbols.index_of(symbol) in
+            if column >= 0 then "{row.prefix}{column}" else null fi
+        )
+
+symbol_at(prefix: string, column: char) -> char =>
+    rows |> find(row => row.prefix =~ prefix)!.symbols[int(column) - 48]
+
+encode(text: char[], numeric: bool, raw: int) -> string{} =>
+    case text
+    when [] then []
+    when [digit, ..rest] /\ raw > 0 /\ digit ~ '0'::'9' then
+        ["{digit}"] ++ encode(rest, false, raw - 1)
+    when [digit, ..rest] /\ digit ~ '0'::'9' then
+        (if numeric then [] else ["98"] fi) ++
+        ["{digit}{digit}"] ++
+        encode(rest, true, 0)
+    when [symbol, ..rest] then
+        (if numeric then ["98"] else [] fi) ++
+        [code_of(symbol)!] ++
+        encode(rest, false, if symbol == 'κ' then 3 else 0 fi)
+    esac
+
+decode(digits: char[], numeric: bool) -> string{} =>
+    case (numeric, digits)
+    when (_, []) then []
+    when (_, ['9', '8', ..rest]) then decode(rest, !numeric)
+    when (true, [digit, again, ..rest]) /\ digit == again then
+        ["{digit}"] ++ decode(rest, true)
+    when (false, ['6', a, b, c, ..rest]) then
+        ["κ{a}{b}{c}"] ++ decode(rest, false)
+    when (false, [row, column, ..rest]) /\ row ~ '7'::'9' then
+        ["{symbol_at("{row}", column)}"] ++ decode(rest, false)
+    when (false, [column, ..rest]) then
+        ["{symbol_at("", column)}"] ++ decode(rest, false)
+    else throw Ghul.Exception("not a valid code")
+    esac
+
+let message =
+    "Admin ACK your MSG. CODE291 SEND further 2000 SUPP to HQ by 1 March"
+
+let shortened =
+    words
+        |> reduce(message.to_upper(), (text, (word, symbol)) =>
+            text.replace(word, "{symbol}")
+        )
+
+let encoded = encode(shortened |> list(), false, 0) |> join("")
+
+let decoded =
+    words
+        |> reduce(
+            decode(encoded |> list(), false) |> join(""),
+            (text, (word, symbol)) => text.replace("{symbol}", word)
+        )
+
+write_line(message)
+write_line("Encoded: {encoded}")
+write_line("Decoded: {decoded}")
