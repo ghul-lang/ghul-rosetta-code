@@ -1,0 +1,51 @@
+use default
+
+class NODE[T](value: T) is
+    next: NODE[T]?
+
+    insert_after(value: T) -> NODE[T] is
+        let inserted = NODE(value)
+
+        inserted.next = next
+        next = inserted
+
+        inserted
+    si
+
+    remove(target: T) -> NODE[T]? =>
+        if value =~ target then
+            next
+        else
+            if let following = next then
+                next = following.remove(target)
+            fi
+
+            self
+        fi
+
+    values() -> T{} is
+        let cursor: NODE[T]? mut = self
+
+        while let node = cursor do
+            yield node.value
+            cursor = node.next
+        od
+    si
+si
+
+show[T](head: NODE[T]?) -> string =>
+    if let node = head then "{node.values()}" else "[]" fi
+
+let head = NODE(1)
+
+head.insert_after(2).insert_after(3).insert_after(4).insert_after(5)
+
+let remaining: NODE[int]? mut = head
+
+write_line(show(remaining))
+
+for target in [3, 5, 9, 1, 2, 4] do
+    remaining = remaining?.remove(target)
+
+    write_line("remove {target}: {show(remaining)}")
+od
