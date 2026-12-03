@@ -1,0 +1,63 @@
+use default
+use Ghul.NumberTheory.*
+
+iroot(x: bigint, r: int) -> int =>
+    let settle =
+        (guess: int) rec =>
+            if bigint(guess + 1) ** r <= x then rec(guess + 1)
+            elif bigint(guess) ** r > x then rec(guess - 1)
+            else guess
+            fi
+    in
+    settle(int(double(x) ** (1.0 / r)))
+
+is_square_free(n: int) -> bool =>
+    n |> factorize() |> all(((_, exponent)) => exponent == 1)
+
+admissible(a: int, m: bigint, r: int, k: int) -> bool =>
+    r <= k \/ (is_square_free(a) /\ gcd(bigint(a), m) =~ 1n)
+
+powerful_numbers(n: bigint, k: int) -> bigint{} is
+    generate(m: bigint, r: int) -> bigint{} =>
+        if r < k then [m]
+        else
+            1::iroot(n / m, r)
+                |> filter(a => admissible(a, m, r, k))
+                |> flat_map(a => generate(m * bigint(a) ** r, r - 1))
+        fi
+
+    generate(1n, 2 * k - 1)
+si
+
+count_powerful(n: bigint, k: int) -> long is
+    below(m: bigint, r: int) -> long =>
+        if r <= k then iroot(n / m, r)
+        else
+            1::iroot(n / m, r)
+                |> filter(a => admissible(a, m, r, k))
+                |> map(a => below(m * bigint(a) ** r, r - 1))
+                |> sum()
+        fi
+
+    below(1n, 2 * k - 1)
+si
+
+for k in 2::10 do
+    let numbers = powerful_numbers(bigint(10) ** k, k) |> sort() |> list()
+
+    write_line("{k}-powerful numbers up to 10^{k}: {numbers.count} members")
+    write_line("{numbers |> take(5)} ... {numbers |> take_last(5)}")
+od
+
+write_line()
+
+for k in 2::10 do
+    let counts =
+        0..(k + 10)
+            |> map(j => count_powerful(bigint(10) ** j, k))
+            |> list()
+
+    write_line(
+        "{k}-powerful numbers up to 10^j for j in 0..{k + 9}: {counts}"
+    )
+od
