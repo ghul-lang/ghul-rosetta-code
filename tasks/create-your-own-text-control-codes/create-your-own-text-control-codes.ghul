@@ -7,10 +7,11 @@ let numerals = [
 ]
 
 roman(n: int) -> string =>
-    case numerals |> find((value, _) => value <= n)
-    when (value, letters) then "{letters}{roman(n - value)}"
-    else ""
-    esac
+    if let (value, text) = numerals |> find((value, _) => value <= n) then
+        "{text}{roman(n - value)}"
+    else
+        ""
+    fi
 
 expand(format: char[], args: int[]) -> string{} =>
     case (format, args)
