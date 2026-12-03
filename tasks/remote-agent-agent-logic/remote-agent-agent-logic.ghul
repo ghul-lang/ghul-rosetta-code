@@ -285,8 +285,8 @@ class Explorer(agent: Agent) is
 
             if goal(at) /\ at != _at then
                 return
-                    iterate(at, step => previous[step])
-                        |> take_while(step => step != _at)
+                    iterate(at, cell => previous[cell])
+                        |> take_while(cell => cell != _at)
                         |> reverse()
                         |> list()
             fi
