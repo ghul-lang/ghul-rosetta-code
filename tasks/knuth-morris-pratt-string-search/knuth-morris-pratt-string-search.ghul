@@ -49,6 +49,10 @@ let book =
     "assemblylanguagestoillustratetheconceptsandalgorithmsastheyare"
     "presented"
 
+let farm =
+    "Nearby farms grew a half acre of alfalfa on the dairy's behalf, "
+    "with bales of all that alfalfa exchanged for milk."
+
 let tests = [
     ("GCTAGCTCTACGAGTCTA", "TCTA"),
     ("GGCTATAATGCGTA", "TAATAAA"),
@@ -56,10 +60,7 @@ let tests = [
     ("needle need noodle needle", "needle"),
     (book, "put"),
     (book, "and"),
-    (
-        "Nearby farms grew a half acre of alfalfa on the dairy's behalf, "
-        "with bales of all that alfalfa exchanged for milk.", "alfalfa"
-    )
+    (farm, "alfalfa")
 ]
 
 for (text, pattern) in tests do
