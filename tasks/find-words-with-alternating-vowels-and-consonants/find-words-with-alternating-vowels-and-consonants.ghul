@@ -1,0 +1,17 @@
+use default
+
+is_vowel(letter: char) -> bool => "aeiou".contains(letter)
+
+alternates(word: string) -> bool =>
+    word |> pairwise() |> all((a, b) => is_vowel(a) != is_vowel(b))
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> filter(word => word.length > 9 /\ alternates(word))
+        |> list()
+
+write_line("{words.count} words:")
+
+words
+    |> chunk(6)
+    |> each(row => write_line(row |> map(word => "{word,-14}") |> join("")))
