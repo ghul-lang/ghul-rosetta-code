@@ -34,9 +34,9 @@ seen(p: Vector, turn: double) -> Vector => around_x(around_y(p, turn), tilt)
 draw_ring(image: IMAGE, turn: double) is
     let nearest = repeat(-9.0, width * height) |> LIST()
 
-    for step in 0..720 do
+    for frame in 0..720 do
         for around in 0..160 do
-            let u = 2.0 * pi * step / 720.0
+            let u = 2.0 * pi * frame / 720.0
             let v = 2.0 * pi * around / 160.0
             let reach = major + minor * cos(v)
             let point = seen(
