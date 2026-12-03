@@ -1,0 +1,46 @@
+use default
+use IO.Std.read_line
+
+cheapest(deletion: int, insertion: int, substitution: int) -> int =>
+    [deletion, insertion, substitution] |> min()!
+
+next_row(previous: int[], letter: char, word: string, row: int) -> int[] =>
+    previous
+        |> pairwise()
+        |> zip(word)
+        |> scan(
+            row + 1,
+            (left, (diagonal, above), other) => cheapest(
+                above + 1,
+                left + 1,
+                diagonal + if letter == other then 0 else 1 fi
+            )
+        )
+        |> list()
+
+edit_distance(source: string, target: string) -> int =>
+    source
+        |> index()
+        |> reduce(
+            0::target.length |> list(),
+            (row, at, letter) => next_row(row, letter, target, at)
+        )
+        |> last()!
+
+similarity(word: string, candidate: string) -> double =>
+    let longest = max(word.length, candidate.length) in
+    100.0 * (1.0 - double(edit_distance(word, candidate)) / double(longest))
+
+write_line("Input word:")
+
+let word = read_line()!
+
+write_line(word)
+write_line("")
+
+IO.File.read_all_lines("unixdict.txt")
+    |> map(candidate => (candidate, similarity(word, candidate)))
+    |> filter((_, percent) => percent >= 80.0)
+    |> each((candidate, percent) =>
+        write_line("{candidate} : {percent:F2}% similar.")
+    )
