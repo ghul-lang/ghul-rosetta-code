@@ -31,7 +31,6 @@ write_line("-----------------------------------")
     |> scan(1, (n, i) => from(n) |> find(m => iterations_to_one(m) == i)!)
     |> index()
     |> each(entry =>
-        write_line(
-            "{entry.index,2}{entry.value,19}{carmichael_lambda(entry.value),13}"
-        )
+        let lambda = carmichael_lambda(entry.value) in
+        write_line("{entry.index,2}{entry.value,19}{lambda,13}")
     )
