@@ -42,9 +42,9 @@ find_zero_sum(words: (string, int)[]) -> Subset? is
                 (reachable |> map(r => (r.key + weight, extended(r.value))))
                     |> ARRAY()
 
-            for (sum, subset) in added do
-                if !reachable.contains_key(sum) then
-                    reachable[sum] = subset
+            for (total, subset) in added do
+                if !reachable.contains_key(total) then
+                    reachable[total] = subset
                 fi
             od
 
