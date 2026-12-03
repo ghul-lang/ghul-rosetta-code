@@ -1,0 +1,84 @@
+use default
+
+let max_steps = 1000000
+let kt = 1.0
+
+distance(a: int, b: int) -> double =>
+    let
+        dx = a / 10 - b / 10,
+        dy = a % 10 - b % 10
+    in
+        sqrt(double(dx * dx + dy * dy))
+
+neighbours(city: int) -> int[] => [
+    10 * i + j
+    for i in max(city / 10 - 1, 0)::min(city / 10 + 1, 9)
+    for j in max(city % 10 - 1, 0)::min(city % 10 + 1, 9)
+    if 10 * i + j != city /\ 10 * i + j != 0
+]
+
+edge_cost(path: int[], index: int) -> double =>
+    distance(path[index], path[(index + 1) % path.count])
+
+energy(path: int[]) -> double =>
+    0..path.count |> map(edge_cost(path, *)) |> sum()
+
+temperature(k: int) -> double => kt * (1.0 - double(k) / double(max_steps))
+
+let random = Ghul.Random(1)
+let grid = 0..100 |> map(neighbours) |> list()
+
+let path = [0]
+    |> cat(
+        1..100
+            |> map(city => (city, random.next_double()))
+            |> sort_by((_, key) => key)
+            |> map((city, _) => city)
+    )
+    |> LIST()
+
+let slots =
+    path
+        |> index()
+        |> sort_by((_, city) => city)
+        |> map((slot, _) => slot)
+        |> LIST()
+
+report(k: int) is
+    write_line("k: {k,-8} T: {temperature(k),-4:F1} Es: {energy(path):F4}")
+si
+
+for k in 0..max_steps do
+    if k % (max_steps / 10) == 0 then
+        report(k)
+    fi
+
+    let u = random.next(1, 100)
+    let v = grid[u][random.next(grid[u].count)]
+    let (slot_u, slot_v) = (slots[u], slots[v])
+
+    let touched = [slot_u - 1, slot_u, slot_v - 1, slot_v]
+        |> map(slot => (slot + 100) % 100)
+        |> distinct()
+        |> list()
+
+    let before = touched |> map(edge_cost(path, *)) |> sum()
+
+    (path[slot_u], path[slot_v]) = (v, u)
+
+    let change = (touched |> map(edge_cost(path, *)) |> sum()) - before
+
+    if
+        change <= 0.0 \/
+        random.next_double() < exp(-change / temperature(k))
+    then
+        (slots[u], slots[v]) = (slot_v, slot_u)
+    else
+        (path[slot_u], path[slot_v]) = (u, v)
+    fi
+od
+
+report(max_steps)
+write_line("")
+write_line("E(s_final) = {energy(path):F4}")
+write_line("Path s_final = {path |> cat([0]) |> join(" ")}")
