@@ -1,8 +1,8 @@
 use default
 
-has_hex_letter(n: int) -> bool =>
-    "{n:X}" |> runes() |> any(c => "ABCDEF".contains("{c}"))
+has_hex_letter(n: int) -> bool => "{n:X}" |> any(c => c ~ 'A'::'F')
 
-let nums = (1::500) |> filter(n => has_hex_letter(n)) |> ARRAY()
-write_line("Found {nums.count} numbers between 0 and 500:")
-write_line(nums |> map(n => "{n,3}") |> join(" "))
+let numbers = 1::500 |> filter(has_hex_letter) |> list()
+
+write_line("Found {numbers.count} numbers between 0 and 500:")
+write_line(numbers |> map(n => "{n,3}") |> join(" "))
