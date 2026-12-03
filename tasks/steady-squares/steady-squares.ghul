@@ -1,0 +1,7 @@
+use default
+
+is_steady(n: int) -> bool => "{n * n}".ends_with("{n}")
+
+write_line("Steady squares under 10,000:")
+
+1..10000 |> filter(is_steady) |> each(n => write_line("{n,5} -> {n * n,9}"))
