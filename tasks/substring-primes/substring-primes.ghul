@@ -13,21 +13,19 @@ extensions(level: int[], primes: int[]) -> int[] =>
         )
         |> list()
 
-search(level: int[], primes: int[], composites: int[]) -> (int[], int[]) is
-    let candidates = extensions(level, primes)
-
+search(level: int[], primes: int[], composites: int[]) -> (int[], int[]) =>
+    let candidates = extensions(level, primes) in
     if candidates.count == 0 then
-        return (primes, composites)
+        (primes, composites)
+    else
+        let (found, rejected) = candidates |> partition(is_prime)
+
+        search(
+            found,
+            primes ++ found |> list(),
+            composites ++ rejected |> list()
+        )
     fi
-
-    let (found, rejected) = candidates |> partition(is_prime)
-
-    search(
-        found,
-        primes ++ found |> list(),
-        composites ++ rejected |> list()
-    )
-si
 
 let digit_primes = [2, 3, 5, 7]
 let (primes, composites) = search(digit_primes, digit_primes, [])
