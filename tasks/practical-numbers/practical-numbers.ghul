@@ -1,0 +1,28 @@
+use default
+use Ghul.NumberTheory.*
+
+subset_sums(n: int) -> int[] =>
+    n
+        |> divisors()
+        |> filter(* < n)
+        |> reduce(
+            [0],
+            (sums, d) =>
+                sums ++ (sums |> map(s => s + d))
+                    |> filter(* < n)
+                    |> distinct()
+                    |> list()
+        )
+
+is_practical(n: int) -> bool =>
+    n == 1 \/ subset_sums(n) |> count(* > 0) == n - 1
+
+let practical = 1::333 |> filter(is_practical) |> list()
+
+write_line("There are {practical.count} practical numbers from 1 to 333.")
+write_line("{practical |> take(10)} ... {practical |> take_last(10)}")
+
+write_line()
+write_line(
+    "666 is {if is_practical(666) then "" else "not " fi}a practical number."
+)
