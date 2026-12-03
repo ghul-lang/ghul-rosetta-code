@@ -2,7 +2,8 @@ use default
 use Ghul.NumberTheory.*
 
 reversed(n: int) -> int =>
-    digits(n)
+    n
+        |> digits()
         |> reverse()
         |> reduce(0, (total, digit) => total * 10 + digit)
 
