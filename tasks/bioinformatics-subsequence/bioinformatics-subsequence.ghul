@@ -1,0 +1,31 @@
+use default
+
+let random = Ghul.Random(3)
+
+random_bases(count: int) -> string =>
+    0..count |> map(_ => "ACGT"[random.next(4)]) |> string()
+
+positions(needle: string, haystack: string) -> int{} =>
+    0::haystack.length - needle.length
+        |> filter(at => haystack.substring(at, needle.length) =~ needle)
+        |> map(* + 1)
+
+let sequence = random_bases(200)
+let subsequence = random_bases(4)
+
+write_line("DNA sequence:")
+
+for (row, line) in sequence |> chunk(50) |> index() do
+    write_line("{row * 50 + 1,4}  {string(line)}")
+od
+
+write_line("")
+write_line("Subsequence to find: {subsequence}")
+
+let found = positions(subsequence, sequence) |> list()
+
+if found.count == 0 then
+    write_line("No matches found")
+else
+    write_line("Found at positions: {found}")
+fi
