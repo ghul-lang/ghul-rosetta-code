@@ -1,0 +1,18 @@
+use default
+use Ghul.NumberTheory.*
+
+reversed(n: int) -> int =>
+    digits(n)
+        |> reverse()
+        |> reduce(0, (total, digit) => total * 10 + digit)
+
+let primes_with_prime_reverse =
+    1..500 |> filter(n => is_prime(n) /\ is_prime(reversed(n))) |> list()
+
+write_line("Primes below 500 whose reversal is also prime:")
+
+primes_with_prime_reverse
+    |> chunk(17)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line("Total found: {primes_with_prime_reverse.count}")
