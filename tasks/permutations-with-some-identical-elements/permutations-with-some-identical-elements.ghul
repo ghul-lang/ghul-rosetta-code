@@ -1,0 +1,30 @@
+use default
+
+arrangements(counts: int[]) -> string{} is
+    if counts |> all(* == 0) then
+        yield ""
+    else
+        for (kind, copies) in counts |> index() do
+            if copies > 0 then
+                let remaining =
+                    counts
+                        |> index()
+                        |> map((at, left) =>
+                            if at == kind then left - 1 else left fi
+                        )
+                        |> list()
+
+                for rest in arrangements(remaining) do
+                    yield "{char(int('A') + kind)}{rest}"
+                od
+            fi
+        od
+    fi
+si
+
+for counts in [[2, 1], [2, 3, 1]] do
+    let permutations = arrangements(counts) |> list()
+
+    write_line("{counts}: {permutations.count}")
+    write_line(permutations |> join(" "))
+od
