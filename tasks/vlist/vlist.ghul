@@ -78,7 +78,7 @@ class VList[T](block: Block[T]?, offset: int) is
 si
 
 let empty = VList[int](null, -1)
-let numbers = 1::20 |> reduce(empty, (list, n) => list.cons(n))
+let numbers = 1::20 |> reduce(empty, (built, n) => built.cons(n))
 
 write_line("{numbers.values()}")
 write_line("count {numbers.count}, first {numbers.head}")
