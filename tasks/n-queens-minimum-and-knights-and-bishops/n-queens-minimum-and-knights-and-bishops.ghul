@@ -97,13 +97,13 @@ minimum_for(piece: Piece, n: int, squares: int[]) -> int[] =>
         best_reach = widest ?? 0
     in
         from(1)
-            |> find_map(count =>
+            |> find_map(limit =>
                 search(
                     reaches,
                     everything,
                     best_reach,
                     (low = 0uL, high = 0uL),
-                    count,
+                    limit,
                     []
                 )
             )!
