@@ -1,0 +1,57 @@
+use default
+
+derivative(coefficients: int[]) -> int[] =>
+    coefficients
+        |> index()
+        |> skip(1)
+        |> map((power, coefficient) => power * coefficient)
+        |> list()
+
+term(power: int, coefficient: int) -> string =>
+    let amount =
+        if abs(coefficient) == 1 /\ power > 0 then ""
+        else "{abs(coefficient)}"
+        fi
+    in
+    case power
+    when 0 then amount
+    when 1 then "{amount}x"
+    else "{amount}x^{power}"
+    esac
+
+leading_sign(coefficient: int) => if coefficient < 0 then "-" else "" fi
+
+separator(coefficient: int) => if coefficient < 0 then " - " else " + " fi
+
+show(coefficients: int[]) -> string =>
+    let terms =
+        coefficients
+            |> index()
+            |> filter((power, coefficient) => coefficient != 0)
+            |> reverse()
+            |> list()
+    in
+    case terms
+    when [] then "0"
+    when [(power, coefficient), ..rest] then
+        let leading =
+            "{leading_sign(coefficient)}{term(power, coefficient)}"
+        in
+        rest
+            |> map((power, coefficient) =>
+                "{separator(coefficient)}{term(power, coefficient)}"
+            )
+            |> reduce(leading, (text, next) => "{text}{next}")
+    esac
+
+let polynomials = [
+    [5],
+    [4, -3],
+    [-1, 6, 5],
+    [-4, 3, -2, 1],
+    [1, 1, 0, -1, -1]
+]
+
+for polynomial in polynomials do
+    write_line("{show(polynomial),24} -> {show(derivative(polynomial))}")
+od
