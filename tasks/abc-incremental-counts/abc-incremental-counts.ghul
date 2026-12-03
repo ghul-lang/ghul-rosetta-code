@@ -36,7 +36,7 @@ search(file: string, extra: int) is
                 |> list()
 
         write_line(
-            if found.count == 0 then "<none>" else join(found, "\n") fi
+            if found.count == 0 then "<none>" else found |> join("\n") fi
         )
     od
 si
