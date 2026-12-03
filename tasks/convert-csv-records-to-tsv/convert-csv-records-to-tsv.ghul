@@ -1,93 +1,53 @@
 use default
 
-parse_field(s: string, i: int) -> (string, int) is
-    let n = s.length
-    let j mut = i
-    while j < n /\ s[j] == ' ' do
-        j = j + 1
-    od
-    if j < n /\ s[j] == '"' then
-        let k mut = j + 1
-        let buf mut = ""
-        while k < n do
-            if s[k] == '"' then
-                if k + 1 < n /\ s[k + 1] == '"' then
-                    buf = "{buf}\""
-                    k = k + 2
-                else
-                    k = k + 1
-                    break
-                fi
-            else
-                buf = "{buf}{s[k]}"
-                k = k + 1
-            fi
-        od
-        while k < n /\ s[k] == ' ' do
-            k = k + 1
-        od
-        (buf, k)
-    else
-        let k mut = j
-        let buf mut = ""
-        while k < n /\ s[k] != ',' do
-            buf = "{buf}{s[k]}"
-            k = k + 1
-        od
-        (buf, k)
-    fi
-si
+skip_spaces(text: char[]) -> char[] =>
+    case text
+    when [' ', ..rest] then skip_spaces(rest)
+    else text
+    esac
 
-parse_record(s: string) -> LIST[string] is
-    let fields = LIST[string]()
-    let i mut = 0
-    let n = s.length
-    while i < n do
-        let (fval, j) = parse_field(s, i)
-        fields.add(fval)
-        if j < n /\ s[j] == ',' then
-            i = j + 1
-        else
-            break
-        fi
-    od
-    if n == 0 then
-        fields.add("")
-    fi
-    fields
-si
+quoted(text: char[], value: string) -> (string, char[])? =>
+    case text
+    when ['"', '"', ..rest] then quoted(rest, "{value}\"")
+    when ['"', ..rest] then (value, skip_spaces(rest))
+    when [c, ..rest] then quoted(rest, "{value}{c}")
+    else null
+    esac
 
-transform_field(f: string) -> string is
-    let r mut = ""
-    let n = f.length
-    let i mut = 0
-    while i < n do
-        let ch = f[i]
-        if ch == '\t' then
-            r = "{r}\\t"
-        elif ch == '\n' then
-            r = "{r}\\n"
-        elif ch == '\r' then
-            r = "{r}\\r"
-        elif int(ch) == 0 then
-            r = "{r}\\0"
-        elif
-            ch == '\\' /\
-            i + 1 < n /\
-            (f[i + 1] == 'n' \/ f[i + 1] == 'r' \/ f[i + 1] == 't')
-        then
-            r = "{r}\\\\{f[i + 1]}"
-            i = i + 1
-        else
-            r = "{r}{ch}"
-        fi
-        i = i + 1
-    od
-    r
-si
+unquoted(text: char[]) -> (string, char[]) =>
+    let value = text |> take_while(c => c != ',' /\ c != '"') |> list() in
+    (value |> string(), text |> skip(value.count) |> list())
 
-csv2tsv(s: string) -> string =>
-    parse_record(s) |> map(transform_field) |> join("\t")
+`field(text: char[]) -> (string, char[]) =>
+    case skip_spaces(text)
+    when ['"', ..rest] then quoted(rest, "") ?? unquoted(text)
+    else unquoted(text)
+    esac
+
+record(text: char[]) -> string{} =>
+    let (value, rest) = `field(text) in
+    [value] ++
+    case rest
+    when [',', ..more] then record(more)
+    else []
+    esac
+
+escape(text: char[]) -> string{} =>
+    case text
+    when [] then []
+    when ['\t', ..rest] then ["\\t"] ++ escape(rest)
+    when ['\n', ..rest] then ["\\n"] ++ escape(rest)
+    when ['\r', ..rest] then ["\\r"] ++ escape(rest)
+    when [c, ..rest] /\ int(c) == 0 then ["\\0"] ++ escape(rest)
+    when ['\\', c, ..rest] /\ "nrt".contains(c) then
+        ["\\\\{c}"] ++ escape(rest)
+    when [c, ..rest] then ["{c}"] ++ escape(rest)
+    esac
+
+csv2tsv(line: string) -> string =>
+    record(line |> list())
+        |> map(value => escape(value |> list()) |> join(""))
+        |> join("\t")
 
 let tests = [
     "a,\"b\"",
@@ -98,7 +58,10 @@ let tests = [
     " a , \"b\"",
     "\"12\",34",
     "a\tb, That is a TAB character",
-    "a\\t\\n\\rb",
+    "a\\tb",
+    "a\\n\\rb",
+    "a\u0000b, That is a NUL character",
+    "a\rb, Be sure to change RETURN to the '\\r' control character (#xd)",
     "a\\b"
 ]
 
