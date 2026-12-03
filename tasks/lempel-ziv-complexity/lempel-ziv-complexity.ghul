@@ -1,0 +1,45 @@
+use default
+
+is_new(text: string, start: int, size: int) -> bool =>
+    !text.substring(0, start + size - 1).contains(
+        text.substring(start, size)
+    )
+
+phrase_size(text: string, start: int) -> int =>
+    1::text.length - start |> find(is_new(text, start, *)) ??
+    text.length - start
+
+phrases(text: string, start: int) -> string{} =>
+    if start >= text.length then []
+    else
+        let size = phrase_size(text, start) in
+        [text.substring(start, size)] ++ phrases(text, start + size)
+    fi
+
+let tests = [
+    "AZSEDRFTGYGUJIJOKB",
+    "ABCABCABCABCABCABC",
+    "111011111001111011111001",
+    "101001010010111110",
+    "1001111011000010",
+    "1010101010",
+    "1010101010101010",
+    "1001111011000010000010",
+    "100111101100001000001010",
+    "0001101001000101",
+    "1111111",
+    "0001",
+    "010",
+    "1",
+    "",
+    "01011010001101110010",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "HELLO WORLD! HELLO WORLD! HELLO WORLD! HELLO WORLD!"
+]
+
+for test in tests do
+    let parts = phrases(test, 0) |> list()
+
+    write_line("\"{test}\" has Lempel-Ziv complexity {parts.count}")
+    write_line("    phrases: {parts |> join("|")}")
+od
