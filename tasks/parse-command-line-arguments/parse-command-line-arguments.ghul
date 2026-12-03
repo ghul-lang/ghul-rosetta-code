@@ -1,0 +1,31 @@
+use default
+
+union Argument is
+    FLAG(name: string)
+    OPTION(name: string, value: string)
+    OPERAND(text: string)
+si
+
+use Argument.*
+
+let options_with_value = ["-w"] |> SET()
+
+parse(arguments: string[]) -> Argument{} =>
+    case arguments
+    when [] then []
+    when [name, value, ..rest] /\ name ~ options_with_value then
+        [OPTION(name, value)] ++ parse(rest)
+    when [name, ..rest] /\ name.starts_with("-") then
+        [FLAG(name)] ++ parse(rest)
+    when [text, ..rest] then
+        [OPERAND(text)] ++ parse(rest)
+    esac
+
+describe(argument: Argument) -> string =>
+    case argument
+    when flag: FLAG then "flag    {flag.name}"
+    when option: OPTION then "option  {option.name} = {option.value}"
+    when operand: OPERAND then "operand {operand.text}"
+    esac
+
+parse(args) |> each(argument => write_line(describe(argument)))

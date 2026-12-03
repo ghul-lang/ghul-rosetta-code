@@ -1,0 +1,28 @@
+use default
+
+let random = Ghul.Random(20261203)
+
+random_digits(count: int) -> int{} is
+    yield random.next(1, 10)
+
+    for _ in 1..count do
+        yield random.next(10)
+    od
+si
+
+let number = random_digits(1000) |> list()
+
+let quintets =
+    number
+        |> windows(5)
+        |> map(window =>
+            window |> reduce(0, (value, digit) => value * 10 + digit)
+        )
+        |> list()
+
+let largest = quintets |> max()!
+let smallest = quintets |> min()!
+
+write_line("The 1000-digit number begins {number |> take(20) |> join("")}")
+write_line("Largest five adjacent digits:  {largest,5:D5}")
+write_line("Smallest five adjacent digits: {smallest,5:D5}")

@@ -1,0 +1,9 @@
+use default
+
+let words = IO.File.read_all_lines("unixdict.txt")
+let dictionary = words |> SET()
+
+words
+    |> map(word => (word, word |> step(2) |> string()))
+    |> filter((_, odd) => odd.length > 4 /\ odd ~ dictionary)
+    |> each((word, odd) => write_line("{word,-15} : {odd}"))

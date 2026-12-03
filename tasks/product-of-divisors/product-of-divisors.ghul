@@ -1,0 +1,9 @@
+use default
+use Ghul.NumberTheory.*
+
+write_line("The products of positive divisors of the first 50 integers:")
+
+1::50
+    |> map(n => n |> divisors() |> product())
+    |> chunk(10)
+    |> each(row => write_line(row |> map(p => "{p,10}") |> join("")))

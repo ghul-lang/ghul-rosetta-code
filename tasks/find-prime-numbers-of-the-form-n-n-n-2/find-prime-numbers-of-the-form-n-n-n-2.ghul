@@ -1,0 +1,6 @@
+use default
+use Ghul.NumberTheory.*
+
+1..200
+    |> filter(n => is_prime(n ** 3 + 2))
+    |> each(n => write_line("n = {n,3} => n*n*n + 2 = {n ** 3 + 2,8}"))

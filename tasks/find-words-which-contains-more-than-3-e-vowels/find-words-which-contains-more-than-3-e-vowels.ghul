@@ -1,0 +1,9 @@
+use default
+
+let words =
+    IO.File.read_all_lines("unixdict.txt")
+        |> filter(word => !(word |> any("aiou".contains(*))))
+        |> filter(word => word |> count(* == 'e') > 3)
+        |> list()
+
+write_line("{words.count} words: {words |> join(" ")}")

@@ -1,0 +1,26 @@
+use default
+use Ghul.NumberTheory.*
+
+eligible_divisors(n: int) -> int[] =>
+    n |> divisors() |> skip(1) |> skip_last(1) |> list()
+
+partial_sums(eligible: int[]) -> int[] =>
+    eligible |> chunk(3) |> map(triple => triple |> sum()) |> list()
+
+is_calmo(eligible: int[]) =>
+    eligible.count > 0 /\
+    eligible.count % 3 == 0 /\
+    partial_sums(eligible) |> all(is_prime(*))
+
+write_line("Calmo numbers under 1,000:")
+write_line("")
+write_line("Number  Eligible divisors         Partial sums")
+write_line("----------------------------------------------")
+
+for n in 1..1000 do
+    let eligible = eligible_divisors(n)
+
+    if is_calmo(eligible) then
+        write_line("{n,-8}{eligible,-26}{partial_sums(eligible)}")
+    fi
+od

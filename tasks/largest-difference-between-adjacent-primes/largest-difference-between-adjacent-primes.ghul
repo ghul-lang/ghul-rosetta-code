@@ -1,0 +1,16 @@
+use default
+use Ghul.NumberTheory.*
+
+largest_gap(limit: int) =>
+    primes()
+        |> take_while(p => p < limit)
+        |> pairwise()
+        |> max_by((p, q) => q - p)
+
+write_line("The largest difference between adjacent primes under:")
+
+for limit in [10, 100, 1000, 10000, 100000, 1000000] do
+    if let (p, q) = largest_gap(limit) then
+        write_line("{limit,9:N0}: {q:N0} - {p:N0} = {q - p}")
+    fi
+od

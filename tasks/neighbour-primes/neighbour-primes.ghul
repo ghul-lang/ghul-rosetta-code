@@ -1,0 +1,18 @@
+use default
+use Ghul.NumberTheory.*
+
+let neighbour_primes =
+    primes()
+        |> windows(2)
+        |> take_while(pair => pair[0] < 500)
+        |> filter(pair => is_prime(pair[0] * pair[1] + 2))
+        |> map(pair => pair[0])
+        |> list()
+
+write_line("Neighbour primes below 500:")
+
+neighbour_primes
+    |> chunk(10)
+    |> each(row => write_line(row |> map(p => "{p,4}") |> join("")))
+
+write_line("{neighbour_primes.count} such primes found")

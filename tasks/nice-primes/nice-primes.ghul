@@ -1,0 +1,18 @@
+use default
+use Ghul.NumberTheory.*
+
+digit_root(n: int) -> int =>
+    if n < 10 then n else digit_root(digit_sum(n)) fi
+
+let nice_primes =
+    501..1000
+        |> filter(n => is_prime(n) /\ is_prime(digit_root(n)))
+        |> list()
+
+write_line("Nice primes between 500 and 1000:")
+
+nice_primes
+    |> chunk(11)
+    |> each(row => write_line(row |> map(n => "{n,5}") |> join("")))
+
+write_line("{nice_primes.count} nice primes found")

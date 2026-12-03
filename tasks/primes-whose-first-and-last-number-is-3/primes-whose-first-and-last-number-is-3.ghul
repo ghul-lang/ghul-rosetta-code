@@ -1,0 +1,23 @@
+use default
+use Ghul.NumberTheory.*
+
+begins_and_ends_with_3(n: int) =>
+    let text = "{n}" in text[0] == '3' /\ text[text.length - 1] == '3'
+
+let found =
+    primes()
+        |> take_while(p => p < 1000000)
+        |> filter(begins_and_ends_with_3)
+
+let below_4000 = found |> take_while(p => p < 4000) |> list()
+
+write_line("Primes under 4,000 which begin and end in 3:")
+
+for row in below_4000 |> chunk(11) do
+    write_line(row |> map(p => "{p,6:N0}") |> join(""))
+od
+
+write_line("")
+write_line("Found {below_4000.count} such primes")
+write_line("")
+write_line("Found {found |> count():N0} such primes under 1,000,000")

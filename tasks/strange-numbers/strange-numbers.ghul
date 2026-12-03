@@ -1,0 +1,29 @@
+use default
+use Ghul.NumberTheory.*
+
+is_strange(n: int) -> bool =>
+    n
+        |> digits()
+        |> windows(2)
+        |> all(pair => is_prime(abs(pair[0] - pair[1])))
+
+count_strange(previous: int, remaining: int) -> int =>
+    if remaining == 0 then 1
+    else
+        0..10
+            |> filter(next => is_prime(abs(next - previous)))
+            |> map(next => count_strange(next, remaining - 1))
+            |> sum()
+    fi
+
+write_line("Strange numbers between 100 and 500:")
+
+101..500
+    |> filter(is_strange)
+    |> chunk(20)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line()
+write_line(
+    "10-digit strange numbers beginning with 1: {count_strange(1, 9)}"
+)

@@ -1,0 +1,21 @@
+use default
+use Ghul.NumberTheory.*
+
+strange_triplets(limit: int) =>
+    let odd_primes = 3..limit |> filter(is_prime) |> list() in
+    [
+        (n, m, p)
+        for n in odd_primes
+        for m in odd_primes |> skip_while(* <= n)
+        for p in odd_primes |> skip_while(* <= m)
+        if is_prime(n + m + p)
+    ]
+
+write_line("Strange unique prime triplets below 30:")
+
+for (i, (n, m, p)) in strange_triplets(30) |> index(1) do
+    write_line("{i,2}: {n,2} + {m,2} + {p,2} = {n + m + p}")
+od
+
+write_line("")
+write_line("{strange_triplets(1000).count:N0} triplets below 1,000")

@@ -1,0 +1,13 @@
+use default
+
+smallest_square(n: int) -> int =>
+    from(1)
+        |> map(root => root * root)
+        |> find(square => "{square}".starts_with("{n}"))!
+
+1::49
+    |> map(smallest_square)
+    |> chunk(10)
+    |> each(row =>
+        write_line(row |> map(square => "{square,6}") |> join(""))
+    )
