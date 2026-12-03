@@ -14,7 +14,7 @@ write_line("  i   p(i)   sum")
 
 odd_positions
     |> zip(prefix_sums)
-    |> filter((_, sum) => is_prime(sum))
-    |> each((entry, sum) =>
-        write_line("{entry.index,3} {entry.value,5} {sum,6:N0}")
+    |> filter((_, total) => is_prime(total))
+    |> each((entry, total) =>
+        write_line("{entry.index,3} {entry.value,5} {total,6:N0}")
     )
