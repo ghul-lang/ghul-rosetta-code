@@ -340,7 +340,7 @@ power(x: double, chain: int[]) -> double is
 
     for exponent in chain |> skip(1) do
         let earlier = 0..values.count |> reverse()
-        let product =
+        let combined =
             earlier
                 |> find_map(j =>
                     let k =
@@ -353,7 +353,7 @@ power(x: double, chain: int[]) -> double is
                     fi
                 )
 
-        values.add(product!)
+        values.add(combined!)
     od
 
     return values[values.count - 1]
