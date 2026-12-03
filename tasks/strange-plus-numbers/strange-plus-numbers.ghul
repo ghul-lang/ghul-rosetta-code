@@ -1,0 +1,15 @@
+use default
+use Ghul.NumberTheory.*
+
+is_strange_plus(n: int) -> bool =>
+    digits(n) |> windows(2) |> all(pair => is_prime(pair |> sum()))
+
+let numbers = 101..500 |> filter(is_strange_plus) |> list()
+
+write_line("Strange plus numbers between 100 and 500:")
+
+numbers
+    |> chunk(13)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line("{numbers.count} strange plus numbers in all")
