@@ -1,16 +1,10 @@
 use default
 
-let words =
-    IO.File.read_all_lines("unixdict.txt")
-        |> map(w => w.trim())
-        |> filter(w => w.length > 0)
-let word_set = words |> SET()
+let words = IO.File.read_all_lines("unixdict.txt")
+let dictionary = words |> SET()
 
-for word in words do
-    if word.length > 5 /\ word.contains("e") then
-        let new_word = word.replace("e", "i")
-        if new_word != word /\ word_set.contains(new_word) then
-            write_line("{word} -> {new_word}")
-        fi
-    fi
-od
+words
+    |> filter(w => w.length > 5 /\ w.contains('e'))
+    |> map(w => (w, w.replace('e', 'i')))
+    |> filter((_, changed) => changed ~ dictionary)
+    |> each((word, changed) => write_line("{word} -> {changed}"))
