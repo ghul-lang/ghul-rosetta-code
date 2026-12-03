@@ -1,0 +1,131 @@
+use default
+
+let size = 300
+let box_rows = 20
+let box_columns = 15
+let boxes_per_row = size / box_columns
+
+box_of(row: int, column: int) -> int =>
+    row / box_rows * boxes_per_row + column / box_columns
+
+solution_at(row: int, column: int) -> int =>
+    ((row % box_rows) * box_columns + row / box_rows + column) % size + 1
+
+next_state(state: long) -> long =>
+    (state * 1103515245L + 12345L) & 0x7FFFFFFFL
+
+let solution =
+    0..size * size |> map(at => solution_at(at / size, at % size)) |> list()
+
+let holes =
+    iterate(42L, next_state)
+        |> skip(1)
+        |> take(size * size)
+        |> index()
+        |> filter((_, state) => state % 100L < 5L)
+        |> map((at, _) => at)
+        |> SET()
+
+let puzzle =
+    solution
+        |> index()
+        |> map((at, value) => if holes.contains(at) then 0 else value fi)
+        |> list()
+
+solve(clues: int[]) -> int[] is
+    let grid = clues |> LIST()
+    let in_row = repeat(false, size * size) |> LIST()
+    let in_column = repeat(false, size * size) |> LIST()
+    let in_box = repeat(false, size * size) |> LIST()
+
+    place(at: int, value: int) is
+        grid[at] = value
+        in_row[at / size * size + value - 1] = true
+        in_column[at % size * size + value - 1] = true
+        in_box[box_of(at / size, at % size) * size + value - 1] = true
+    si
+
+    fill_single(at: int) -> bool is
+        let options =
+            1::size
+                |> filter(value =>
+                    !in_row[at / size * size + value - 1] /\
+                    !in_column[at % size * size + value - 1] /\
+                    !in_box[box_of(at / size, at % size) * size + value - 1]
+                )
+                |> list()
+
+        if options.count == 1 then
+            place(at, options[0])
+        fi
+
+        options.count == 1
+    si
+
+    settle(remaining: int[]) -> int[] =>
+        let rest = remaining |> filter(at => !fill_single(at)) |> ARRAY() in
+        if rest.count == remaining.count then rest else settle(rest) fi
+
+    clues
+        |> index()
+        |> filter((_, value) => value != 0)
+        |> each((at, value) => place(at, value))
+
+    let unsolved = settle(holes |> sort() |> ARRAY())
+
+    write_line("{unsolved.count} cells left after propagation")
+
+    grid |> list()
+si
+
+is_permutation(values: int[]) -> bool =>
+    values |> distinct() |> count() == size /\ values |> all(* ~ 1::size)
+
+row_values(grid: int[], row: int) -> int[] =>
+    0..size |> map(column => grid[row * size + column]) |> list()
+
+column_values(grid: int[], column: int) -> int[] =>
+    0..size |> map(row => grid[row * size + column]) |> list()
+
+box_values(grid: int[], box: int) -> int[] =>
+    let
+        top = box / boxes_per_row * box_rows,
+        left = box % boxes_per_row * box_columns
+    in
+        0..size
+            |> map(at =>
+                (top + at / box_columns) * size + left + at % box_columns
+            )
+            |> map(cell => grid[cell])
+            |> list()
+
+verified(grid: int[]) -> bool =>
+    0..size
+        |> all(index =>
+            is_permutation(row_values(grid, index)) /\
+            is_permutation(column_values(grid, index)) /\
+            is_permutation(box_values(grid, index))
+        )
+
+corner(grid: int[]) -> string =>
+    0..10
+        |> map(row =>
+            0..10
+                |> map(column => grid[row * size + column])
+                |> map(value =>
+                    if value == 0 then "   ." else "{value,4}" fi
+                )
+                |> join("")
+        )
+        |> join("\n")
+
+write_line("HOLES {holes.count}")
+write_line("top left corner of the puzzle:")
+write_line(corner(puzzle))
+
+let solved = solve(puzzle)
+
+write_line("MATCHES_ORIGINAL {solved =~ solution}")
+write_line("VERIFY {verified(solved)}")
+write_line("top left corner of the solution:")
+write_line(corner(solved))

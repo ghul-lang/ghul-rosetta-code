@@ -1,0 +1,420 @@
+use default
+
+let width = 12
+let height = 9
+let colors = ['R', 'G', 'Y', 'B']
+let moves = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+
+class World is
+    _walls: ARRAY[bool]
+    _colors: ARRAY[char]
+    _balls: LIST[char]
+    _x: int
+    _y: int
+    _heading: int
+    _held: char
+    turns: int
+
+    init(seed: int) is
+        let random = Ghul.Random(seed)
+
+        _walls =
+            0..width * height
+                |> map(at =>
+                    at % width == 0 \/
+                    at % width == width - 1 \/
+                    at / width == 0 \/
+                    at / width == height - 1 \/
+                    random.next(100) < 12
+                )
+                |> ARRAY()
+        _colors =
+            0..width * height |> map(_ => colors[random.next(4)]) |> ARRAY()
+        _balls =
+            0..width * height
+                |> map(at =>
+                    if !_walls[at] /\ random.next(100) < 10 then
+                        colors[random.next(4)].to_lower()
+                    else ' '
+                    fi
+                )
+                |> LIST()
+
+        let free =
+            0..width * height
+                |> filter(at => !_walls[at] /\ _balls[at] == ' ')
+                |> list()
+
+        _x = free[0] % width
+        _y = free[0] / width
+        _held = ' '
+    si
+
+    is_playable() -> bool =>
+        let open_cells =
+            0..width * height |> filter(at => !_walls[at]) |> list()
+        in
+        reachable(open_cells[0]).count == open_cells.count /\
+        _balls |> any(ball => ball != ' ') /\
+        !is_won()
+
+    reachable(from_cell: int) -> int[] is
+        let seen = SET[int]()
+        let frontier = STACK[int]()
+
+        frontier.push(from_cell)
+
+        while frontier.count > 0 do
+            let at = frontier.pop()
+
+            if !_walls[at] /\ seen.add(at) then
+                moves
+                    |> each((dx, dy) => frontier.push(at + dy * width + dx))
+            fi
+        od
+
+        seen |> list()
+    si
+
+    is_won() -> bool =>
+        _held == ' ' /\
+        0..width * height
+            |> all(at =>
+                _balls[at] == ' ' \/ _balls[at] == _colors[at].to_lower()
+            )
+
+    act(command: char) -> string is
+        let events = LIST[char]()
+        let at = _y * width + _x
+
+        case command
+        when '^' then
+            let (dx, dy) = moves[_heading]
+            let ahead = (_y + dy) * width + _x + dx
+
+            if _walls[ahead] then
+                events.add('|')
+            else
+                _x = _x + dx
+                _y = _y + dy
+                turns = turns + 1
+                events.add(_colors[ahead])
+
+                if _balls[ahead] != ' ' then
+                    events.add(_balls[ahead])
+                fi
+            fi
+        when '>' then
+            _heading = (_heading + 1) % 4
+            turns = turns + 1
+        when '<' then
+            _heading = (_heading + 3) % 4
+            turns = turns + 1
+        when '@' then
+            turns = turns + 1
+
+            if _balls[at] == ' ' then events.add('s')
+            elif _held != ' ' then events.add('A')
+            else
+                _held = _balls[at]
+                _balls[at] = ' '
+            fi
+        when '!' then
+            turns = turns + 1
+
+            if _held == ' ' then events.add('a')
+            elif _balls[at] != ' ' then events.add('S')
+            else
+                _balls[at] = _held
+                _held = ' '
+
+                if is_won() then events.add('+') fi
+            fi
+        else
+            throw Ghul.Exception("unknown command {command}")
+        esac
+
+        events.add('.')
+
+        string(events)
+    si
+
+    picture() -> string =>
+        0..height
+            |> map(row =>
+                0..width
+                    |> map(column =>
+                        let at = row * width + column in
+                        if _walls[at] then "##"
+                        elif at == _y * width + _x then
+                            "{_colors[at]}{"^>v<"[_heading]}"
+                        else
+                            "{_colors[at]}{ball_or_dot(_balls[at])}"
+                        fi
+                    )
+                    |> join(" ")
+            )
+            |> join("\n")
+si
+
+ball_or_dot(ball: char) -> char => if ball == ' ' then '.' else ball fi
+
+trait Wire is
+    send(command: char)
+    receive() -> char
+si
+
+class Server: Wire is
+    _world: World
+    _pending: Collections.QUEUE[char]
+
+    init(world: World) is
+        _world = world
+        _pending = Collections.QUEUE[char]()
+        _pending.enqueue('A')
+    si
+
+    send(command: char) is
+        if command == 'A' then return fi
+
+        _world.act(command) |> each(event => _pending.enqueue(event))
+    si
+
+    receive() -> char => _pending.dequeue()
+si
+
+make_world(seed: int) -> World =>
+    from(seed) |> map(World) |> find(world => world.is_playable())!
+
+union Event is
+    COLOR(color: char)
+    BALL(color: char)
+    BUMP
+    NO_BALL_IN_SECTOR
+    NO_BALL_IN_AGENT
+    SECTOR_FULL
+    AGENT_FULL
+    GAME_OVER
+si
+
+decode(byte: char) -> Event =>
+    case byte
+    when 'R', 'G', 'Y', 'B' then Event.COLOR(byte)
+    when 'r', 'g', 'y', 'b' then Event.BALL(byte)
+    when '|' then Event.BUMP
+    when 's' then Event.NO_BALL_IN_SECTOR
+    when 'a' then Event.NO_BALL_IN_AGENT
+    when 'S' then Event.SECTOR_FULL
+    when 'A' then Event.AGENT_FULL
+    when '+' then Event.GAME_OVER
+    else throw Ghul.Exception("unknown event {byte}")
+    esac
+
+class Agent(wire: Wire) is
+    connect() is
+        assert wire.receive() == 'A' else "the simulator did not greet us"
+
+        wire.send('A')
+    si
+
+    forward() -> Event[] => _command('^')
+    turn_right() -> Event[] => _command('>')
+    turn_left() -> Event[] => _command('<')
+    get() -> Event[] => _command('@')
+    drop() -> Event[] => _command('!')
+
+    _command(byte: char) -> Event[] is
+        wire.send(byte)
+
+        from(0)
+            |> map(_ => wire.receive())
+            |> take_while(* != '.')
+            |> map(decode)
+            |> ARRAY()
+    si
+si
+
+is_bump(event: Event) -> bool =>
+    case event
+    when _: Event.BUMP then true
+    else false
+    esac
+
+is_game_over(event: Event) -> bool =>
+    case event
+    when _: Event.GAME_OVER then true
+    else false
+    esac
+
+color_of(event: Event) -> char? =>
+    if let sector: Event.COLOR = event then sector.color else null fi
+
+ball_of(event: Event) -> char? =>
+    if let ball: Event.BALL = event then ball.color else null fi
+
+class Explorer(agent: Agent) is
+    _cells: MAP[int, (color: char, ball: char)]
+    _walls: SET[int]
+    _at: int
+    _heading: int
+    _held: char
+
+    init(..) is
+        _cells = MAP()
+        _walls = SET()
+        _at = _key(0, 0)
+        _cells[_at] = (color = '?', ball = ' ')
+        _held = ' '
+    si
+
+    _key(x: int, y: int) -> int => (y + 100) * 200 + x + 100
+
+    _neighbor(at: int, direction: int) -> int =>
+        let (dx, dy) = moves[direction] in
+        at + dy * 200 + dx
+
+    _path(goal: int -> bool) -> int[] is
+        let previous = MAP[int, int]()
+        let frontier = Collections.QUEUE[int]()
+
+        previous[_at] = _at
+        frontier.enqueue(_at)
+
+        while frontier.count > 0 do
+            let at = frontier.dequeue()
+
+            if goal(at) /\ at != _at then
+                return
+                    iterate(at, cell => previous[cell])
+                        |> take_while(cell => cell != _at)
+                        |> reverse()
+                        |> list()
+            fi
+
+            if _cells.contains_key(at) then
+                for direction in 0..4 do
+                    let next = _neighbor(at, direction)
+
+                    if
+                        !_walls.contains(next) /\
+                        !previous.contains_key(next)
+                    then
+                        previous[next] = at
+                        frontier.enqueue(next)
+                    fi
+                od
+            fi
+        od
+
+        []
+    si
+
+    _turn_to(direction: int) is
+        let quarter = (direction - _heading + 4) % 4
+
+        if quarter == 3 then
+            agent.turn_left()
+        else
+            0..quarter |> each(_ => agent.turn_right())
+        fi
+
+        _heading = direction
+    si
+
+    _advance(next: int) -> bool is
+        _turn_to(
+            0..4 |> find(direction => _neighbor(_at, direction) == next)!
+        )
+
+        let events = agent.forward()
+
+        if events |> any(is_bump) then
+            _walls.add(next)
+
+            return false
+        fi
+
+        let color = events |> find_map(color_of)!
+        let ball = events |> find_map(ball_of) ?? ' '
+
+        _at = next
+        _cells[next] = (color = color, ball = ball)
+
+        true
+    si
+
+    _work() -> bool is
+        let cell = _cells[_at]
+
+        if
+            _held == ' ' /\
+            cell.ball != ' ' /\
+            cell.ball.to_upper() != cell.color
+        then
+            agent.get()
+            _held = cell.ball
+            _cells[_at] = (color = cell.color, ball = ' ')
+        elif
+            _held != ' ' /\
+            cell.ball == ' ' /\
+            cell.color == _held.to_upper()
+        then
+            let events = agent.drop()
+
+            _cells[_at] = (color = cell.color, ball = _held)
+            _held = ' '
+
+            return events |> any(is_game_over)
+        fi
+
+        false
+    si
+
+    solve() -> bool is
+        while true do
+            let held = _held
+            let goal =
+                if held != ' ' then
+                    at =>
+                        _cells.contains_key(at) /\
+                        _cells[at].color == held.to_upper() /\
+                        _cells[at].ball == ' '
+                else
+                    at =>
+                        _cells.contains_key(at) /\
+                        _cells[at].ball != ' ' /\
+                        _cells[at].ball.to_upper() != _cells[at].color
+                fi
+            let route = _path(goal)
+            let path =
+                if route.count > 0 then
+                    route
+                else
+                    _path(at => !_cells.contains_key(at))
+                fi
+
+            if path.count == 0 then
+                return false
+            fi
+
+            if path |> all(_advance) /\ _work() then
+                return true
+            fi
+        od
+
+        false
+    si
+si
+
+let world = make_world(1)
+let agent = Agent(Server(world))
+
+agent.connect()
+
+write_line(world.picture())
+
+let solved = Explorer(agent).solve()
+
+write_line("")
+write_line("game over: {solved}, after {world.turns} turns")
+write_line(world.picture())

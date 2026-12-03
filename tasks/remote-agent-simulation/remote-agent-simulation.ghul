@@ -1,0 +1,207 @@
+use default
+
+let width = 12
+let height = 9
+let colors = ['R', 'G', 'Y', 'B']
+let moves = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+
+class World is
+    _walls: ARRAY[bool]
+    _colors: ARRAY[char]
+    _balls: LIST[char]
+    _x: int
+    _y: int
+    _heading: int
+    _held: char
+    turns: int
+
+    init(seed: int) is
+        let random = Ghul.Random(seed)
+
+        _walls =
+            0..width * height
+                |> map(at =>
+                    at % width == 0 \/
+                    at % width == width - 1 \/
+                    at / width == 0 \/
+                    at / width == height - 1 \/
+                    random.next(100) < 12
+                )
+                |> ARRAY()
+        _colors =
+            0..width * height |> map(_ => colors[random.next(4)]) |> ARRAY()
+        _balls =
+            0..width * height
+                |> map(at =>
+                    if !_walls[at] /\ random.next(100) < 10 then
+                        colors[random.next(4)].to_lower()
+                    else ' '
+                    fi
+                )
+                |> LIST()
+
+        let free =
+            0..width * height
+                |> filter(at => !_walls[at] /\ _balls[at] == ' ')
+                |> list()
+
+        _x = free[0] % width
+        _y = free[0] / width
+        _held = ' '
+    si
+
+    is_playable() -> bool =>
+        let open_cells =
+            0..width * height |> filter(at => !_walls[at]) |> list()
+        in
+        reachable(open_cells[0]).count == open_cells.count /\
+        _balls |> any(ball => ball != ' ') /\
+        !is_won()
+
+    reachable(from_cell: int) -> int[] is
+        let seen = SET[int]()
+        let frontier = STACK[int]()
+
+        frontier.push(from_cell)
+
+        while frontier.count > 0 do
+            let at = frontier.pop()
+
+            if !_walls[at] /\ seen.add(at) then
+                moves
+                    |> each((dx, dy) => frontier.push(at + dy * width + dx))
+            fi
+        od
+
+        seen |> list()
+    si
+
+    is_won() -> bool =>
+        _held == ' ' /\
+        0..width * height
+            |> all(at =>
+                _balls[at] == ' ' \/ _balls[at] == _colors[at].to_lower()
+            )
+
+    act(command: char) -> string is
+        let events = LIST[char]()
+        let at = _y * width + _x
+
+        case command
+        when '^' then
+            let (dx, dy) = moves[_heading]
+            let ahead = (_y + dy) * width + _x + dx
+
+            if _walls[ahead] then
+                events.add('|')
+            else
+                _x = _x + dx
+                _y = _y + dy
+                turns = turns + 1
+                events.add(_colors[ahead])
+
+                if _balls[ahead] != ' ' then
+                    events.add(_balls[ahead])
+                fi
+            fi
+        when '>' then
+            _heading = (_heading + 1) % 4
+            turns = turns + 1
+        when '<' then
+            _heading = (_heading + 3) % 4
+            turns = turns + 1
+        when '@' then
+            turns = turns + 1
+
+            if _balls[at] == ' ' then events.add('s')
+            elif _held != ' ' then events.add('A')
+            else
+                _held = _balls[at]
+                _balls[at] = ' '
+            fi
+        when '!' then
+            turns = turns + 1
+
+            if _held == ' ' then events.add('a')
+            elif _balls[at] != ' ' then events.add('S')
+            else
+                _balls[at] = _held
+                _held = ' '
+
+                if is_won() then events.add('+') fi
+            fi
+        else
+            throw Ghul.Exception("unknown command {command}")
+        esac
+
+        events.add('.')
+
+        string(events)
+    si
+
+    picture() -> string =>
+        0..height
+            |> map(row =>
+                0..width
+                    |> map(column =>
+                        let at = row * width + column in
+                        if _walls[at] then "##"
+                        elif at == _y * width + _x then
+                            "{_colors[at]}{"^>v<"[_heading]}"
+                        else
+                            "{_colors[at]}{ball_or_dot(_balls[at])}"
+                        fi
+                    )
+                    |> join(" ")
+            )
+            |> join("\n")
+si
+
+ball_or_dot(ball: char) -> char => if ball == ' ' then '.' else ball fi
+
+trait Wire is
+    send(command: char)
+    receive() -> char
+si
+
+class Server: Wire is
+    _world: World
+    _pending: Collections.QUEUE[char]
+
+    init(world: World) is
+        _world = world
+        _pending = Collections.QUEUE[char]()
+        _pending.enqueue('A')
+    si
+
+    send(command: char) is
+        if command == 'A' then return fi
+
+        _world.act(command) |> each(event => _pending.enqueue(event))
+    si
+
+    receive() -> char => _pending.dequeue()
+si
+
+make_world(seed: int) -> World =>
+    from(seed) |> map(World) |> find(world => world.is_playable())!
+
+let world = make_world(1)
+let server = Server(world)
+
+write_line(world.picture())
+write_line("")
+write_line("server says {server.receive()}")
+server.send('A')
+
+for command in "^@>^>^@<^!@>>^!!" do
+    server.send(command)
+
+    let events =
+        from(0)
+            |> map(_ => server.receive())
+            |> take_while(* != '.')
+            |> string()
+
+    write_line("{command} -> {events}.")
+od

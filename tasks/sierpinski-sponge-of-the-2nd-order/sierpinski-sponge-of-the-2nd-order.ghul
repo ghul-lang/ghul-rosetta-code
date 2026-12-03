@@ -1,0 +1,83 @@
+use default
+use Raster.IMAGE
+
+use Point = (x: double, y: double)
+
+let order = 2
+let side = 3 ** order
+
+solid(x: int, y: int, z: int) -> bool =>
+    0..order
+        |> all(level =>
+            let scale = 3 ** level in
+            [x / scale % 3, y / scale % 3, z / scale % 3]
+                |> count(* == 1) < 2
+        )
+
+project(x: int, y: int, z: int) -> Point => (
+    x = (x - y) * 0.866,
+    y = z + (x + y) * 0.5
+)
+
+let cubes = [
+    (x, y, z)
+    for x in 0..side
+    for y in 0..side
+    for z in 0..side
+    if solid(x, y, z)
+]
+    |> sort_by_descending((x, y, z) => (x * side + y) * side - z)
+    |> list()
+
+face(corners: (int, int, int)[]) -> Point[] =>
+    corners |> map((x, y, z) => project(x, y, z)) |> list()
+
+let image = IMAGE(360, 412)
+
+image.view(-7.9, -0.5, 7.9, 18.5)
+image.clear(250ub, 250ub, 245ub)
+image.stroke(1.0)
+
+for (x, y, z) in cubes do
+    let faces = [
+        (
+            face([
+                (x, y, z + 1),
+                (x + 1, y, z + 1),
+                (x + 1, y + 1, z + 1),
+                (x, y + 1, z + 1)
+            ]),
+            (230ub, 190ub, 70ub)
+        ),
+        (
+            face([
+                (x, y, z),
+                (x, y + 1, z),
+                (x, y + 1, z + 1),
+                (x, y, z + 1)
+            ]),
+            (200ub, 150ub, 40ub)
+        ),
+        (
+            face([
+                (x, y, z),
+                (x + 1, y, z),
+                (x + 1, y, z + 1),
+                (x, y, z + 1)
+            ]),
+            (150ub, 105ub, 25ub)
+        )
+    ]
+
+    for (points, (red, green, blue)) in faces do
+        image.color(red, green, blue)
+        image.fill(points)
+        image.line(points ++ [points[0]] |> list())
+    od
+od
+
+write_line("{cubes.count} cubes")
+
+image.write("sponge.png")
+
+image.show("sponge.png")

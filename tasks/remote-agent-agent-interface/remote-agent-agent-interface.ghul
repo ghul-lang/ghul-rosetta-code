@@ -1,0 +1,91 @@
+use default
+
+union Event is
+    COLOR(color: char)
+    BALL(color: char)
+    BUMP
+    NO_BALL_IN_SECTOR
+    NO_BALL_IN_AGENT
+    SECTOR_FULL
+    AGENT_FULL
+    GAME_OVER
+si
+
+trait Wire is
+    send(byte: char)
+    receive() -> char
+si
+
+decode(byte: char) -> Event =>
+    case byte
+    when 'R', 'G', 'Y', 'B' then Event.COLOR(byte)
+    when 'r', 'g', 'y', 'b' then Event.BALL(byte)
+    when '|' then Event.BUMP
+    when 's' then Event.NO_BALL_IN_SECTOR
+    when 'a' then Event.NO_BALL_IN_AGENT
+    when 'S' then Event.SECTOR_FULL
+    when 'A' then Event.AGENT_FULL
+    when '+' then Event.GAME_OVER
+    else throw Ghul.Exception("unknown event {byte}")
+    esac
+
+class Agent(wire: Wire) is
+    connect() is
+        assert wire.receive() == 'A' else "the simulator did not greet us"
+
+        wire.send('A')
+    si
+
+    forward() -> Event[] => _command('^')
+    turn_right() -> Event[] => _command('>')
+    turn_left() -> Event[] => _command('<')
+    get() -> Event[] => _command('@')
+    drop() -> Event[] => _command('!')
+
+    _command(byte: char) -> Event[] is
+        wire.send(byte)
+
+        from(0)
+            |> map(_ => wire.receive())
+            |> take_while(* != '.')
+            |> map(decode)
+            |> ARRAY()
+    si
+si
+
+class Recorded: Wire is
+    _replies: Collections.QUEUE[char]
+    sent: LIST[char]
+
+    init(events: string) is
+        _replies = Collections.QUEUE[char]()
+        sent = LIST()
+        events |> each(event => _replies.enqueue(event))
+    si
+
+    send(byte: char) is
+        sent.add(byte)
+    si
+
+    receive() -> char => _replies.dequeue()
+si
+
+let wire = Recorded("A|..Rg..B.+.")
+let agent = Agent(wire)
+
+agent.connect()
+
+let steps = [
+    ("forward", agent.forward()),
+    ("turn right", agent.turn_right()),
+    ("forward", agent.forward()),
+    ("get", agent.get()),
+    ("forward", agent.forward()),
+    ("drop", agent.drop())
+]
+
+for (name, events) in steps do
+    write_line("{name}: {events}")
+od
+
+write_line("sent: {wire.sent |> string()}")

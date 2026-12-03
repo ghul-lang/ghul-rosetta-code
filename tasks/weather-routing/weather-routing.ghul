@@ -1,0 +1,165 @@
+use default
+
+use Node = (x: int, y: int)
+
+let side = 21
+let start = (x = 0, y = 0)
+let destination = (x = 20, y = 20)
+let impossible = 1000000.0
+
+let wind_angles = [0.0, 30.0, 45.0, 60.0, 90.0, 120.0, 150.0, 180.0]
+let wind_speeds = [6.0, 10.0, 16.0]
+let polar = [
+    [0.0, 0.0, 0.0],
+    [1.0, 1.5, 2.0],
+    [4.2, 5.8, 6.9],
+    [4.8, 6.4, 7.6],
+    [5.2, 7.0, 8.2],
+    [4.9, 6.8, 8.4],
+    [4.0, 6.0, 7.9],
+    [3.5, 5.4, 7.2]
+]
+
+let moves = [
+    (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1),
+    (2, 1), (1, 2), (-1, 2), (-2, 1), (-2, -1), (-1, -2), (1, -2), (2, -1)
+]
+
+interpolate(xs: double[], ys: double[], x: double) -> double =>
+    if let above = xs |> find_index(* >= x) then
+        if above == 0 then ys[0]
+        else
+            ys[above - 1] +
+            (ys[above] - ys[above - 1]) *
+            (x - xs[above - 1]) /
+            (xs[above] - xs[above - 1])
+        fi
+    else ys[ys.count - 1]
+    fi
+
+boat_speed(angle: double, wind: double) -> double =>
+    let by_wind =
+        0..wind_speeds.count
+            |> map(column =>
+                interpolate(
+                    wind_angles,
+                    polar |> map(row => row[column]) |> list(),
+                    angle
+                )
+            )
+            |> list()
+    in
+    interpolate(wind_speeds, by_wind, wind)
+
+wind_from(time: double) -> double => 40.0 + 4.0 * time
+
+wind_speed(node: Node, time: double) -> double =>
+    10.0 + 4.0 * sin(0.5 * time + node.x / 10.0)
+
+current(node: Node) -> (east: double, north: double) => (
+    east = 0.4 * sin(node.y / 6.0),
+    north = 0.4 * cos(node.x / 6.0)
+)
+
+is_land(x: double, y: double) -> bool =>
+    x > 7.5 /\ x < 12.5 /\ y > 5.5 /\ y < 14.5
+
+leg(from_node: Node, move: (int, int), time: double) -> double =>
+    let
+        (dx, dy) = move,
+        distance = sqrt(double(dx * dx + dy * dy)),
+        crosses_land =
+            0::4
+                |> any(leg =>
+                    is_land(
+                        from_node.x + dx * leg / 4.0,
+                        from_node.y + dy * leg / 4.0
+                    )
+                ),
+        heading = atan2(double(dx), double(dy)) * 180.0 / pi,
+        angle = abs(
+            Ghul.Math.ieee_remainder(heading - wind_from(time), 360.0)
+        ),
+        speed = boat_speed(angle, wind_speed(from_node, time)),
+        drift = current(from_node),
+        along =
+            speed + drift.east * dx / distance + drift.north * dy / distance
+    in
+        if crosses_land \/ along < 0.1 then
+            impossible
+        else
+            distance / along
+        fi
+
+arrival(path: Node[]) -> double =>
+    path
+        |> pairwise()
+        |> reduce(0.0, (time, (a, b)) =>
+            time + leg(a, (b.x - a.x, b.y - a.y), time)
+        )
+
+fastest() -> Node[] is
+    let earliest = repeat(impossible, side * side) |> LIST()
+    let previous = repeat(-1, side * side) |> LIST()
+    let queue = PriorityQueue[int, double]()
+
+    earliest[start.y * side + start.x] = 0.0
+    queue.enqueue(start.y * side + start.x, 0.0)
+
+    while queue.count > 0 do
+        let at = queue.dequeue()
+        let node = (x = at % side, y = at / side)
+
+        for move in moves do
+            let (dx, dy) = move
+            let (x, y) = (node.x + dx, node.y + dy)
+
+            if x >= 0 /\ x < side /\ y >= 0 /\ y < side then
+                let time = earliest[at] + leg(node, move, earliest[at])
+
+                if time < earliest[y * side + x] then
+                    earliest[y * side + x] = time
+                    previous[y * side + x] = at
+                    queue.enqueue(y * side + x, time)
+                fi
+            fi
+        od
+    od
+
+    iterate(destination.y * side + destination.x, at => previous[at])
+        |> take_while(at => at >= 0)
+        |> map(at => (x = at % side, y = at / side))
+        |> reverse()
+        |> list()
+si
+
+let route = fastest()
+let waypoints = route |> map(node => "({node.x},{node.y})") |> join(" ")
+
+write_line("fastest route: {route.count - 1} legs")
+write_line(waypoints)
+write_line("arrival after {arrival(route):F2} hours")
+
+let along_the_edges =
+    [(x = x, y = 0) for x in 0::20] ++ [(x = 20, y = y) for y in 1::20]
+        |> list()
+
+write_line("")
+write_line(
+    "east then north along the edges: {arrival(along_the_edges):F2} hours"
+)
+write_line("")
+
+for y in 0::20 |> reverse() do
+    0::20
+        |> map(x =>
+            if x == start.x /\ y == start.y then 'S'
+            elif x == destination.x /\ y == destination.y then 'D'
+            elif route |> any(node => node.x == x /\ node.y == y) then '*'
+            elif is_land(x, y) then '#'
+            else '.'
+            fi
+        )
+        |> string()
+        |> write_line()
+od

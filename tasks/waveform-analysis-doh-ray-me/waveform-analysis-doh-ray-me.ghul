@@ -1,0 +1,76 @@
+use default
+use Ghul.Math.BitConverter
+
+use Wave = (rate: int, samples: double[])
+
+let doh_frequency = 130.8
+let scales = [
+    ["DOH", "RAY", "MEE", "FAH", "SOH", "LAH", "TEE"],
+    ["Doh", "Ray", "Mee", "Fah", "Soh", "Lah", "Tee"],
+    ["doh", "ray", "mee", "fah", "soh", "lah", "tee"]
+]
+let major_scale = [0, 2, 4, 5, 7, 9, 11]
+
+read_wave(path: string) -> Wave =>
+    let bytes = IO.File.read_all_bytes(path) in
+    (
+        rate = BitConverter.to_int32(bytes, 24),
+        samples =
+            0..(bytes.count - 44) / 2
+                |> map(at =>
+                    double(BitConverter.to_int16(bytes, 44 + 2 * at))
+                )
+                |> list()
+    )
+
+correlation(samples: double[], lag: int) -> double =>
+    let products =
+        0..samples.count - lag |> map(at => samples[at] * samples[at + lag])
+    in
+    products |> sum() / (samples.count - lag)
+
+average_pitch(wave: Wave) -> double =>
+    let
+        scores =
+            wave.rate / 1000::wave.rate / 50
+                |> map(lag => (
+                    lag = lag,
+                    score = correlation(wave.samples, lag)
+                ))
+                |> list(),
+        peaks =
+            scores
+                |> windows(3)
+                |> filter(w =>
+                    w[1].score >= w[0].score /\ w[1].score >= w[2].score
+                )
+                |> list(),
+        strongest = peaks |> max_by(w => w[1].score)!,
+        chosen =
+            peaks |> find(w => w[1].score >= 0.9 * strongest[1].score)!,
+        before = chosen[0].score,
+        after = chosen[2].score,
+        offset =
+            0.5 *
+            (before - after) /
+            (before - 2.0 * chosen[1].score + after)
+    in
+        wave.rate / (chosen[1].lag + offset)
+
+solfa(frequency: double) -> string =>
+    let
+        semitones = 12.0 * log(frequency / doh_frequency) / log(2.0),
+        octave = min(2, max(0, int(floor(semitones / 12.0)))),
+        within = semitones - 12.0 * octave,
+        degree = 0..7 |> min_by(at => abs(within - major_scale[at]))!,
+        error = within - major_scale[degree],
+        sign =
+            if error > 0.25 then "+" elif error < -0.25 then "-" else "" fi
+    in
+        "{scales[octave][degree]}{sign}"
+
+for name in ["low", "middle", "high", "higher"] do
+    let pitch = average_pitch(read_wave("{name}.wav"))
+
+    write_line("{name}.wav: {pitch,7:F2} Hz  {solfa(pitch)}")
+od

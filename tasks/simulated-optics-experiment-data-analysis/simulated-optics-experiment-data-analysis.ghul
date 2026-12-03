@@ -1,0 +1,62 @@
+use default
+
+use Record = (source: int, left: int, right: int, detections: int[])
+
+parse(line: string) -> Record =>
+    let fields = line |> words() |> map(int.parse(*)) |> list() in
+    (
+        source = fields[0],
+        left = fields[1],
+        right = fields[2],
+        detections =
+            if fields[0] == 0 then
+                [fields[3], fields[4], fields[5], fields[6]]
+            else [fields[4], fields[3], fields[6], fields[5]]
+            fi
+    )
+
+share(records: Record[], detector: int) -> double =>
+    sqrt(
+        double(
+            records |> count(r => r.detections[detector] == 1)
+        ) / records.count
+    )
+
+kappa(records: Record[]) -> double is
+    let sin_left = share(records, 0)
+    let cos_left = share(records, 1)
+    let sin_right = share(records, 2)
+    let cos_right = share(records, 3)
+    let cos_difference = cos_right * cos_left + sin_right * sin_left
+    let sin_difference = sin_right * cos_left - cos_right * sin_left
+
+    cos_difference * cos_difference - sin_difference * sin_difference
+si
+
+let lines = IO.File.read_all_lines("raw-data.txt")
+let records = lines |> skip(1) |> map(parse) |> list()
+
+group(left: int, right: int) -> Record[] =>
+    records |> filter(r => r.left == left /\ r.right == right) |> list()
+
+let kappa_left1_right1 = kappa(group(0, 0))
+let kappa_left1_right2 = kappa(group(0, 1))
+let kappa_left2_right1 = kappa(group(1, 0))
+let kappa_left2_right2 = kappa(group(1, 1))
+
+let contrast =
+    -kappa_left1_right1 +
+    kappa_left1_right2 +
+    kappa_left2_right1 +
+    kappa_left2_right2
+let theory = 2.0 * sqrt(2.0)
+
+write_line("pulse pair events:   {records.count}")
+write_line("kappaL1R1:           {kappa_left1_right1,9:F6}")
+write_line("kappaL1R2:           {kappa_left1_right2,9:F6}")
+write_line("kappaL2R1:           {kappa_left2_right1,9:F6}")
+write_line("kappaL2R2:           {kappa_left2_right2,9:F6}")
+write_line("CHSH contrast:       {contrast,9:F6}")
+write_line("theoretical value:   {theory,9:F6}")
+write_line("difference:          {contrast - theory,9:F6}")
+write_line("CHSH violation:      {contrast - 2.0,9:F6}")
