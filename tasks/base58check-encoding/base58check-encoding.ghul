@@ -1,0 +1,23 @@
+use default
+
+let alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+base58(number: bigint) -> string =>
+    number |> digits(58n) |> map(digit => alphabet[int(digit)]) |> string()
+
+let numbers = [
+    25420294593250030202636073700053352635053786165627414518n,
+    0x61n,
+    0x626262n,
+    0x636363n,
+    0x73696d706c792061206c6f6e6720737472696e67n,
+    0x516b6fcd0fn,
+    0xbf4f89001e670274ddn,
+    0x572e4794n,
+    0xecac89cad93923c02321n,
+    0x10c8511en
+]
+
+for number in numbers do
+    write_line("{number,56} -> {base58(number)}")
+od
