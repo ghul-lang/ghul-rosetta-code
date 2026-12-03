@@ -1,0 +1,47 @@
+use default
+use IO.Std.write
+use IO.Std.read_line
+use Ghul.NumberTheory.*
+
+combinations(letters: string, size: int) -> string{} =>
+    if size == 0 then [""]
+    else
+        0..letters.length
+            |> flat_map(i =>
+                letters
+                    |> skip(i + 1)
+                    |> string()
+                    |> combinations(size - 1)
+                    |> map(rest => "{letters[i]}{rest}")
+            )
+    fi
+
+is_prime_group(group: string) -> bool =>
+    group
+        |> combinations(2)
+        |> all(pair => is_prime(abs(int(pair[0]) - int(pair[1]))))
+
+prime_groups(text: string) -> string{} =>
+    2
+        |> iterate(size => size + 1)
+        |> map(size =>
+            text |> combinations(size) |> filter(is_prime_group) |> list()
+        )
+        |> take_while(groups => groups.count > 0)
+        |> flatten()
+
+write("Enter a string of letters, blank to exit: ")
+
+while let entered = read_line() /\ entered.length > 0 do
+    let groups = entered |> prime_groups() |> list()
+    let unique =
+        groups |> map(group => group |> sort() |> string()) |> distinct()
+
+    write_line(
+        "Total prime groupings: {groups.count}. Unique: {unique |> count()}"
+    )
+
+    write("Enter a string of letters, blank to exit: ")
+od
+
+write_line()
