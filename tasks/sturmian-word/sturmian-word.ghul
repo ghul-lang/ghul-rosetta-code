@@ -4,7 +4,7 @@ use Ghul.NumberTheory.isqrt
 invert(word: string) -> string =>
     word |> map(bit => if bit == '0' then '1' else '0' fi) |> string()
 
-step(floor_now: bigint, floor_before: bigint) -> string =>
+letters_for(floor_now: bigint, floor_before: bigint) -> string =>
     if floor_now == floor_before then "0" else "10" fi
 
 rational_word(m: bigint, n: bigint) -> string =>
@@ -13,7 +13,7 @@ rational_word(m: bigint, n: bigint) -> string =>
         from(1)
             |> map(k => bigint(k))
             |> take_while(k => k * m % n != 0n)
-            |> map(k => step(k * m / n, (k - 1n) * m / n))
+            |> map(k => letters_for(k * m / n, (k - 1n) * m / n))
             |> join("")
     fi
 
@@ -33,7 +33,10 @@ quadratic_word(
         from(1)
             |> map(k => bigint(k))
             |> map(k =>
-                step(floor_of(a, b, m, n, k), floor_of(a, b, m, n, k - 1n))
+                letters_for(
+                    floor_of(a, b, m, n, k),
+                    floor_of(a, b, m, n, k - 1n)
+                )
             )
             |> flatten()
             |> take(length)
