@@ -1,0 +1,34 @@
+use default
+use Ghul.NumberTheory.*
+
+factorial_valuation(n: long, p: long) -> long =>
+    if n == 0L then 0L else n / p + factorial_valuation(n / p, p) fi
+
+smallest_factorial_multiple(p: long, exponent: int) -> long =>
+    if exponent <= p then exponent * p
+    else
+        from(exponent * (p - 1) / p * p, p)
+            |> find(t => factorial_valuation(t, p) >= exponent)!
+    fi
+
+kempner(n: long) -> long =>
+    if n == 1L then 1L
+    else
+        n
+            |> factorize()
+            |> map(((p, e)) => smallest_factorial_multiple(p, e))
+            |> max()!
+    fi
+
+write_line("The first 50 Kempner numbers:")
+
+1L::50L
+    |> map(kempner)
+    |> chunk(10)
+    |> each(row => write_line(row |> map(k => "{k,4}") |> join("")))
+
+write_line()
+
+for n in 77135679311L::77135679321L do
+    write_line("S({n}) = {kempner(n),14}")
+od
