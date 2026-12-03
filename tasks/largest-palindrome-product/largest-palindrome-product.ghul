@@ -19,18 +19,9 @@ factor_pair(candidate: long, n: int) -> (long, long)? =>
     in
         from(isqrt(candidate))
             |> take_while(factor => factor <= highest)
-            |> find_map(factor =>
-                let other = candidate / factor in
-                if
-                    candidate % factor == 0L /\
-                    other >= lowest /\
-                    other <= factor
-                then
-                    (factor, other)
-                else
-                    null
-                fi
-            )
+            |> filter(factor => candidate % factor == 0L)
+            |> map(factor => (factor, candidate / factor))
+            |> find((factor, other) => other >= lowest /\ other <= factor)
 
 write_line("Largest palindromic products of two n-digit integers:")
 
