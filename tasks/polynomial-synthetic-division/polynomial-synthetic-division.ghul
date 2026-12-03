@@ -35,13 +35,13 @@ divide(dividend: double[], divisor: double[]) =>
         dividend.count - divisor.count + 1
     )
 
-for
-    (dividend, divisor) in [
-        ([1.0, -12.0, 0.0, -42.0], [1.0, -3.0]),
-        ([1.0, 0.0, 0.0, 0.0, -2.0], [1.0, 1.0, 1.0, 1.0]),
-        ([6.0, 5.0, -7.0, 4.0], [2.0, -1.0])
-    ]
-do
+let examples = [
+    ([1.0, -12.0, 0.0, -42.0], [1.0, -3.0]),
+    ([1.0, 0.0, 0.0, 0.0, -2.0], [1.0, 1.0, 1.0, 1.0]),
+    ([6.0, 5.0, -7.0, 4.0], [2.0, -1.0])
+]
+
+for (dividend, divisor) in examples do
     let (quotient, remainder) = divide(dividend, divisor)
 
     write_line("{dividend} / {divisor} = {quotient} remainder {remainder}")
