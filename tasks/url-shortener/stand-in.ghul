@@ -1,0 +1,68 @@
+use default
+use System.Net.Http.HttpClient
+use System.Net.Http.HttpClientHandler
+use System.Net.Http.StringContent
+use System.Net.IPAddress
+use System.Net.IPEndPoint
+use System.Net.Sockets.TcpListener
+use Text.Encoding
+
+// The test's entry: the shortener of url-shortener.ghul, on a free loopback
+// port, called with POST and GET requests. Not part of the published
+// solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let probe = TcpListener(IPAddress.loopback, 0)
+
+    probe.start()
+
+    let port =
+        if let bound: IPEndPoint = probe.local_endpoint then
+            bound.port
+        else throw Ghul.Exception("the probe has no address")
+        fi
+
+    probe.stop()
+
+    let prefix = "http://127.0.0.1:{port}/"
+
+    Concurrency.detach(
+        Concurrency.Future.run(() is
+            serve(prefix)
+        si)
+    )
+
+    await Concurrency.sleep(200)
+
+    let handler = HttpClientHandler()
+
+    handler.allow_auto_redirect = false
+
+    let client = HttpClient(handler)
+    let long_url =
+        "https://www.cockroachlabs.com/docs/stable/"
+        "build-a-go-app-with-cockroachdb.html"
+    let request = StringContent(
+        "{{\"long\": \"{long_url}\"}}",
+        Encoding.utf8,
+        "application/json"
+    )
+
+    let created = client.post_async(prefix, request).result
+    let short_url = created.content.read_as_string_async().result
+
+    write_line("POST / -> {cast int(created.status_code)}")
+    write_line("short URL path: {short_url.substring(prefix.length - 1)}")
+
+    let path = short_url.substring(prefix.length - 1)
+    let followed = client.get_async(short_url).result
+
+    let status = cast int(followed.status_code)
+
+    write_line("GET {path} -> {status}")
+    write_line("Location: {followed.headers.location}")
+
+    let missing = client.get_async("{prefix}nothing").result
+
+    write_line("GET /nothing -> {cast int(missing.status_code)}")
+si
