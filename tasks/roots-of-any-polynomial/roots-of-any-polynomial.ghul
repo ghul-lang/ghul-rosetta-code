@@ -1,0 +1,141 @@
+use default
+
+evaluate(coefficients: double[], x: complex) -> complex =>
+    coefficients |> reduce(complex.zero, (total, c) => total * x + c)
+
+derivative(coefficients: double[]) -> double[] =>
+    let degree = coefficients.count - 1 in
+    coefficients
+        |> take(degree)
+        |> index()
+        |> map((i, c) => c * double(degree - i))
+        |> list()
+
+correction(
+    coefficients: double[],
+    slopes: double[],
+    roots: complex[],
+    i: int
+) -> complex =>
+    let
+        z = roots[i],
+        ratio = evaluate(coefficients, z) / evaluate(slopes, z),
+        repulsion =
+            roots
+                |> index()
+                |> filter((j, _) => j != i)
+                |> map((_, other) => 1.0 / (z - other))
+                |> reduce(complex.zero, (total, term) => total + term)
+    in
+        ratio / (1.0 - ratio * repulsion)
+
+refine(
+    coefficients: double[],
+    slopes: double[],
+    roots: complex[]
+) -> complex[] =>
+    0..roots.count
+        |> map(i => roots[i] - correction(coefficients, slopes, roots, i))
+        |> list()
+
+start(coefficients: double[]) -> complex[] =>
+    let
+        n = coefficients.count - 1,
+        radius = pow(
+            abs(coefficients[n] / coefficients[0]),
+            1.0 / double(n)
+        )
+    in
+        0..n
+            |> map(k => 2.0 * pi * (double(k) + 0.25) / double(n))
+            |> map(angle =>
+                complex(radius * cos(angle), radius * sin(angle))
+            )
+            |> list()
+
+converged(before: complex[], after: complex[]) -> bool =>
+    before
+        |> zip(after)
+        |> all((a, b) => complex.abs(a - b) < 0.000000000001)
+
+find_roots(coefficients: double[]) -> complex[] =>
+    if coefficients.count == 2 then
+        [complex(-coefficients[1] / coefficients[0], 0.0)]
+    else
+        let
+            slopes = derivative(coefficients),
+            history =
+                iterate(start(coefficients), guesses =>
+                    refine(coefficients, slopes, guesses)
+                )
+                    |> take(500)
+                    |> list(),
+            settled =
+                history
+                    |> pairwise()
+                    |> find_map((before, after) =>
+                        if converged(before, after) then after else null fi
+                    )
+        in
+            settled ?? history[history.count - 1]
+    fi
+
+tidy(value: double) -> double => round(value, 4) + 0.0
+
+show(z: complex) -> string =>
+    if abs(z.imaginary) < 0.00005 then
+        "{tidy(z.real):F4}"
+    else
+        let sign = if z.imaginary < 0.0 then "-" else "+" fi in
+        "{tidy(z.real):F4} {sign} {tidy(abs(z.imaginary)):F4}i"
+    fi
+
+let polynomials = [
+    [1.0, 3.14159265],
+    [1.0, 0.0, 1.0],
+    [1.0, 2.0, 1.0],
+    [2.0, -1.0, -6.0],
+    [3.0, 4.0, 5.0],
+    [1.0, -3.0, 3.0, -1.0],
+    [1.0, -4.0, -27.0, 90.0],
+    [1.0, -2.41421356, 2.41421356, -1.0],
+    [3.0, 6.0, -123.0, -126.0, 1080.0],
+    [1.0, 0.0, 5.0, 0.0, 4.0],
+    [1.0, -10.0, 35.0, -50.0, 24.0],
+    [3.0, -6.0, -8.0, 5.0, -8.0, 7.0],
+    [-8.0, -4.0, 0.0, 8.0, -7.0, -7.0, 9.0]
+]
+
+sorted_roots(coefficients: double[]) -> complex[] =>
+    find_roots(coefficients)
+        |> sort_by(z => (round(z.real, 4), round(z.imaginary, 4)))
+        |> list()
+
+residual(coefficients: double[], root: complex) -> double =>
+    complex.abs(evaluate(coefficients, root))
+
+for coefficients in polynomials do
+    write_line("Polynomial {coefficients}, degree {coefficients.count - 1}")
+
+    for root in sorted_roots(coefficients) do
+        let error = residual(coefficients, root)
+
+        write_line("  {show(root),-22} p(root) = {error:F6}")
+    od
+od
+
+let conway = [
+    1.0, 0.0, -1.0, -2.0, -1.0, 2.0, 2.0, 1.0, -1.0, -1.0, -1.0, -1.0,
+    -1.0, 2.0, 5.0, 3.0, -2.0, -10.0, -3.0, -2.0, 6.0, 6.0, 1.0, 9.0,
+    -3.0, -7.0, -8.0, -8.0, 10.0, 6.0, 8.0, -5.0, -12.0, 7.0, -7.0, 7.0,
+    1.0, -3.0, 10.0, 1.0, -6.0, -2.0, -10.0, -3.0, 2.0, 9.0, -3.0, 14.0,
+    -8.0, 0.0, -7.0, 9.0, 3.0, -4.0, -10.0, -7.0, 12.0, 7.0, 2.0, -12.0,
+    -4.0, -2.0, 5.0, 0.0, 1.0, -7.0, 7.0, -4.0, 12.0, -6.0, 3.0, -6.0
+]
+
+write_line("Conway's polynomial, degree {conway.count - 1}: real roots")
+
+find_roots(conway)
+    |> filter(root => abs(root.imaginary) < 0.000000001)
+    |> sort_by(root => root.real)
+    |> each(root => write_line("  {root.real:F9}"))
