@@ -78,9 +78,10 @@ sign_changes(sequence: double[][], x: double) -> int =>
         |> count((a, b) => (a < 0.0) != (b < 0.0))
 
 isolate(sequence: double[][], low: double, high: double) -> double[] =>
-    let count = sign_changes(sequence, low) - sign_changes(sequence, high)
+    let root_count =
+        sign_changes(sequence, low) - sign_changes(sequence, high)
     in
-    if count <= 0 then
+    if root_count <= 0 then
         []
     elif high - low <= 0.000000000001 * (1.0 + abs(low)) then
         [(low + high) / 2.0]
