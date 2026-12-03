@@ -1,0 +1,8 @@
+use default
+
+major_arc_length(radius: double, from_angle: double, to_angle: double) =>
+    let minor = abs(Ghul.Math.ieee_remainder(to_angle - from_angle, 360.0))
+    in
+    radius * (360.0 - minor) * pi / 180.0
+
+write_line("{major_arc_length(10.0, 10.0, 120.0):F4}")
