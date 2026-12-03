@@ -1,0 +1,311 @@
+use default
+use Text.StringSplitOptions
+
+let alpha_numerator = 80.0
+let alpha_denominator = 81.0
+
+class Lattice is
+    m: int
+    m1: int
+    mn: int
+    nx: int
+    a: LIST[LIST[double]]
+    la: LIST[LIST[double]]
+    d: LIST[double]
+
+    init(m: int, mn: int) is
+        self.m = m
+        self.m1 = m + 1
+        self.mn = mn
+        self.nx = mn + 1
+        self.a = [repeat(0.0, mn + 1) |> LIST() for _ in 0..m + 1] |> LIST()
+        self.la = [repeat(0.0, m + 1) |> LIST() for _ in 0..m + 1] |> LIST()
+        self.d = repeat(1.0, m + 2) |> LIST()
+    si
+
+    width(i: int) -> double => d[i + 1]
+
+    negate_row(t: int) is
+        for s in 0..mn + 1 do
+            a[t][s] = -a[t][s]
+        od
+
+        for r in 1::m do
+            for s in 0..r do
+                if r == t \/ s == t then
+                    la[r][s] = -la[r][s]
+                fi
+            od
+        od
+    si
+
+    leading_column(row: int) -> int is
+        let column = m1..mn + 1 |> find(s => a[row][s] != 0.0)
+
+        return column ?? nx
+    si
+
+    reduce(k: int, t: int) -> (int, int) is
+        let c1 = leading_column(t)
+        let c2 = leading_column(k)
+        let q mut = 0.0
+
+        if c1 < nx then
+            if a[t][c1] < 0.0 then
+                negate_row(t)
+            fi
+
+            q = floor(a[k][c1] / a[t][c1])
+        else
+            let lk = la[k][t]
+
+            if 2.0 * abs(lk) > width(t) then
+                q = round(lk / width(t))
+            fi
+        fi
+
+        if q != 0.0 then
+            let last = if c1 == nx then m else mn fi
+
+            for s in 0..last + 1 do
+                a[k][s] = a[k][s] - q * a[t][s]
+            od
+
+            la[k][t] = la[k][t] - q * width(t)
+
+            for s in 0..t do
+                la[k][s] = la[k][s] - q * la[t][s]
+            od
+        fi
+
+        return (c1, c2)
+    si
+
+    swap(k: int) is
+        let t = k - 1
+
+        for s in 0..mn + 1 do
+            (a[k][s], a[t][s]) = (a[t][s], a[k][s])
+        od
+
+        for s in 0..t do
+            (la[k][s], la[t][s]) = (la[t][s], la[k][s])
+        od
+
+        let lk = la[k][t]
+        let db = (width(t - 1) * width(k) + lk * lk) / width(t)
+
+        for r in k + 1::m do
+            let lr = la[r][k]
+
+            la[r][k] = (width(k) * la[r][t] - lk * lr) / width(t)
+            la[r][t] = (db * lr + lk * la[r][k]) / width(k)
+        od
+
+        d[t + 1] = db
+    si
+
+    run() -> int is
+        a[m][mn] = 1.0
+
+        for i in 0::m do
+            a[i][i] = 1.0
+        od
+
+        let k mut = 1
+        let steps mut = 0
+
+        while k <= m do
+            let t = k - 1
+            let (c1, c2) = reduce(k, t)
+            let lk = la[k][t]
+            let db = width(t - 1) * width(k) + lk * lk
+            let negligible =
+                c1 == nx /\
+                c2 == nx /\
+                db * alpha_denominator <
+                width(t) * width(t) * alpha_numerator
+
+            if negligible \/ (c1 <= c2 /\ c1 < nx) then
+                swap(k)
+
+                if k > 1 then
+                    k = k - 1
+                fi
+            else
+                for i in (0..t) |> reverse() do
+                    reduce(k, i)
+                od
+
+                k = k + 1
+            fi
+
+            steps = steps + 1
+        od
+
+        return steps
+    si
+
+    cell(r: int, s: int) -> int => int(a[r][s])
+
+    print_row(r: int, widths: int[]) -> string =>
+        0..mn + 1
+            |> map(s =>
+                let text = "{cell(r, s)}".pad_left(widths[s] + 1) in
+                if s == m1 then " |{text}" else text fi
+            )
+            |> join("")
+
+    print_result() is
+        let widths =
+            0..mn + 1
+                |> map(s =>
+                    0..m + 1 |> map(r => "{cell(r, s)}".length) |> max()!
+                )
+                |> list()
+        let pivot_row = 0..m + 1 |> find(r => a[r][mn] != 0.0) ?? 0
+        let solved =
+            a[pivot_row][mn] == 1.0 /\
+            m1..mn |> all(s => a[pivot_row][s] == 0.0)
+        let note =
+            if !solved then
+                "   inconsistent"
+            elif 0..m |> all(s => a[pivot_row][s] == 0.0) then
+                ""
+            else
+                "  -solution"
+            fi
+
+        write_line("P | Hnf")
+
+        for r in (pivot_row..m + 1) |> reverse() do
+            let suffix = if r == pivot_row then note else "" fi
+
+            write_line("{print_row(r, widths)}{suffix}")
+        od
+
+        for r in 0..pivot_row do
+            let norm = 0..m |> map(s => a[r][s] * a[r][s]) |> sum()
+
+            write_line("{print_row(r, widths)}   ({int(norm)})")
+        od
+    si
+si
+
+input_lines() -> string{} is
+    while let line = IO.Std.read_line() do
+        yield line.trim()
+    od
+si
+
+let lines = input_lines() |> list()
+let cursor mut = 0
+
+next_line() -> string is
+    let line = lines[cursor]
+
+    cursor = cursor + 1
+
+    return line
+si
+
+words(line: string) -> string[] =>
+    line.replace("|", " ").split(
+        ' ',
+        StringSplitOptions.REMOVE_EMPTY_ENTRIES
+    )
+
+read_system(lattice: Lattice, equations: int) -> bool is
+    let rejected mut = false
+
+    for r in 0..equations do
+        let line = next_line()
+
+        if line.contains('.') \/ line.contains('/') then
+            rejected = true
+        fi
+
+        for (s, token) in words(line) |> index() do
+            if s <= lattice.m then
+                lattice.a[s][lattice.m1 + r] = double.parse(token)
+            fi
+        od
+    od
+
+    return rejected
+si
+
+read_constant(lattice: Lattice, precision: int) is
+    let parts = words(next_line())
+    let x = double.parse(parts[0])
+    let y =
+        if parts.count > 1 then
+            (if parts[1] =~ "+" then 1.0 else -1.0 fi) *
+            double.parse(parts[2].trim_end('i'))
+        else
+            0.0
+        fi
+
+    write_line("({x}, {y}i)")
+
+    lattice.a[0][lattice.m1] = 1.0
+
+    let scale = pow(10.0, double(precision))
+
+    lattice.a[1][lattice.m1] = scale
+
+    let real mut = scale
+    let imaginary mut = 0.0
+
+    for r in 2..lattice.m do
+        let previous = real
+
+        real = real * x - imaginary * y
+        imaginary = previous * y + imaginary * x
+        lattice.a[r][lattice.m1] = round(real)
+        lattice.a[r][lattice.m1 + 1] = round(imaginary)
+    od
+si
+
+let constant mut = false
+
+while cursor < lines.count do
+    let line = next_line()
+
+    if line.length > 0 /\ line[0] == '\'' then
+        write_line(line)
+
+        if line.contains("const") then
+            constant = true
+        fi
+    elif line.length > 0 then
+        let size = int.parse(line)
+
+        if size < 1 then
+            break
+        fi
+
+        let columns = int.parse(next_line())
+        let equations = if constant then 2 else size fi
+        let m = if constant then columns + 2 else columns fi
+        let lattice = Lattice(m, m + 1 + equations)
+
+        if constant then
+            read_constant(lattice, size - 1)
+        fi
+
+        let rejected = !constant /\ read_system(lattice, equations)
+
+        if rejected then
+            write_line("illegal input")
+        else
+            let steps = lattice.run()
+
+            lattice.print_result()
+            write_line("loop {steps}")
+        fi
+
+        write_line("")
+        constant = false
+    fi
+od
