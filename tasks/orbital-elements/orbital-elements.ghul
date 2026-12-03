@@ -1,0 +1,71 @@
+use default
+
+struct Vector(x: double public, y: double public, z: double public) is
+    +(other: Vector) -> Vector =>
+        Vector(x + other.x, y + other.y, z + other.z)
+
+    *(scale: double) -> Vector => Vector(x * scale, y * scale, z * scale)
+
+    /(divisor: double) -> Vector =>
+        Vector(x / divisor, y / divisor, z / divisor)
+
+    length: double => sqrt(x * x + y * y + z * z)
+
+    to_string() -> string => "({x}, {y}, {z})"
+si
+
+rotate(i: Vector, j: Vector, angle: double) -> (Vector, Vector) => (
+    i * cos(angle) + j * sin(angle),
+    i * -sin(angle) + j * cos(angle)
+)
+
+orbital_state_vectors(
+    semimajor_axis: double,
+    eccentricity: double,
+    inclination: double,
+    longitude_of_ascending_node: double,
+    argument_of_periapsis: double,
+    true_anomaly: double
+) -> (position: Vector, speed: Vector) is
+    let i0 = Vector(1.0, 0.0, 0.0)
+    let j0 = Vector(0.0, 1.0, 0.0)
+    let k0 = Vector(0.0, 0.0, 1.0)
+
+    let (i1, j1) = rotate(i0, j0, longitude_of_ascending_node)
+    let (j2, _) = rotate(j1, k0, inclination)
+    let (i, j) = rotate(i1, j2, argument_of_periapsis)
+
+    let semilatus_rectum =
+        semimajor_axis *
+        if eccentricity == 1.0 then
+            2.0
+        else
+            1.0 - eccentricity * eccentricity
+        fi
+    let c = cos(true_anomaly)
+    let s = sin(true_anomaly)
+    let r = semilatus_rectum / (1.0 + eccentricity * c)
+    let r_prime = s * r * r / semilatus_rectum
+
+    let direction = i * (r_prime * c - r * s) + j * (r_prime * s + r * c)
+
+    (
+        position = (i * c + j * s) * r,
+        speed =
+            direction /
+            direction.length *
+            sqrt(2.0 / r - 1.0 / semimajor_axis)
+    )
+si
+
+let (position, speed) = orbital_state_vectors(
+    1.0,
+    0.1,
+    0.0,
+    355.0 / (113.0 * 6.0),
+    0.0,
+    0.0
+)
+
+write_line("Position : {position}")
+write_line("Speed    : {speed}")
