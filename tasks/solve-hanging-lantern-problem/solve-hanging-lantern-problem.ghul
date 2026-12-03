@@ -17,8 +17,12 @@ removals(remaining: int[], starts: int[]) -> int[]{} is
                 let after =
                     remaining
                         |> index()
-                        |> map((i, count) =>
-                            if i == column then count - 1 else count fi
+                        |> map((i, lanterns) =>
+                            if i == column then
+                                lanterns - 1
+                            else
+                                lanterns
+                            fi
                         )
                         |> list()
 
@@ -42,5 +46,4 @@ write_line("Columns: {columns}")
 write_line("Number of sequences: {ways}")
 write_line("")
 
-removals(columns, starts)
-    |> each(sequence => write_line("[{sequence |> join(",")}]"))
+removals(columns, starts) |> each(sequence => write_line("{sequence}"))
