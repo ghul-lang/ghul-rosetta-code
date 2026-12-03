@@ -1,7 +1,7 @@
 use default
 
-// The only separator is the underscore. It can stand between digits of any
-// numeric literal and takes no part in the value.
+// the underscore is the only separator: it can stand between the digits of
+// any numeric literal and takes no part in the value
 let grouped = 1_000_000
 let hex = 0x7FFF_FFFF
 let long = 9_223_372_036_854_775_807L
@@ -9,13 +9,13 @@ let big = 123_456_789_012_345_678_901_234_567_890n
 let fraction = 3.141_592_653
 let exponent = 6.022_140_76e2_3
 
-// Several in a row are allowed, and so is one at the end of the digits or
-// straight after the 0x prefix.
+// several in a row are allowed, and so is one at the end of the digits
+// or straight after the 0x prefix
 let consecutive = 1__000
 let trailing = 1_000_
 let after_prefix = 0x_FF
 
-// A literal cannot begin with one: _1_000 is an identifier.
+// a literal cannot begin with one: _1_000 is an identifier
 
 write_line("{grouped} {hex} {long}")
 write_line("{big}")
