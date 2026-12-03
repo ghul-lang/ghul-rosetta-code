@@ -1,0 +1,17 @@
+use default
+
+signature(n: int) => digits(n) |> sort() |> join()
+
+has_permuted_multiples(n: int) =>
+    2::6 |> all(k => signature(k * n) =~ signature(n))
+
+if let n = from(1) |> find(has_permuted_multiples) then
+    write_line("The smallest positive integer n for which 2n to 6n contain")
+    write_line("exactly the same digits is:")
+    write_line("")
+    write_line("    n = {n}")
+
+    for k in 2::6 do
+        write_line("{k} x n = {k * n}")
+    od
+fi
