@@ -1,0 +1,54 @@
+use default
+
+long_division(numerator: bigint, denominator: bigint) -> int is
+    let seen = MAP[bigint, int](),
+        digits_found = LIST[int](),
+        remainder mut = numerator % denominator
+
+    while remainder != 0n /\ !seen.contains_key(remainder) do
+        seen[remainder] = digits_found.count
+        digits_found.add(int(remainder * 10n / denominator))
+        remainder = remainder * 10n % denominator
+    od
+
+    let whole = numerator / denominator,
+        start =
+            if remainder == 0n then
+                digits_found.count
+            else
+                seen[remainder]
+            fi,
+        prefix = digits_found |> take(start) |> join(""),
+        period = digits_found.count - start,
+        repetend =
+            if period == 0 then
+                ""
+            else
+                "({digits_found |> skip(start) |> join("")})"
+            fi
+
+    let fraction =
+        if start == 0 /\ period == 0 then "" else ".{prefix}{repetend}" fi
+
+    write_line(
+        "{numerator}/{denominator} = {whole}{fraction}  (period {period})"
+    )
+
+    period
+si
+
+let tests = [
+    (1n, 1n),
+    (1n, 7n),
+    (1n, 3n),
+    (1n, 2n),
+    (10n, 13n),
+    (3227n, 555n),
+    (5n ** 21, 2n ** 63),
+    (1n, 149n)
+]
+
+tests
+    |> each(((numerator, denominator)) =>
+        long_division(numerator, denominator)
+    )

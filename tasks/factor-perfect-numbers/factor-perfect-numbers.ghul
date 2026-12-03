@@ -1,0 +1,51 @@
+use default
+use Ghul.NumberTheory.*
+
+chains(start: int, n: int) -> int[]{} =>
+    if start == n then [[n]]
+    else
+        n
+            |> divisors()
+            |> filter(d => d > start /\ d % start == 0)
+            |> flat_map(d =>
+                chains(d, n) |> map(rest => ([start] ++ rest) |> list())
+            )
+    fi
+
+factor_perfect_numbers(limit: int) -> int{} is
+    yield 0
+
+    let counts = repeat(0L, limit + 1) |> LIST()
+
+    counts[1] = 1L
+
+    for d in 1::limit do
+        if counts[d] == long(d) then
+            yield d
+        fi
+
+        for multiple in from(2 * d, d) |> take_while(* <= limit) do
+            counts[multiple] = counts[multiple] + counts[d]
+        od
+    od
+si
+
+let sequences = chains(1, 48) |> list()
+
+write_line("{sequences.count} sequences using the first definition:")
+
+sequences
+    |> chunk(4)
+    |> each(row => write_line(row |> map(s => "{"{s}",-22}") |> join("")))
+
+write_line()
+write_line("{sequences.count} sequences using the second definition:")
+
+sequences
+    |> map(chain => chain |> windows(2) |> map(w => w[1] / w[0]) |> list())
+    |> chunk(4)
+    |> each(row => write_line(row |> map(s => "{"{s}",-20}") |> join("")))
+
+write_line()
+write_line("Factor-perfect numbers:")
+factor_perfect_numbers(2_400_000) |> each(n => write_line(n))

@@ -1,0 +1,44 @@
+use default
+use Ghul.NumberTheory.*
+
+is_happy(n: int) -> bool =>
+    let reached =
+        n
+            |> iterate(m => m |> digits() |> map(d => d * d) |> sum())
+            |> find(m => m == 1 \/ m == 4)!
+    in
+    reached == 1
+
+write_line("First fifty happy primes:")
+
+from(1)
+    |> filter(n => is_happy(n) /\ is_prime(n))
+    |> take(50)
+    |> chunk(10)
+    |> each(row => write_line(row |> map(p => "{p,5}") |> join("")))
+
+let running =
+    from(1)
+        |> filter(is_happy)
+        |> scan(
+            (index = 0, value = 0, happy_primes = 0),
+            ((index, _, happy_primes), n) => (
+                index = index + 1,
+                value = n,
+                happy_primes =
+                    happy_primes + if is_prime(n) then 1 else 0 fi
+            )
+        )
+        |> skip(1)
+        |> list()
+
+write_line()
+write_line("Fraction   Index     Value")
+write_line(repeat("-", 26) |> join(""))
+
+for d in 2::12 do
+    let (index, value, _) =
+        running |> find(r => r.index > 1 /\ r.happy_primes * d <= r.index)!
+
+    write_line("1 / {d,2}{index,10}{value,10}")
+od

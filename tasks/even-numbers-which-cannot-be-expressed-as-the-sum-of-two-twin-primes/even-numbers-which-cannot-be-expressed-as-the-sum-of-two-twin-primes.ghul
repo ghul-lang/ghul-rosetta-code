@@ -1,0 +1,37 @@
+use default
+use Ghul.NumberTheory.*
+
+let limit = 10_000
+
+let twin_primes =
+    3..limit
+        |> filter(p => is_prime(p) /\ (is_prime(p - 2) \/ is_prime(p + 2)))
+        |> list()
+
+not_sums(twins: int[]) -> int[] =>
+    let members = twins |> SET() in
+    2::limit
+        |> step(2)
+        |> filter(n => !(twins |> any(twin => members.contains(n - twin))))
+        |> list()
+
+report(title: string, numbers: int[]) is
+    write_line(title)
+
+    numbers
+        |> chunk(10)
+        |> each(row => write_line(row |> map(n => "{n,5}") |> join("")))
+
+    write_line("Found {numbers.count}")
+    write_line()
+si
+
+report(
+    "Even numbers up to 10,000 that are not the sum of two twin primes:",
+    not_sums(twin_primes)
+)
+
+report(
+    "The same, treating 1 as a twin prime:",
+    not_sums([1] ++ twin_primes |> list())
+)

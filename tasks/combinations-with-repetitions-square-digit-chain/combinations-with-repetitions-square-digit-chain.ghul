@@ -1,0 +1,45 @@
+use default
+use Ghul.NumberTheory.*
+
+use Collection = (square_sum: int, divisor: long)
+
+chain_end(n: int) -> int =>
+    n
+        |> iterate(m => m |> digits() |> map(d => d * d) |> sum())
+        |> find(m => m == 1 \/ m == 89)!
+
+ends_with_one(n: int) -> bool => n > 0 /\ chain_end(n) == 1
+
+collections(digit: int, remaining: int) -> Collection{} =>
+    if digit == 9 then
+        [
+            (
+                square_sum = 81 * remaining,
+                divisor = factorial(long(remaining))
+            )
+        ]
+    else
+        0::remaining
+            |> flat_map(copies =>
+                collections(digit + 1, remaining - copies)
+                    |> map(rest => (
+                        square_sum =
+                            digit * digit * copies + rest.square_sum,
+                        divisor = factorial(long(copies)) * rest.divisor
+                    ))
+            )
+    fi
+
+orderings(k: int) -> long =>
+    let
+        reaches_one = 0::(81 * k) |> map(ends_with_one) |> list(),
+        arrangements = factorial(long(k))
+    in
+        collections(0, k)
+            |> filter(c => reaches_one[c.square_sum])
+            |> map(c => arrangements / c.divisor)
+            |> sum()
+
+for k in [7, 8, 11, 14, 17] do
+    write_line("k = {k,2}: {orderings(k)}")
+od

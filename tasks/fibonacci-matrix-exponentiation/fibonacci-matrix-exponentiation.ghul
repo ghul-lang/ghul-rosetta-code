@@ -1,0 +1,47 @@
+use default
+
+struct Matrix(
+    a: bigint public,
+    b: bigint public,
+    c: bigint public,
+    d: bigint public
+)
+
+*(x: Matrix, y: Matrix) -> Matrix =>
+    Matrix(
+        x.a * y.a + x.b * y.c,
+        x.a * y.b + x.b * y.d,
+        x.c * y.a + x.d * y.c,
+        x.c * y.b + x.d * y.d
+    )
+
+power(base: Matrix, exponent: long) -> Matrix =>
+    if exponent == 0L then Matrix(1n, 0n, 0n, 1n)
+    elif exponent % 2L == 0L then
+        let half = power(base, exponent / 2L)
+
+        half * half
+    else base * power(base, exponent - 1L)
+    fi
+
+fibonacci(n: long) -> bigint => power(Matrix(1n, 1n, 1n, 0n), n).b
+
+digit_count(value: bigint) -> int =>
+    let below = int((value.get_bit_length() - 1) * log10(2.0)) in
+    below + if value >= 10n ** (below + 1) then 2 else 1 fi
+
+for n in [10L, 100L, 1000L, 10000L, 100000L, 1000000L, 10000000L, 65536L] do
+    write_line("The digits of Fibonacci({n}):")
+
+    let value = fibonacci(n), count_of_digits = digit_count(value)
+
+    if count_of_digits <= 20 then
+        write_line("  All {count_of_digits,-2}   : {value}")
+    else
+        write_line("  Digits   : {count_of_digits}")
+        write_line("  First 20 : {value / 10n ** (count_of_digits - 20)}")
+        write_line("  Last 20  : {value % 10n ** 20:D20}")
+    fi
+
+    write_line()
+od

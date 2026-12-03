@@ -1,0 +1,65 @@
+use default
+use Ghul.NumberTheory.*
+
+class Montgomery(m: bigint public) is
+    base: int => 2
+    n: int => int(m.get_bit_length())
+    r: bigint => 1n << n
+    rr: bigint => r * r % m
+
+    redc(t: bigint) -> bigint =>
+        let a =
+            t
+                |> iterate(a => (if a.is_even then a else a + m fi) >> 1)
+                |> nth(n)!
+        in
+        if a >= m then a - m else a fi
+
+    power(x: bigint, exponent: bigint) -> bigint is
+        walk(accumulated: bigint, factor: bigint, e: bigint) -> bigint =>
+            if e == 0n then accumulated
+            else
+                walk(
+                    if e.is_even then
+                        accumulated
+                    else
+                        redc(accumulated * factor)
+                    fi,
+                    redc(factor * factor),
+                    e >> 1
+                )
+            fi
+
+        redc(walk(redc(rr), redc(x * rr), exponent))
+    si
+si
+
+let m = 750791094644726559640638407699n
+let x1 = 540019781128412936473322405310n
+let x2 = 515692107665463680305819378593n
+
+let montgomery = Montgomery(m)
+let t1 = x1 * montgomery.rr
+let t2 = x2 * montgomery.rr
+let r1 = montgomery.redc(t1)
+let r2 = montgomery.redc(t2)
+
+write_line(" b: {montgomery.base}")
+write_line(" n: {montgomery.n}")
+write_line(" r: {montgomery.r}")
+write_line(" m: {montgomery.m}")
+write_line("t1: {t1}")
+write_line("t2: {t2}")
+write_line("r1: {r1}")
+write_line("r2: {r2}")
+write_line()
+write_line("Original x1:       {x1}")
+write_line("Recovered from r1: {montgomery.redc(r1)}")
+write_line("Original x2:       {x2}")
+write_line("Recovered from r2: {montgomery.redc(r2)}")
+write_line()
+write_line("Montgomery computation of x1 ^ x2 mod m:")
+write_line(montgomery.power(x1, x2))
+write_line()
+write_line("Library-based computation of x1 ^ x2 mod m:")
+write_line(mod_pow(x1, x2, m))

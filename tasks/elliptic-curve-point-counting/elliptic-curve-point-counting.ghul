@@ -1,0 +1,147 @@
+use default
+use Ghul.NumberTheory.*
+
+use Point = (x: long, y: long)
+
+class Curve(a: long public, b: long public, p: long public) is
+    inverse(v: long) -> long => mod_pow(v, p - 2L, p)
+
+    slope(u: Point, v: Point) -> long =>
+        if u.x == v.x then
+            (3L * (u.x * u.x % p) + a) % p * inverse(2L * u.y % p) % p
+        else (v.y - u.y + p) % p * inverse((v.x - u.x + p) % p) % p
+        fi
+
+    add(u: Point?, v: Point?) -> Point? =>
+        if let left = u then
+            if let right = v then
+                if left.x == right.x /\ (left.y + right.y) % p == 0L then
+                    null
+                else
+                    let
+                        m = slope(left, right),
+                        x = ((m * m - left.x - right.x) % p + 2L * p) % p
+                    in
+                        (
+                            x = x,
+                            y = ((m * (left.x - x) - left.y) % p + p) % p
+                        )
+                fi
+            else left
+            fi
+        else v
+        fi
+
+    negate(u: Point?) -> Point? =>
+        if let point = u then
+            (x = point.x, y = (p - point.y) % p)
+        else
+            null
+        fi
+
+    multiply(k: long, u: Point?) -> Point? =>
+        if k == 0L then null
+        elif k % 2L == 0L then
+            let half = multiply(k / 2L, u)
+
+            add(half, half)
+        else add(u, multiply(k - 1L, u))
+        fi
+
+    point_at(x: long) -> Point? =>
+        let right = ((x * x % p + a) % p * x + b) % p in
+        if let y = square_root(right, p) then (x = x, y = y) else null fi
+si
+
+square_root(n: long, p: long) -> long? =>
+    let residue = mod_pow(n, (p - 1L) / 2L, p) in
+    if n % p == 0L then 0L
+    elif residue != 1L then null
+    else
+        let
+            exponent_of_two =
+                (p - 1L)
+                    |> iterate(* / 2L)
+                    |> take_while(m => m % 2L == 0L)
+                    |> count(),
+            odd_part = (p - 1L) / (1L << exponent_of_two),
+            non_residue =
+                from(2L)
+                    |> find(z => mod_pow(z, (p - 1L) / 2L, p) == p - 1L)!,
+            settle =
+                (m: int, c: long, t: long, r: long) rec =>
+                    if t == 1L then r
+                    else
+                        let
+                            i =
+                                1
+                                    |> iterate(* + 1)
+                                    |> find(j =>
+                                        mod_pow(t, 1L << j, p) == 1L
+                                    )!,
+                            b = mod_pow(c, 1L << (m - i - 1), p)
+                        in
+                            rec(i, b * b % p, t * b % p * b % p, r * b % p)
+                    fi
+        in
+            settle(
+                exponent_of_two,
+                mod_pow(non_residue, odd_part, p),
+                mod_pow(n, odd_part, p),
+                mod_pow(n, (odd_part + 1L) / 2L, p)
+            )
+    fi
+
+key(point: Point?) -> Point =>
+    if let affine = point then affine else (x = -1L, y = -1L) fi
+
+candidate_orders(curve: Curve, point: Point) -> long{} =>
+    let
+        p = curve.p,
+        radius = isqrt(p) * 2L + 2L,
+        low = p + 1L - radius,
+        stride = isqrt(2L * radius + 1L) + 1L,
+        baby =
+            0L..stride
+                |> map(j => (j = j, key = key(curve.multiply(j, point))))
+                |> group_by((_, key) => key),
+        giant = curve.negate(curve.multiply(stride, point)),
+        start = curve.negate(curve.multiply(low, point))
+    in
+        start
+            |> iterate(r => curve.add(r, giant))
+            |> take(int(stride) + 1)
+            |> index()
+            |> filter(entry => baby.contains_key(key(entry.value)))
+            |> flat_map(entry =>
+                baby[key(entry.value)]
+                    |> map(((j, _)) => low + entry.index * stride + j)
+            )
+
+count_points(curve: Curve) -> long =>
+    let
+        p = curve.p,
+        radius = isqrt(p) * 2L + 2L,
+        everything = (p + 1L - radius)::(p + 1L + radius) |> list()
+    in
+        from(1L)
+            |> map(curve.point_at)
+            |> filter(point => point?)
+            |> scan(everything, (orders, point) =>
+                let found = candidate_orders(curve, point!) |> SET() in
+                orders |> filter(found.contains(*)) |> list()
+            )
+            |> find(orders => orders.count == 1)!
+            |> first()!
+
+show(p: long, a: long, b: long) is
+    let n = count_points(Curve(a, b, p))
+
+    write_line("p={p}  E: y^2=x^3+{a}x+{b}   t={p + 1L - n}   #E(F_p)={n}")
+si
+
+show(97L, 2L, 3L)
+show(1009L, 2L, 3L)
+show(1000003L, 2L, 3L)
+show(1000033L, 1L, 1L)
+show(2147483647L, 0L, 7L)
