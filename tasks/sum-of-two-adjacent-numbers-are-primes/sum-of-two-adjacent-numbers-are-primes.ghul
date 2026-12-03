@@ -1,0 +1,18 @@
+use default
+use Ghul.NumberTheory.*
+
+describe(sum: int) -> string =>
+    let (low, high) = ((sum - 1) / 2, (sum + 1) / 2) in
+    "{low,8} + {high,8} = {sum}"
+
+let sums = primes() |> skip(1)
+
+write_line("The first 20 prime sums of two consecutive integers:")
+sums |> take(20) |> each(sum => write_line(describe(sum)))
+
+write_line("")
+write_line("The ten millionth such sum:")
+
+if let sum = sums |> nth(9999999) then
+    write_line(describe(sum))
+fi
