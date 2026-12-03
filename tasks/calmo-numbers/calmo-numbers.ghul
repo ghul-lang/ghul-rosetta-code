@@ -2,7 +2,7 @@ use default
 use Ghul.NumberTheory.*
 
 eligible_divisors(n: int) -> int[] =>
-    divisors(n) |> skip(1) |> skip_last(1) |> list()
+    n |> divisors() |> skip(1) |> skip_last(1) |> list()
 
 partial_sums(eligible: int[]) -> int[] =>
     eligible |> chunk(3) |> map(triple => triple |> sum()) |> list()
