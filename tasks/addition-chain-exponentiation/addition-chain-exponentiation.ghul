@@ -346,8 +346,8 @@ power(x: double, chain: int[]) -> double is
                     let k =
                         chain |> find_index(e => e == exponent - chain[j])
                     in
-                    if k? /\ k! <= j then
-                        values[j] * values[k!]
+                    if k? /\ k <= j then
+                        values[j] * values[k]
                     else
                         null
                     fi
