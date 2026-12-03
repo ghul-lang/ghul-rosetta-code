@@ -1,0 +1,61 @@
+use default
+use Ghul.NumberTheory.*
+
+use Fp2 = (x: bigint, y: bigint)
+
+legendre(n: bigint, p: bigint) -> bigint => mod_pow(n, (p - 1) / 2, p)
+
+cipolla(n: bigint, p: bigint) -> bigint? =>
+    if legendre(n, p) != 1n then null
+    else
+        omega_squared(a: bigint) -> bigint => (a * a - n + p) % p
+
+        let a =
+            from(0)
+                |> map(bigint)
+                |> find(candidate =>
+                    legendre(omega_squared(candidate), p) == p - 1
+                )!
+        let w2 = omega_squared(a)
+
+        multiply(u: Fp2, v: Fp2) -> Fp2 => (
+            x = (u.x * v.x + u.y * v.y * w2) % p,
+            y = (u.x * v.y + u.y * v.x) % p
+        )
+
+        power(base: Fp2, exponent: bigint) -> Fp2 =>
+            if exponent == 0n then (x = 1n, y = 0n)
+            elif exponent % 2n == 1n then
+                multiply(base, power(base, exponent - 1n))
+            else
+                let half = power(base, exponent / 2n)
+
+                multiply(half, half)
+            fi
+
+        let root = power((x = a, y = 1n), (p + 1) / 2)
+
+        if root.y == 0n then root.x else null fi
+    fi
+
+let tests = [
+    (10n, 13n),
+    (56n, 101n),
+    (8218n, 10007n),
+    (8219n, 10007n),
+    (331575n, 1000003n),
+    (665165880n, 1000000007n),
+    (881398088036n, 1000000000039n),
+    (
+        34035243914635549601583369544560650254325084643201n,
+        100000000000000000000000000000000000000000000000151n
+    )
+]
+
+for (n, p) in tests do
+    if let root = cipolla(n, p) then
+        write_line("Roots of {n} are ({root}, {p - root}) mod {p}.")
+    else
+        write_line("No solution for ({n}, {p})")
+    fi
+od
