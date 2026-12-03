@@ -36,12 +36,15 @@ show(coefficients: int[]) -> string =>
     when [(power, coefficient), ..rest] then
         let leading =
             "{leading_sign(coefficient)}{term(power, coefficient)}"
-        in
-        rest
-            |> map((power, coefficient) =>
-                "{separator(coefficient)}{term(power, coefficient)}"
-            )
-            |> reduce(leading, (text, next) => "{text}{next}")
+
+        let following =
+            rest
+                |> map((power, coefficient) =>
+                    "{separator(coefficient)}{term(power, coefficient)}"
+                )
+                |> join("")
+
+        "{leading}{following}"
     esac
 
 let polynomials = [
