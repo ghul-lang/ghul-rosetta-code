@@ -1,0 +1,24 @@
+use default
+use Ghul.NumberTheory.*
+
+has_prime_divisor_count(n: int) -> bool =>
+    let how_many = divisor_count(n) in how_many != 2 /\ is_prime(how_many)
+
+show(limit: int) is
+    let found = 1..limit |> filter(has_prime_divisor_count) |> list()
+
+    write_line(
+        "Numbers below {limit} whose count of divisors is an odd prime:"
+    )
+
+    for row in found |> chunk(10) do
+        write_line(row |> map(n => "{n,7}") |> join(""))
+    od
+
+    write_line("")
+    write_line("{found.count} numbers found")
+    write_line("")
+si
+
+show(1000)
+show(100000)

@@ -1,0 +1,14 @@
+use default
+
+let powers = iterate(1n, power => power * 6n) |> index()
+
+smallest_containing(n: int) =>
+    powers |> find((_, power) => "{power}".contains("{n}"))
+
+write_line(" n  smallest power of 6 that contains n")
+
+for n in 0::21 do
+    if let (exponent, power) = smallest_containing(n) then
+        write_line("{n,2}  6^{exponent,-2} = {power}")
+    fi
+od

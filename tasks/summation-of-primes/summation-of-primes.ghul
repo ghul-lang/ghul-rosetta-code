@@ -1,0 +1,7 @@
+use default
+use Ghul.NumberTheory.*
+
+let total =
+    primes() |> take_while(p => p < 2000000) |> map(p => long(p)) |> sum()
+
+write_line("The sum of all primes below 2 million is {total:N0}")

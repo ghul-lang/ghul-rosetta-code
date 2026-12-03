@@ -1,0 +1,20 @@
+use default
+use Ghul.NumberTheory.*
+
+let found =
+    primes()
+        |> take_while(p => p < 1000000)
+        |> filter(p => "{p}".contains("123"))
+
+let below_100000 = found |> take_while(p => p < 100000) |> list()
+
+write_line("Primes under 100,000 which contain '123':")
+
+for row in below_100000 |> chunk(10) do
+    write_line(row |> map(p => "{p,8:N0}") |> join(""))
+od
+
+write_line("")
+write_line("Found {below_100000.count} such primes under 100,000")
+write_line("")
+write_line("Found {found |> count()} such primes under 1,000,000")

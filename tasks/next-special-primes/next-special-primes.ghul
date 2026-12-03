@@ -1,0 +1,19 @@
+use default
+use Ghul.NumberTheory.*
+
+let special_primes = stream(
+    (2, 0),
+    (prime, gap) =>
+        let next = primes(prime + gap + 1) |> first()! in
+        if next < 1050 then
+            ((prime, next, next - prime), (next, next - prime))
+        else
+            null
+        fi
+)
+
+write_line("Special primes under 1,050:")
+write_line("Prime1 Prime2 Gap")
+
+special_primes
+    |> each((prime, next, gap) => write_line("{prime,6} {next,6} {gap,3}"))

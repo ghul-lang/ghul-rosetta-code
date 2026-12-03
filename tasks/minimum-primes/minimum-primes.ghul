@@ -1,0 +1,16 @@
+use default
+use Ghul.NumberTheory.*
+
+let numbers1 = [5, 45, 23, 21, 67]
+let numbers2 = [43, 22, 78, 46, 38]
+let numbers3 = [9, 98, 12, 54, 53]
+
+let maxima =
+    numbers1
+        |> zip(numbers2)
+        |> zip(numbers3)
+        |> map(((a, b), c) => max(a, max(b, c)))
+
+let min_primes = maxima |> map(m => primes(m) |> first()!) |> list()
+
+write_line("{min_primes}")

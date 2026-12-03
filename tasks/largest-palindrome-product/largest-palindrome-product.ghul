@@ -1,0 +1,32 @@
+use default
+use Ghul.NumberTheory.*
+
+palindromes(n: int) -> long{} =>
+    let
+        highest = 10 ** n - 1,
+        lowest = 10 ** (n - 1)
+    in
+        from(highest, -1)
+            |> take_while(half => half >= lowest)
+            |> map(half =>
+                long.parse("{half}{"{half}" |> reverse() |> string()}")
+            )
+
+factor_pair(candidate: long, n: int) -> (long, long)? =>
+    let
+        highest = long(10 ** n - 1),
+        lowest = long(10 ** (n - 1))
+    in
+        from(isqrt(candidate))
+            |> take_while(factor => factor <= highest)
+            |> filter(factor => candidate % factor == 0L)
+            |> map(factor => (factor, candidate / factor))
+            |> find((factor, other) => other >= lowest /\ other <= factor)
+
+write_line("Largest palindromic products of two n-digit integers:")
+
+for n in 2::8 do
+    if let (a, b) = palindromes(n) |> find_map(p => factor_pair(p, n)) then
+        write_line("{n}-digit integers: {a} x {b} = {a * b}")
+    fi
+od

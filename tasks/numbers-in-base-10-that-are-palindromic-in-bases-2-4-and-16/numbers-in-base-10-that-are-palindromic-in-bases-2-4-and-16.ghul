@@ -1,0 +1,21 @@
+use default
+
+is_palindromic(n: int, base: int) -> bool =>
+    let places = n |> digits(base) |> list() in
+    places |> zip(places |> reverse()) |> all((a, b) => a == b)
+
+let found =
+    0..25000
+        |> filter(n => [2, 4, 16] |> all(is_palindromic(n, *)))
+        |> list()
+
+write_line(
+    "Numbers below 25,000 that are palindromic in bases 2, 4 and 16:"
+)
+
+for row in found |> chunk(12) do
+    write_line(row |> map(n => "{n,6}") |> join(""))
+od
+
+write_line("")
+write_line("{found.count} numbers found")

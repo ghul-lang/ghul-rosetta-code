@@ -1,0 +1,16 @@
+use default
+use Ghul.NumberTheory.*
+
+let found =
+    primes()
+        |> take_while(p => p < 100)
+        |> pairwise()
+        |> filter((p, q) => is_prime(p + q - 1))
+        |> list()
+
+write_line("Neighbor primes, p1 and p2, where p1 + p2 - 1 is prime:")
+
+found |> each((p, q) => write_line("({p,2}, {q,2}) => {p + q - 1,3}"))
+
+write_line("")
+write_line("Found {found.count} special neighbor primes under 100")

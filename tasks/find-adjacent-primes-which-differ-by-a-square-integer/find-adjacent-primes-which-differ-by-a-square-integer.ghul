@@ -1,0 +1,19 @@
+use default
+use Ghul.NumberTheory.*
+
+describe(p: int, q: int) -> string =>
+    let
+        gap = q - p,
+        root = isqrt(gap)
+    in
+        "{q,7:N0} - {p,7:N0} = {gap,3} = {root,2} x {root,2}"
+
+write_line(
+    "Adjacent primes under 1,000,000 whose difference is a square > 36:"
+)
+
+primes()
+    |> take_while(p => p < 1000000)
+    |> pairwise()
+    |> filter((p, q) => q - p > 36 /\ is_square(q - p))
+    |> each((p, q) => write_line(describe(p, q)))

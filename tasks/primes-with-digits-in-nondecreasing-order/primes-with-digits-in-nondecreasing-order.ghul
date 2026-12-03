@@ -1,0 +1,17 @@
+use default
+use Ghul.NumberTheory.*
+
+is_nondecreasing(n: int) =>
+    n |> digits() |> pairwise() |> all((left, right) => left <= right)
+
+let found =
+    2..1000 |> filter(is_prime) |> filter(is_nondecreasing) |> list()
+
+write_line("Primes below 1,000 with digits in non-decreasing order:")
+
+for row in found |> chunk(10) do
+    write_line(row |> map(n => "{n,4}") |> join(""))
+od
+
+write_line("")
+write_line("{found.count} such primes found")
