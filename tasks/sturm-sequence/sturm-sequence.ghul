@@ -1,0 +1,161 @@
+use default
+
+evaluate(coefficients: double[], x: double) -> double =>
+    coefficients |> reduce(0.0, (total, c) => total * x + c)
+
+derivative(coefficients: double[]) -> double[] =>
+    let degree = coefficients.count - 1 in
+    coefficients
+        |> take(degree)
+        |> index()
+        |> map((i, c) => c * double(degree - i))
+        |> list()
+
+trimmed(coefficients: double[]) -> double[] =>
+    let scale = coefficients |> map(c => abs(c)) |> max() ?? 0.0 in
+    coefficients
+        |> skip_while(c => abs(c) <= scale * 0.000000000001)
+        |> list()
+
+remainder(dividend: double[], divisor: double[]) -> double[] =>
+    if dividend.count < divisor.count then
+        dividend
+    else
+        let factor = dividend[0] / divisor[0] in
+        remainder(
+            1..dividend.count
+                |> map(k =>
+                    dividend[k] -
+                    if k < divisor.count then
+                        factor * divisor[k]
+                    else
+                        0.0
+                    fi
+                )
+                |> list()
+                |> trimmed(),
+            divisor
+        )
+    fi
+
+quotient(dividend: double[], divisor: double[]) -> double[] =>
+    if dividend.count < divisor.count then
+        []
+    else
+        let factor = dividend[0] / divisor[0] in
+        [factor]
+            |> cat(
+                quotient(
+                    1..dividend.count
+                        |> map(k =>
+                            dividend[k] -
+                            if k < divisor.count then
+                                factor * divisor[k]
+                            else
+                                0.0
+                            fi
+                        )
+                        |> list(),
+                    divisor
+                )
+            )
+            |> list()
+    fi
+
+sturm_sequence(a: double[], b: double[]) -> double[][] =>
+    if b.count == 0 then
+        [a]
+    else
+        let next = remainder(a, b) |> map(c => -c) |> list() in
+        [a] |> cat(sturm_sequence(b, next)) |> list()
+    fi
+
+sign_changes(sequence: double[][], x: double) -> int =>
+    sequence
+        |> map(polynomial => evaluate(polynomial, x))
+        |> filter(value => value != 0.0)
+        |> pairwise()
+        |> count((a, b) => (a < 0.0) != (b < 0.0))
+
+isolate(sequence: double[][], low: double, high: double) -> double[] =>
+    let count = sign_changes(sequence, low) - sign_changes(sequence, high)
+    in
+    if count <= 0 then
+        []
+    elif high - low <= 0.000000000001 * (1.0 + abs(low)) then
+        [(low + high) / 2.0]
+    else
+        let middle = (low + high) / 2.0 in
+        isolate(sequence, low, middle)
+            |> cat(isolate(sequence, middle, high))
+            |> list()
+    fi
+
+square_free(coefficients: double[]) -> double[] =>
+    let common =
+        sturm_sequence(coefficients, derivative(coefficients)) |> last()!
+    in
+    if common.count > 1 then
+        quotient(coefficients, common)
+    else
+        coefficients
+    fi
+
+real_roots(coefficients: double[]) -> double[] =>
+    let
+        simple = square_free(coefficients),
+        sequence = sturm_sequence(simple, derivative(simple)),
+        largest =
+            simple |> skip(1) |> map(c => abs(c / simple[0])) |> max(),
+        bound = 1.0 + largest!
+    in
+        isolate(sequence, -bound, bound)
+
+let polynomials = [
+    [1.0, 3.14159265],
+    [1.0, 0.0, 1.0],
+    [1.0, 2.0, 1.0],
+    [2.0, -1.0, -6.0],
+    [1.0, 2.0, -2.0],
+    [3.0, 4.0, 5.0],
+    [1.0, -3.0, 3.0, -1.0],
+    [1.0, -4.0, -27.0, 90.0],
+    [1.0, -14.0, 35.0, -22.0],
+    [1.0, -2.41421356, 2.41421356, -1.0],
+    [3.0, 6.0, -123.0, -126.0, 1080.0],
+    [-20.0, 5.0, 17.0, -29.0, 87.0],
+    [2.0, 4.0, 6.0, 8.0, 10.0],
+    [1.0, 0.0, 0.0, 0.0, -1.0],
+    [1.0, -8.0, 24.0, -32.0, 16.0],
+    [3.0, -6.0, -8.0, 5.0, -8.0, 7.0],
+    [-8.0, -4.0, 0.0, 8.0, -7.0, -7.0, 9.0]
+]
+
+for coefficients in polynomials do
+    write_line("Polynomial {coefficients}")
+
+    let roots = real_roots(coefficients)
+
+    if roots.count == 0 then
+        write_line("  no real roots")
+    fi
+
+    for root in roots do
+        let error = abs(evaluate(coefficients, root))
+
+        write_line("  {root,16:F6}  p(root) = {error:F6}")
+    od
+od
+
+let conway = [
+    1.0, 0.0, -1.0, -2.0, -1.0, 2.0, 2.0, 1.0, -1.0, -1.0, -1.0, -1.0,
+    -1.0, 2.0, 5.0, 3.0, -2.0, -10.0, -3.0, -2.0, 6.0, 6.0, 1.0, 9.0,
+    -3.0, -7.0, -8.0, -8.0, 10.0, 6.0, 8.0, -5.0, -12.0, 7.0, -7.0, 7.0,
+    1.0, -3.0, 10.0, 1.0, -6.0, -2.0, -10.0, -3.0, 2.0, 9.0, -3.0, 14.0,
+    -8.0, 0.0, -7.0, 9.0, 3.0, -4.0, -10.0, -7.0, 12.0, 7.0, 2.0, -12.0,
+    -4.0, -2.0, 5.0, 0.0, 1.0, -7.0, 7.0, -4.0, 12.0, -6.0, 3.0, -6.0
+]
+
+write_line("Conway's polynomial, degree {conway.count - 1}: real roots")
+
+real_roots(conway) |> each(root => write_line("  {root,16:F9}"))
