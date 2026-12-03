@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# The utilization is read from the machine the test runs on, so only the
+# shape of the two lines is asserted.
+
+out=$1
+percent='[0-9]{1,3}\.[0-9]%'
+
+[ "$(wc -l < "$out")" = 2 ] || { cat "$out"; exit 1; }
+
+grep -qxE "Since boot: $percent" "$out" || { cat "$out"; exit 1; }
+grep -qxE "Over the last second: $percent" "$out" || { cat "$out"; exit 1; }
