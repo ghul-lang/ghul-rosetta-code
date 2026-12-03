@@ -21,7 +21,7 @@ bin_to_dec(text: string) -> double =>
         -bin_to_dec(text.substring(1))
     else
         let
-            parts = text.split('.'),
+            parts = text.split(['.']),
             fraction = if parts.count > 1 then parts[1] else "" fi
         in
             (parts[0] |> reduce(0.0, (value, c) => value * 2.0 + bit(c))) +
