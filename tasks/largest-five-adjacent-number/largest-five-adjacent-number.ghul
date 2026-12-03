@@ -15,7 +15,9 @@ let number = random_digits(1000) |> list()
 let quintets =
     number
         |> windows(5)
-        |> map(window => window |> reduce(0, (a, digit) => a * 10 + digit))
+        |> map(window =>
+            window |> reduce(0, (value, digit) => value * 10 + digit)
+        )
         |> list()
 
 let largest = quintets |> max()!
