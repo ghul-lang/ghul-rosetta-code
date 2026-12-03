@@ -2,8 +2,8 @@ use default
 
 same_digit_set(n: int) -> bool =>
     let
-        decimal = digits(n) |> SET(),
-        hexadecimal = digits(n, 16) |> SET()
+        decimal = n |> digits() |> SET(),
+        hexadecimal = n |> digits(16) |> SET()
     in
         decimal.count == hexadecimal.count /\
         decimal |> all(hexadecimal.contains(*))
