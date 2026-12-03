@@ -18,13 +18,13 @@ problem(name: string) -> string? =>
 to_person(full_name: string) -> Result[Person, string] =>
     let
         space = full_name.index_of(' '),
-        first = full_name.substring(0, max(space, 0)),
-        last = full_name.substring(space + 1)
+        given = full_name.substring(0, max(space, 0)),
+        family = full_name.substring(space + 1)
     in
         if space < 0 then Result.ERROR("needs a first and a last name")
-        elif let reason = problem(first) ?? problem(last) then
+        elif let reason = problem(given) ?? problem(family) then
             Result.ERROR(reason)
-        else Result.OK(Person(first, last))
+        else Result.OK(Person(given, family))
         fi
 
 visible(text: string) -> string =>
