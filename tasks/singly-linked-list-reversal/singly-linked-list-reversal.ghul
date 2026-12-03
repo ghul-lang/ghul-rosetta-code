@@ -1,10 +1,10 @@
 use default
 
-class NODE[T](value: T) is
-    next: NODE[T]?
+class Node[T](value: T) is
+    next: Node[T]?
 
-    insert_after(value: T) -> NODE[T] is
-        let inserted = NODE(value)
+    insert_after(value: T) -> Node[T] is
+        let inserted = Node(value)
 
         inserted.next = next
         next = inserted
@@ -12,7 +12,7 @@ class NODE[T](value: T) is
         inserted
     si
 
-    reverse_onto(previous: NODE[T]?) -> NODE[T] is
+    reverse_onto(previous: Node[T]?) -> Node[T] is
         let following = next
 
         next = previous
@@ -21,7 +21,7 @@ class NODE[T](value: T) is
     si
 
     values() -> T{} is
-        let cursor: NODE[T]? mut = self
+        let cursor: Node[T]? mut = self
 
         while let node = cursor do
             yield node.value
@@ -30,7 +30,7 @@ class NODE[T](value: T) is
     si
 si
 
-let head = NODE("one")
+let head = Node("one")
 
 head.insert_after("two").insert_after("three").insert_after("four")
 
