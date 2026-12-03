@@ -1,0 +1,17 @@
+use default
+
+let lists = [
+    [9, 3, 3, 3, 2, 1, 7, 8, 5],
+    [5, 2, 9, 3, 3, 7, 8, 4, 1],
+    [1, 4, 3, 6, 7, 3, 8, 3, 2],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [4, 6, 8, 7, 2, 3, 3, 3, 1]
+]
+
+has_exactly_three_adjacent_threes(xs: int[]) -> bool =>
+    xs |> count(* == 3) == 3 /\
+    xs |> windows(3) |> any(window => window |> all(* == 3))
+
+for xs in lists do
+    write_line("{xs}: {has_exactly_three_adjacent_threes(xs)}")
+od

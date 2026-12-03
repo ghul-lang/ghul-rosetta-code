@@ -1,0 +1,17 @@
+use default
+
+mosaic(size: int) -> char[][] =>
+    0..size
+        |> map(row =>
+            0..size
+                |> map(column =>
+                    if (row + column) % 2 == 0 then '1' else '.' fi
+                )
+                |> list()
+        )
+        |> list()
+
+for size in [6, 7] do
+    mosaic(size) |> each(row => write_line(row |> join(" ")))
+    write_line("")
+od

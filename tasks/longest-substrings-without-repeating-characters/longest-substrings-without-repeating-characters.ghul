@@ -1,0 +1,28 @@
+use default
+use Ghul.inspect
+
+all_different(text: string) -> bool =>
+    text |> distinct() |> count() == text.length
+
+longest_substrings(text: string) -> string{} is
+    let candidates =
+        0..text.length
+            |> flat_map(start =>
+                1::(text.length - start)
+                    |> map(size => text.substring(start, size))
+                    |> take_while(all_different)
+            )
+            |> list()
+
+    if let longest = candidates |> map(c => c.length) |> max() then
+        candidates |> filter(c => c.length == longest) |> distinct()
+    else
+        []
+    fi
+si
+
+for text in ["xyzyabcybdfd", "xyzyab", "zzzzz", "a", "α⊆϶α϶", ""] do
+    write_line(
+        "\"{text}\" => {inspect(longest_substrings(text) |> list())}"
+    )
+od

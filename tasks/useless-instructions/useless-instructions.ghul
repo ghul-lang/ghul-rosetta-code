@@ -1,0 +1,20 @@
+use default
+
+// while is redundant: a do loop that starts by testing the opposite
+// condition and breaks does exactly what it does
+
+let remaining mut = 3
+
+while remaining > 0 do
+    write_line("while: {remaining}")
+    remaining = remaining - 1
+od
+
+remaining = 3
+
+do
+    if remaining == 0 then break fi
+
+    write_line("do:    {remaining}")
+    remaining = remaining - 1
+od

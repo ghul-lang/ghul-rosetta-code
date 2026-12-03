@@ -1,0 +1,22 @@
+use default
+
+let colors = [
+    (255, 0, 0),
+    (255, 127, 0),
+    (255, 255, 0),
+    (0, 255, 0),
+    (0, 0, 255),
+    (111, 0, 255),
+    (170, 0, 255)
+]
+
+let escape = char(27)
+
+let rainbow =
+    zip("RAINBOW", colors)
+        |> map((letter, (red, green, blue)) =>
+            "{escape}[38;2;{red};{green};{blue}m{letter}"
+        )
+        |> join("")
+
+write_line("{rainbow}{escape}[0m")
