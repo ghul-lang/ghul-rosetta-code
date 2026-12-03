@@ -1,0 +1,56 @@
+use default
+
+use Group = (value: int, witnesses: int[])
+
+signature(n: int) -> long =>
+    n |> digits() |> map(digit => 1L << (4 * digit)) |> sum()
+
+witnesses(n: int) -> int[] =>
+    let target = signature(n) in
+    2::9 |> filter(multiple => signature(multiple * n) == target) |> list()
+
+let groups =
+    from(1)
+        |> filter(n => n % 10 != 0)
+        |> map(n => (value = n, witnesses = witnesses(n)))
+        |> filter(group => group.witnesses.count > 0)
+        |> list()
+
+show(position: int) -> string =>
+    let group = groups[position] in
+    "{position + 1,4} {group.value,8} {group.witnesses}"
+
+breakdown(first_groups: int) is
+    write_line("For the first {first_groups} shuffle groups, there are:")
+
+    let sizes =
+        groups |> take(first_groups) |> map(group => group.witnesses.count)
+
+    for size in sizes |> distinct() |> sort() do
+        write_line("{sizes |> count(* == size),5} with {size} witness(es)")
+    od
+si
+
+write_line("First 20 shuffle groups:")
+
+for position in 0..20 do
+    write_line(show(position))
+od
+
+write_line("")
+write_line("First shuffle group with more than 4 witnesses:")
+
+let many = groups |> find_index(group => group.witnesses.count > 4)!
+
+write_line(show(many))
+write_line("")
+breakdown(many + 1)
+
+write_line("")
+write_line("First shuffle group with exactly 3 witnesses:")
+
+let three = groups |> find_index(group => group.witnesses.count == 3)!
+
+write_line(show(three))
+write_line("")
+breakdown(three + 1)
