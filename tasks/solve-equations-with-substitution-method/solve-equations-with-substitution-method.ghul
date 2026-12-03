@@ -1,0 +1,38 @@
+use default
+
+struct Equation(x: double public, y: double public, total: double public) is
+    to_string() -> string =>
+        let lead = if x < 0.0 then "-" else "" fi in
+        "{lead}{size(x)}x {operator(y)} {size(y)}y = {total}"
+si
+
+size(coefficient: double) -> string =>
+    if abs(coefficient) == 1.0 then "" else "{abs(coefficient)}" fi
+
+operator(coefficient: double) -> string =>
+    if coefficient < 0.0 then "-" else "+" fi
+
+linear(offset: double, slope: double) -> string =>
+    "{offset} {operator(slope)} {size(slope)}x"
+
+solve(first: Equation, second: Equation) is
+    let offset = first.total / first.y
+    let slope = -first.x / first.y
+    let combined = second.x + second.y * slope
+    let rhs = second.total - second.y * offset
+    let x = rhs / combined
+    let y = offset + slope * x
+    let y_in_x = linear(offset, slope)
+
+    write_line("Equations: {first} and {second}")
+    write_line("From the first equation: y = {y_in_x}")
+    write_line(
+        "Substitute into the second: "
+        "{second.x}x {operator(second.y)} {abs(second.y)}({y_in_x}) "
+        "= {second.total}"
+    )
+    write_line("Collect the terms in x: {combined}x = {rhs}")
+    write_line("Then x = {x} and y = {y}")
+si
+
+solve(Equation(3.0, 1.0, -1.0), Equation(2.0, -3.0, -19.0))
