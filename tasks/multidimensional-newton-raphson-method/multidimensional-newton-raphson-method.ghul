@@ -1,0 +1,120 @@
+use default
+
+eliminate(row: double[], pivot: double[]) -> double[] =>
+    1..row.count
+        |> map(k => row[k] - row[0] / pivot[0] * pivot[k])
+        |> list()
+
+solve_linear(rows: double[][]) -> double[] =>
+    if rows.count == 0 then
+        []
+    else
+        let
+            ordered =
+                rows |> sort_by_descending(row => abs(row[0])) |> list(),
+            pivot = ordered[0],
+            rest =
+                ordered
+                    |> skip(1)
+                    |> map(row => eliminate(row, pivot))
+                    |> list()
+                    |> solve_linear(),
+            known =
+                rest
+                    |> index(1)
+                    |> map((k, value) => pivot[k] * value)
+                    |> sum(),
+            first_unknown = (pivot[pivot.count - 1] - known) / pivot[0]
+        in
+            [first_unknown] |> cat(rest) |> list()
+    fi
+
+newton_step(
+    system: (double[]) -> (values: double[], jacobian: double[][]),
+    point: double[]
+) -> double[] =>
+    let
+        (values, jacobian) = system(point),
+        equations =
+            jacobian
+                |> zip(values)
+                |> map((row, value) => row |> cat([value]) |> list())
+                |> list(),
+        change = solve_linear(equations)
+    in
+        point |> zip(change) |> map((x, dx) => x - dx) |> list()
+
+newton(
+    system: (double[]) -> (values: double[], jacobian: double[][]),
+    guess: double[]
+) =>
+    iterate(guess, point => newton_step(system, point))
+        |> take(13)
+        |> pairwise()
+        |> find_map((before, after) =>
+            if
+                before
+                    |> zip(after)
+                    |> all((a, b) => abs(a - b) <= 0.00000001)
+            then
+                after
+            else
+                null
+            fi
+        )
+
+two_equations(x: double[]) -> (values: double[], jacobian: double[][]) => (
+    values = [
+        -x[0] * x[0] + x[0] + 0.5 - x[1],
+        x[1] + 5.0 * x[0] * x[1] - x[0] * x[0]
+    ],
+    jacobian = [
+        [-2.0 * x[0] + 1.0, -1.0],
+        [5.0 * x[1] - 2.0 * x[0], 1.0 + 5.0 * x[0]]
+    ]
+)
+
+arctangent_equations(x: double[]) -> (
+    values: double[],
+    jacobian: double[][]
+) => (
+    values = [
+        atan(x[0]) - x[1] * x[1] * x[1],
+        4.0 * x[0] * x[0] + 9.0 * x[1] * x[1] - 36.0
+    ],
+    jacobian = [
+        [1.0 / (1.0 + x[0] * x[0]), -3.0 * x[1] * x[1]],
+        [8.0 * x[0], 18.0 * x[1]]
+    ]
+)
+
+three_equations(x: double[]) -> (
+    values: double[],
+    jacobian: double[][]
+) => (
+    values = [
+        9.0 * x[0] * x[0] + 36.0 * x[1] * x[1] + 4.0 * x[2] * x[2] - 36.0,
+        x[0] * x[0] - 2.0 * x[1] * x[1] - 20.0 * x[2],
+        x[0] * x[0] - x[1] * x[1] + x[2] * x[2]
+    ],
+    jacobian = [
+        [18.0 * x[0], 72.0 * x[1], 8.0 * x[2]],
+        [2.0 * x[0], -4.0 * x[1], -20.0],
+        [2.0 * x[0], -2.0 * x[1], 2.0 * x[2]]
+    ]
+)
+
+if let point = newton(two_equations, [1.2, 1.2]) then
+    write_line("Approximate solution: x = {point[0]:F7}, y = {point[1]:F7}")
+fi
+
+if let point = newton(arctangent_equations, [2.75, 1.25]) then
+    write_line("Approximate solution: x = {point[0]:F7}, y = {point[1]:F7}")
+fi
+
+if let point = newton(three_equations, [1.0, 1.0, 0.0]) then
+    write_line(
+        "Approximate solution: x = {point[0]:F7}, y = {point[1]:F7}, "
+        "z = {point[2]:F7}"
+    )
+fi

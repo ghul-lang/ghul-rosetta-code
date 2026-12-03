@@ -1,0 +1,15 @@
+use default
+
+// a bigint has no upper limit, so the count only stops when the run does
+let numbers = iterate(1n, * + 1n)
+
+let counted =
+    if args.count > 0 then
+        numbers |> take(int.parse(args[0]))
+    else
+        numbers
+    fi
+
+for number in counted do
+    write_line("{number}")
+od

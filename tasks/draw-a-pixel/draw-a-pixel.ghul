@@ -1,0 +1,13 @@
+use default
+use Raster.IMAGE
+
+let image = IMAGE(320, 240)
+
+image.clear(0ub, 0ub, 0ub)
+image.color(255ub, 0ub, 0ub)
+image.set_pixel(100, 100)
+
+image.write("pixel.png")
+
+write_line("red pixel at (100, 100) in a 320 by 240 image")
+image.show("pixel.png")

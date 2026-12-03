@@ -1,0 +1,37 @@
+use default
+
+let earth_radius = 6371000.0
+let step_fraction = 0.001
+let far_limit = 10_000_000.0
+
+density(altitude: double) -> double => exp(-altitude / 8500)
+
+height(observer: double, zenith: double, distance: double) -> double =>
+    let radius = earth_radius + observer in
+    sqrt(
+        radius * radius +
+        distance * distance -
+        2 * distance * radius * cos((180 - zenith) * pi / 180)
+    ) - earth_radius
+
+column_density(observer: double, zenith: double) -> double =>
+    iterate(0.0, d => d + max(step_fraction, step_fraction * d))
+        |> take_while(* < far_limit)
+        |> map(d =>
+            let delta = max(step_fraction, step_fraction * d) in
+            density(height(observer, zenith, d + delta / 2)) * delta
+        )
+        |> sum()
+
+air_mass(observer: double, zenith: double) -> double =>
+    column_density(observer, zenith) / column_density(observer, 0.0)
+
+write_line("Angle           0 m          13700 m")
+write_line(repeat("-", 36) |> join(""))
+
+for zenith in 0::18 |> map(i => i * 5) do
+    let sea_level = air_mass(0.0, zenith),
+        cruising = air_mass(13700.0, zenith)
+
+    write_line("{zenith,2}      {sea_level,11:F8}      {cruising,11:F8}")
+od

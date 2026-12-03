@@ -1,0 +1,22 @@
+use default
+
+trailing_zeros(n: int) -> int =>
+    n |> iterate(m => m / 2) |> take_while(m => m % 2 == 0) |> count()
+
+is_vile(n: int) -> bool => trailing_zeros(n) % 2 == 0
+
+write_line("First 25 Vile numbers:")
+write_line(from(1) |> filter(is_vile) |> take(25) |> list())
+
+write_line()
+write_line("First 25 Dopey numbers:")
+write_line(from(1) |> filter(n => !is_vile(n)) |> take(25) |> list())
+
+write_line()
+write_line("    N  Viles  Dopeys")
+
+for n in 1::10 |> map(i => 2 ** i) do
+    let viles = 1::n |> count(is_vile)
+
+    write_line("{n,5}{viles,7}{n - viles,8}")
+od

@@ -1,0 +1,21 @@
+use Raster.IMAGE
+
+let points_per_inch = 72
+let width = 595
+let height = 842
+
+let page = IMAGE(width, height)
+
+for y in 0..height do
+    let stripe = y / points_per_inch + 1
+
+    for x in 0..width do
+        let shade = if x / stripe % 2 == 0 then 255ub else 0ub fi
+
+        page.set_pixel(x, y, shade, shade, shade)
+    od
+od
+
+page.write("page.png")
+
+page.show("page.png")

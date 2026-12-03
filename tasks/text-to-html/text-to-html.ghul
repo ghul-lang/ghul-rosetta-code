@@ -1,0 +1,86 @@
+use default
+use Text.Regex
+
+enum Kind is
+    HEADLINE,
+    SECTION,
+    BULLET,
+    NUMBERED,
+    TEXT,
+    BLANK
+si
+
+use Kind.*
+
+let section = Regex("^[0-9]+\\.\\s")
+let numbered = Regex("^[0-9]+\\)\\s")
+let address = Regex("https?://[^\\s]*[A-Za-z0-9/_-]")
+
+kind_of(line: string) -> Kind =>
+    if line.trim().length == 0 then BLANK
+    elif line.starts_with("  ") then HEADLINE
+    elif section.is_match(line) then SECTION
+    elif line.starts_with("* ") then BULLET
+    elif numbered.is_match(line) then NUMBERED
+    else TEXT
+    fi
+
+escaped(text: string) -> string =>
+    [("&", "&amp;"), ("<", "&lt;"), (">", "&gt;"), ("\"", "&quot;")]
+        |> reduce(text, (result, (raw, entity)) =>
+            result.replace(raw, entity)
+        )
+
+inline(text: string) -> string =>
+    address.replace(escaped(text), "<a href=\"$0\">$0</a>")
+
+item_text(line: string) -> string =>
+    inline(line.substring(line.index_of(' ') + 1).trim())
+
+list_items(lines: string[]) -> string =>
+    lines |> map(line => "<li>{item_text(line)}</li>") |> join("\n")
+
+render(kind: Kind, lines: string[]) -> string =>
+    case kind
+    when HEADLINE then
+        "<h1 style=\"text-align: center\">{inline(lines[0].trim())}</h1>"
+    when SECTION then "<h2>{inline(lines[0])}</h2>"
+    when BULLET then "<ul>\n{list_items(lines)}\n</ul>"
+    when NUMBERED then "<ol>\n{list_items(lines)}\n</ol>"
+    when TEXT then
+        "<p>{inline(lines |> map(line => line.trim()) |> join(" "))}</p>"
+    else ""
+    esac
+
+let runs_of_lines = [TEXT, BULLET, NUMBERED] |> SET()
+
+let lines =
+    IO.File.read_all_lines("input.txt")
+        |> map(line => (kind = kind_of(line), text = line))
+
+let title =
+    if let headline = lines |> find(line => line.kind == HEADLINE) then
+        escaped(headline.text.trim())
+    else "Untitled"
+    fi
+
+let body =
+    lines
+        |> group((above, below) =>
+            above.kind == below.kind /\ above.kind ~ runs_of_lines
+        )
+        |> map(run =>
+            render(run[0].kind, run |> map(line => line.text) |> list())
+        )
+        |> filter(html => html.length > 0)
+        |> join("\n")
+
+write_line("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+write_line("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\"")
+write_line("    \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">")
+write_line("<html xmlns=\"http://www.w3.org/1999/xhtml\" xml:lang=\"en\">")
+write_line("<head><title>{title}</title></head>")
+write_line("<body>")
+write_line(body)
+write_line("</body>")
+write_line("</html>")

@@ -1,0 +1,28 @@
+use default
+
+integer_root(n: int, x: bigint) -> bigint =>
+    if x < 2n then x
+    else
+        let
+            start = 1n << int((x.get_bit_length() + n - 1) / n),
+            settled =
+                start
+                    |> iterate(r => ((n - 1) * r + x / r ** (n - 1)) / n)
+                    |> windows(2)
+                    |> find(pair => pair[1] >= pair[0])!
+        in
+            settled[0]
+    fi
+
+write_line("The cube root of 8 is {integer_root(3, 8n)}")
+write_line("The cube root of 9 is {integer_root(3, 9n)}")
+write_line(
+    "The square root of 2 * 10^18 is {integer_root(2, 2n * 10n ** 18)}"
+)
+
+write_line()
+write_line("The first 2,001 digits of the square root of two:")
+
+"{integer_root(2, 2n * 100n ** 2000)}"
+    |> chunk(100)
+    |> each(row => write_line(row |> string()))

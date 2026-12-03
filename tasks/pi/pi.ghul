@@ -1,0 +1,36 @@
+use default
+use IO.Std.write
+
+pi_digits() -> bigint{} is
+    let q mut = 1n, r mut = 0n, t mut = 1n
+    let k mut = 1n, n mut = 3n, l mut = 3n
+
+    while true do
+        if 4n * q + r - t < n * t then
+            yield n
+
+            (r, n) = (10n * (r - n * t), 10n * (3n * q + r) / t - 10n * n)
+            q = q * 10n
+        else
+            (q, r, t, k, n, l) = (
+                q * k,
+                (2n * q + r) * l,
+                t * l,
+                k + 1n,
+                (q * (7n * k + 2n) + r * l) / (t * l),
+                l + 2n
+            )
+        fi
+    od
+si
+
+let shown =
+    if args.count > 0 then pi_digits() |> take(int.parse(args[0]))
+    else pi_digits()
+    fi
+
+for (at, digit) in shown |> index() do
+    write(if at == 1 then ".{digit}" else "{digit}" fi)
+od
+
+write_line("")
