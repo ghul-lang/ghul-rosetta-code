@@ -1,6 +1,6 @@
 use default
 
-signature(n: int) => digits(n) |> sort() |> join()
+signature(n: int) => n |> digits() |> sort() |> join()
 
 has_permuted_multiples(n: int) =>
     2::6 |> all(k => signature(k * n) =~ signature(n))
