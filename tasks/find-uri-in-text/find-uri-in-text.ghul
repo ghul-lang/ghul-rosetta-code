@@ -1,0 +1,44 @@
+use default
+use Text.Regex
+
+let candidate = Regex("[A-Za-z][-A-Za-z0-9+.]*:[^\\s<>\"]+")
+
+let delimiters = ".,;'?!:"
+
+unbalanced(uri: string) -> bool =>
+    uri.ends_with(")") /\
+    (uri |> count(* == ')')) > (uri |> count(* == '('))
+
+delimits(uri: string) -> bool =>
+    delimiters.contains(uri[uri.length - 1]) \/ unbalanced(uri)
+
+trimmed(uri: string) -> string =>
+    if delimits(uri) then
+        trimmed(uri.substring(0, uri.length - 1))
+    else
+        uri
+    fi
+
+find_uris(text: string) -> string{} =>
+    candidate.matches(text) |> map(found => trimmed(found.value))
+
+let text =
+    "this URI contains an illegal character, parentheses and a misplaced "
+    "full stop:\n"
+    "http://en.wikipedia.org/wiki/Erich_Kästner_(camera_designer). "
+    "(which is handled by http://mediawiki.org/).\n"
+    "and another one just to confuse the parser: "
+    "http://en.wikipedia.org/wiki/-)\n"
+    "\")\" is handled the wrong way by the mediawiki parser.\n"
+    "ftp://domain.name/path(balanced_brackets)/foo.html\n"
+    "ftp://domain.name/path(balanced_brackets)/ending.in.dot.\n"
+    "ftp://domain.name/path(unbalanced_brackets/ending.in.dot.\n"
+    "leading junk ftp://domain.name/path/embedded?punct/uation.\n"
+    "leading junk ftp://domain.name/dangling_close_paren)\n"
+    "if you have other interesting URIs for testing, please add them "
+    "here:\n"
+    "http://www.example.org/foo.html#enthält_Unicode-Fragment, "
+    "mailto:John.Doe@example.com and "
+    "urn:oasis:names:specification:docbook:dtd:xml:4.1.2;\n"
+
+text |> find_uris() |> each(write_line(*))
