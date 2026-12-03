@@ -93,17 +93,17 @@ permute(bits: ulong, width: int, table: int[]) -> ulong =>
             (result << 1) | ((bits >> (width - position)) & 1ul)
         )
 
-rotate_left(half: ulong, count: int) -> ulong =>
-    ((half << count) | (half >> (28 - count))) & 0xFFFFFFFul
+rotate_left(half: ulong, places: int) -> ulong =>
+    ((half << places) | (half >> (28 - places))) & 0xFFFFFFFul
 
 subkeys(key: ulong) -> ulong[] =>
     let chosen = permute(key, 64, first_choice) in
     shifts
         |> scan(
             (chosen >> 28, chosen & 0xFFFFFFFul),
-            ((left, right), count) => (
-                rotate_left(left, count),
-                rotate_left(right, count)
+            ((left, right), places) => (
+                rotate_left(left, places),
+                rotate_left(right, places)
             )
         )
         |> skip(1)
