@@ -1,7 +1,6 @@
 use default
 
-// count occurrences of each digit in e (2.71828...)
-let e_str =
+let e =
     "2.71828182845904523536028747135266249775724709369995957496696762772407"
     "6630353547594571382178525166427427466391932003059921817413596629043572"
     "9003342952605956307381323286279434907632338298807531952510190115738341"
@@ -14,12 +13,9 @@ let e_str =
     "7932068328237646480429531180232878250981945581530175671736133206981125"
     "0996181881593041690351598888519345807273866738589422879228499892086805"
     "8257492796104841984443634602779318002607693"
-let counts mut = LIST[int](repeat(0, 10))
-for ch in e_str do
-    if ch >= '0' /\ ch <= '9' then
-        counts[int(ch) - int('0')] = counts[int(ch) - int('0')] + 1
-    fi
-od
-for d in 0..10 do
-    write_line("{d}: {counts[d]}")
+
+let counts = e |> filter(c => c ~ '0'::'9') |> frequencies()
+
+for (digit, count) in counts |> sort_by(p => p.key) do
+    write_line("{digit}: {count}")
 od
