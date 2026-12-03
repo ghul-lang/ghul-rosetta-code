@@ -1,0 +1,8 @@
+use default
+
+ones_then_three(n: int) -> long =>
+    long.parse("{repeat('1', n) |> string()}3")
+
+0..8
+    |> map(ones_then_three)
+    |> each(value => write_line("{value} {value * value}"))

@@ -1,0 +1,18 @@
+use default
+use Ghul.NumberTheory.*
+
+let numbers =
+    1..200
+        |> filter(n => is_prime(digit_sum(n, 2)))
+        |> filter(n => is_prime(digit_sum(n, 3)))
+        |> list()
+
+write_line(
+    "Numbers below 200 whose binary and ternary digit sums are prime:"
+)
+
+numbers
+    |> chunk(14)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line("{numbers.count} such numbers found")

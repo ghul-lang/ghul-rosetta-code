@@ -1,0 +1,21 @@
+use default
+use Ghul.NumberTheory.*
+
+reversed(n: int) -> int =>
+    n
+        |> digits()
+        |> reverse()
+        |> reduce(0, (total, digit) => total * 10 + digit)
+
+is_special(n: int) -> bool =>
+    n |> divisors() |> all(d => reversed(n) % reversed(d) == 0)
+
+let specials = 1..200 |> filter(is_special) |> list()
+
+write_line("Numbers below 200 where reverse(d) divides reverse(n):")
+
+specials
+    |> chunk(18)
+    |> each(row => write_line(row |> map(n => "{n,4}") |> join("")))
+
+write_line("{specials.count} such numbers found")

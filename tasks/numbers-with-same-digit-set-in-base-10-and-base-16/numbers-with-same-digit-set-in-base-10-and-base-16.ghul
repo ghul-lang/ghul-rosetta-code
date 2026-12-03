@@ -1,0 +1,19 @@
+use default
+
+same_digit_set(n: int) -> bool =>
+    let
+        decimal = n |> digits() |> SET(),
+        hexadecimal = n |> digits(16) |> SET()
+    in
+        decimal.count == hexadecimal.count /\
+        decimal |> all(hexadecimal.contains(*))
+
+let numbers = 0..100000 |> filter(same_digit_set) |> list()
+
+write_line("Numbers below 100,000 with the same digits in decimal and hex:")
+
+numbers
+    |> chunk(10)
+    |> each(row => write_line(row |> map(n => "{n,6}") |> join("")))
+
+write_line("{numbers.count} such numbers found")

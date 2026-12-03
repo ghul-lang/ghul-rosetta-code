@@ -1,0 +1,23 @@
+use default
+
+is_consonant(letter: char) -> bool => !"aeiou".contains(letter)
+
+pig_latin(word: string) -> string =>
+    let
+        rest = word |> skip_while(is_consonant) |> string(),
+        start = word |> take_while(is_consonant) |> string()
+    in
+        "{rest}{start}ay"
+
+let sentences = [
+    "pig",
+    "hello",
+    "hello world",
+    "rosetta code",
+    "the quick brown fox jumps over the lazy dog",
+    "by the way"
+]
+
+for sentence in sentences do
+    write_line(sentence |> words() |> map(pig_latin) |> join(" "))
+od

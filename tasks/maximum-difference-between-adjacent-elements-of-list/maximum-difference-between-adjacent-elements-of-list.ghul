@@ -1,0 +1,10 @@
+use default
+
+let numbers = [1, 8, 2, -3, 0, 1, 1, -2.3, 0, 5.5, 8, 6, 2, 9, 11, 10, 3]
+
+let pairs = numbers |> pairwise() |> list()
+let largest = pairs |> map((a, b) => abs(a - b)) |> max()!
+
+for (a, b) in pairs |> filter((a, b) => abs(a - b) == largest) do
+    write_line("{a},{b} ==> {largest}")
+od

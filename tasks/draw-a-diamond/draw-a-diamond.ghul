@@ -1,0 +1,54 @@
+use default
+use Raster.IMAGE
+use Raster.SHAPES
+
+use Point = (x: double, y: double)
+
+let apex = (0.0, -4.5)
+
+let facets: (points: Point[], light: double)[] = [
+    (
+        points = [(-2.0, 2.0), (2.0, 2.0), (1.4, 2.7), (-1.4, 2.7)],
+        light = 0.95
+    ),
+    (points = [(-4.0, 0.0), (-2.0, 2.0), (-2.0, 0.0)], light = 0.7),
+    (points = [(-2.0, 0.0), (-2.0, 2.0), (0.0, 0.0)], light = 0.55),
+    (points = [(-2.0, 2.0), (2.0, 2.0), (0.0, 0.0)], light = 0.85),
+    (points = [(0.0, 0.0), (2.0, 2.0), (2.0, 0.0)], light = 0.4),
+    (points = [(2.0, 0.0), (2.0, 2.0), (4.0, 0.0)], light = 0.3),
+    (points = [(-4.0, 0.0), (-2.0, 0.0), apex], light = 0.6),
+    (points = [(-2.0, 0.0), (0.0, 0.0), apex], light = 0.45),
+    (points = [(0.0, 0.0), (2.0, 0.0), apex], light = 0.25),
+    (points = [(2.0, 0.0), (4.0, 0.0), apex], light = 0.15)
+]
+
+let image = IMAGE(400, 360)
+
+image.view(-5.0, -5.0, 5.0, 4.0)
+image.clear(250ub, 250ub, 247ub)
+
+let shapes = SHAPES()
+
+for (points, light) in facets do
+    shapes.add(
+        points,
+        ubyte(15.0 + 210.0 * light),
+        ubyte(45.0 + 200.0 * light),
+        ubyte(130.0 + 125.0 * light)
+    )
+od
+
+image.fill(shapes)
+
+image.color(10ub, 30ub, 90ub)
+image.stroke(2.0)
+
+for (points, _) in facets do
+    image.line(points ++ [points[0]] |> list())
+od
+
+write_line("a diamond of {facets.count} facets")
+
+image.write("diamond.png")
+
+image.show("diamond.png")

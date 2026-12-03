@@ -1,0 +1,25 @@
+use default
+use Ghul.inspect
+
+lcp(words: string[]) -> string =>
+    words
+        |> transpose()
+        |> take_while(column => column |> distinct() |> count() == 1)
+        |> map(column => column[0])
+        |> string()
+
+let tests = [
+    ["interspecies", "interstellar", "interstate"],
+    ["throne", "throne"],
+    ["throne", "dungeon"],
+    ["throne", "", "throne"],
+    ["cheese"],
+    [""],
+    [],
+    ["prefix", "suffix"],
+    ["foo", "foobar"]
+]
+
+for words in tests do
+    write_line("lcp({inspect(words)}) = \"{lcp(words)}\"")
+od
