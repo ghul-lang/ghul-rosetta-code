@@ -1,0 +1,19 @@
+use default
+use Raster.IMAGE
+
+let random = Ghul.Random(20260908)
+
+let image = IMAGE(640, 480)
+
+let x = random.next(640)
+let y = random.next(480)
+
+image.clear(0ub, 0ub, 0ub)
+image.color(255ub, 255ub, 0ub)
+image.set_pixel(x, y)
+
+image.write("pixel.png")
+
+write_line("yellow pixel at ({x}, {y})")
+
+image.show("pixel.png")
