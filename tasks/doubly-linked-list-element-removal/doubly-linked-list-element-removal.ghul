@@ -1,0 +1,72 @@
+use default
+
+class NODE[T](value: T) is
+    next: NODE[T]?
+    previous: NODE[T]?
+
+    insert_after(value: T) -> NODE[T] is
+        let inserted = NODE(value)
+
+        inserted.previous = self
+        inserted.next = next
+
+        if let following = next then
+            following.previous = inserted
+        fi
+
+        next = inserted
+
+        inserted
+    si
+
+    remove() is
+        if let preceding = previous then
+            preceding.next = next
+        fi
+
+        if let following = next then
+            following.previous = previous
+        fi
+
+        next = null
+        previous = null
+    si
+
+    forwards() -> T{} is
+        let cursor: NODE[T]? mut = self
+
+        while let node = cursor do
+            yield node.value
+            cursor = node.next
+        od
+    si
+
+    backwards() -> T{} is
+        let cursor: NODE[T]? mut = self
+
+        while let node = cursor do
+            yield node.value
+            cursor = node.previous
+        od
+    si
+si
+
+let first = NODE(1)
+let second = first.insert_after(2)
+let third = second.insert_after(3)
+let fourth = third.insert_after(4)
+let fifth = fourth.insert_after(5)
+
+write_line("{first.forwards()} {fifth.backwards()}")
+
+third.remove()
+
+write_line("{first.forwards()} {fifth.backwards()}")
+
+fifth.remove()
+
+write_line("{first.forwards()} {fourth.backwards()}")
+
+first.remove()
+
+write_line("{second.forwards()} {fourth.backwards()}")
