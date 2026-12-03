@@ -1,0 +1,46 @@
+use default
+use System.Xml.Linq
+
+let animate = XName.get("animate")
+
+seconds(text: string) -> double => double.parse(text.trim_end(['s']))
+
+attribute_of(element: XElement, name: string) -> string =>
+    element.attribute(XName.get(name))!.value
+
+blend(animation: XElement, time: double) -> string =>
+    let
+        begin = seconds(attribute_of(animation, "begin")),
+        duration = seconds(attribute_of(animation, "dur")),
+        progress = max(0.0, min(1.0, (time - begin) / duration)),
+        from_values =
+            attribute_of(animation, "from")
+                |> words()
+                |> map(double.parse(*)),
+        to_values =
+            attribute_of(animation, "to") |> words() |> map(double.parse(*))
+    in
+        zip(from_values, to_values)
+            |> map((start, finish) => start + (finish - start) * progress)
+            |> map(value => "{value:0.####}")
+            |> join(" ")
+
+frame(source: XDocument, time: double) -> XDocument is
+    let copy = XDocument(source)
+
+    for animation in copy.descendants(animate) |> ARRAY() do
+        let name = XName.get(attribute_of(animation, "attributeName"))
+
+        animation.parent!.set_attribute_value(name, blend(animation, time))
+        animation.remove()
+    od
+
+    copy
+si
+
+let source = XDocument.parse(IO.File.read_all_text("scene.smil"))
+
+for time in [0.0, 2.0, 10.0] do
+    write_line("At t = {time} seconds:")
+    write_line("{frame(source, time).root!.elements() |> first()!}")
+od
