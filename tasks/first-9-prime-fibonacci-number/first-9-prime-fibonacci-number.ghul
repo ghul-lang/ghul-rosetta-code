@@ -1,12 +1,8 @@
 use default
 use Ghul.NumberTheory.*
 
-let primes =
-    iterate((1L, 1L), (a, b) => (b, a + b))
-        |> map((a, b) => a)
-        |> filter(is_prime)
-        |> take(9)
-
-for p in primes do
-    write_line("{p}")
-od
+iterate((1L, 1L), (a, b) => (b, a + b))
+    |> map((a, _) => a)
+    |> filter(is_prime)
+    |> take(9)
+    |> each(p => write_line("{p}"))
