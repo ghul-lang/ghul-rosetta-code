@@ -1,0 +1,267 @@
+use default
+
+use Basic = (row: int, column: int, amount: int)
+
+north_west_corner(
+    supply: int[],
+    demand: int[],
+    row: int,
+    column: int
+) -> Basic{} is
+    let amount = min(supply[row], demand[column])
+
+    yield (row = row, column = column, amount = amount)
+
+    let remaining_supply = supply[row] - amount
+    let remaining_demand = demand[column] - amount
+    let last_row = row == supply.count - 1
+    let last_column = column == demand.count - 1
+
+    if !(last_row /\ last_column) then
+        let next_supply =
+            supply
+                |> index()
+                |> map((i, s) =>
+                    if i == row then remaining_supply else s fi
+                )
+                |> list()
+        let next_demand =
+            demand
+                |> index()
+                |> map((j, d) =>
+                    if j == column then remaining_demand else d fi
+                )
+                |> list()
+
+        if remaining_supply == 0 /\ !last_row then
+            yield in north_west_corner(
+                next_supply,
+                next_demand,
+                row + 1,
+                column
+            )
+        else
+            yield in north_west_corner(
+                next_supply,
+                next_demand,
+                row,
+                column + 1
+            )
+        fi
+    fi
+si
+
+potentials(basis: Basic[], costs: int[][]) -> (
+    rows: int[],
+    columns: int[]
+) is
+    let rows = repeat(0, costs.count) |> LIST()
+    let columns = repeat(0, costs[0].count) |> LIST()
+    let row_known = repeat(false, costs.count) |> LIST()
+    let column_known = repeat(false, costs[0].count) |> LIST()
+
+    row_known[0] = true
+
+    let progress mut = true
+
+    while progress do
+        progress = false
+
+        for cell in basis do
+            if row_known[cell.row] /\ !column_known[cell.column] then
+                columns[cell.column] =
+                    costs[cell.row][cell.column] - rows[cell.row]
+                column_known[cell.column] = true
+                progress = true
+            elif column_known[cell.column] /\ !row_known[cell.row] then
+                rows[cell.row] =
+                    costs[cell.row][cell.column] - columns[cell.column]
+                row_known[cell.row] = true
+                progress = true
+            fi
+        od
+    od
+
+    (rows = rows, columns = columns)
+si
+
+use Position = (row: int, column: int)
+
+cycle_from(path: Position[], horizontal: bool, cells: Position[]) =>
+    let
+        current = path[path.count - 1],
+        start = path[0],
+        moves =
+            cells
+                |> filter(cell =>
+                    if horizontal then
+                        cell.row == current.row /\
+                        cell.column != current.column
+                    else
+                        cell.column == current.column /\
+                        cell.row != current.row
+                    fi
+                )
+                |> filter(cell => path |> all(visited => visited !~ cell))
+    in
+        moves
+            |> find_map(cell =>
+                let extended = path |> cat([cell]) |> list() in
+                if horizontal /\ cell.column == start.column then
+                    extended
+                else
+                    cycle_from(extended, !horizontal, cells)
+                fi
+            )
+
+shift_of(cycle: Position[], cell: Basic, theta: int) -> int =>
+    let rank =
+        cycle
+            |> find_index(position =>
+                position =~ (row = cell.row, column = cell.column)
+            )
+    in
+    case rank
+    when null then 0
+    else if rank! % 2 == 0 then theta else -theta fi
+    esac
+
+improve(basis: Basic[], costs: int[][]) -> Basic[]? is
+    let (rows, columns) = potentials(basis, costs)
+    let occupied =
+        basis
+            |> map(cell => (row = cell.row, column = cell.column))
+            |> list()
+
+    let entering = [
+        (row = i, column = j, change = costs[i][j] - rows[i] - columns[j])
+        for i in 0..costs.count
+        for j in 0..costs[0].count
+        if occupied |> all(cell => cell !~ (row = i, column = j))
+    ]
+        |> min_by(candidate => candidate.change)
+
+    if let best = entering /\ best.change < 0 then
+        let start = (row = best.row, column = best.column)
+        let cycle = cycle_from([start], true, occupied)!
+        let reducing =
+            cycle
+                |> index()
+                |> filter((i, _) => i % 2 == 1)
+                |> map((_, position) => position)
+                |> list()
+        let amounts =
+            reducing
+                |> map(position =>
+                    basis
+                        |> find(cell =>
+                            cell.row == position.row /\
+                            cell.column == position.column
+                        )!
+                )
+                |> list()
+        let theta = amounts |> map(cell => cell.amount) |> min()!
+        let leaving = amounts |> find(cell => cell.amount == theta)!
+
+        basis
+            |> filter(cell =>
+                cell.row != leaving.row \/ cell.column != leaving.column
+            )
+            |> map(cell => (
+                row = cell.row,
+                column = cell.column,
+                amount = cell.amount + shift_of(cycle, cell, theta)
+            ))
+            |> cat([
+                (row = start.row, column = start.column, amount = theta)
+            ])
+            |> list()
+    fi
+si
+
+optimise(basis: Basic[], costs: int[][]) -> Basic[] =>
+    if let better = improve(basis, costs) then
+        optimise(better, costs)
+    else
+        basis
+    fi
+
+solve(title: string, supply: int[], demand: int[], costs: int[][]) is
+    let surplus = (supply |> sum()) - (demand |> sum())
+
+    let balanced_supply =
+        if surplus < 0 then
+            supply |> cat([-surplus]) |> list()
+        else
+            supply
+        fi
+    let balanced_demand =
+        if surplus > 0 then
+            demand |> cat([surplus]) |> list()
+        else
+            demand
+        fi
+    let balanced_costs =
+        (
+            if surplus < 0 then
+                costs |> cat([repeat(0, demand.count) |> list()]) |> list()
+            else
+                costs
+            fi
+        )
+            |> map(row =>
+                if surplus > 0 then row |> cat([0]) |> list() else row fi
+            )
+            |> list()
+
+    let plan = optimise(
+        north_west_corner(balanced_supply, balanced_demand, 0, 0) |> list(),
+        balanced_costs
+    )
+
+    write_line(title)
+
+    for i in 0..balanced_supply.count do
+        let cells =
+            0..balanced_demand.count
+                |> map(j =>
+                    let cell =
+                        plan
+                            |> find(basic =>
+                                basic.row == i /\ basic.column == j
+                            )
+                    in
+                    if let shipped = cell /\ shipped.amount > 0 then
+                        "{shipped.amount,4}"
+                    else
+                        "   -"
+                    fi
+                )
+
+        write_line(cells |> join(""))
+    od
+
+    let total =
+        plan
+            |> map(cell =>
+                cell.amount * balanced_costs[cell.row][cell.column]
+            )
+            |> sum()
+
+    write_line("Total cost: {total}")
+    write_line("")
+si
+
+solve("Example", [25, 35], [20, 30, 10], [[3, 5, 7], [3, 2, 5]])
+solve(
+    "More supply than demand",
+    [12, 40, 33],
+    [20, 30, 10],
+    [[3, 5, 7], [2, 4, 6], [9, 1, 8]]
+)
+solve(
+    "More demand than supply",
+    [14, 10, 15, 12],
+    [10, 15, 12, 15],
+    [[10, 30, 25, 15], [20, 15, 20, 10], [10, 30, 20, 20], [30, 40, 35, 45]]
+)

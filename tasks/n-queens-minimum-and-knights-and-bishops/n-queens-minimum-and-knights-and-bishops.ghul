@@ -1,0 +1,166 @@
+use default
+use Ghul.Math.BitOperations
+
+enum Piece is
+    QUEEN,
+    BISHOP,
+    KNIGHT
+si
+
+use Mask = (low: ulong, high: ulong)
+
+|(a: Mask, b: Mask) -> Mask => (low = a.low | b.low, high = a.high | b.high)
+
+&(a: Mask, b: Mask) -> Mask => (low = a.low & b.low, high = a.high & b.high)
+
+without(a: Mask, b: Mask) -> Mask => (
+    low = a.low & \b.low,
+    high = a.high & \b.high
+)
+
+single(square: int) -> Mask =>
+    if square < 64 then
+        (low = 1uL << square, high = 0uL)
+    else
+        (low = 0uL, high = 1uL << (square - 64))
+    fi
+
+has(mask: Mask, square: int) -> bool =>
+    (mask & single(square)) !~ (low = 0uL, high = 0uL)
+
+size(mask: Mask) -> int =>
+    BitOperations.pop_count(mask.low) + BitOperations.pop_count(mask.high)
+
+attacks(piece: Piece, from: int, to: int, n: int) -> bool =>
+    let
+        rows = abs(from / n - to / n),
+        columns = abs(from % n - to % n)
+    in
+        case piece
+        when Piece.QUEEN then rows == 0 \/ columns == 0 \/ rows == columns
+        when Piece.BISHOP then rows == columns
+        when Piece.KNIGHT then rows * columns == 2
+        esac
+
+reach(piece: Piece, n: int, square: int) -> Mask =>
+    0..n * n
+        |> filter(other =>
+            other == square \/ attacks(piece, square, other, n)
+        )
+        |> map(single)
+        |> reduce((low = 0uL, high = 0uL), (total, mask) => total | mask)
+
+search(
+    reaches: Mask[],
+    everything: Mask,
+    best_reach: int,
+    covered: Mask,
+    remaining: int,
+    placed: int[]
+) =>
+    let uncovered = without(everything, covered) in
+    if size(uncovered) == 0 then
+        placed
+    elif remaining == 0 \/ size(uncovered) > remaining * best_reach then
+        null
+    else
+        let target =
+            0..reaches.count |> find(square => has(uncovered, square))!
+        in
+        0..reaches.count
+            |> filter(square =>
+                has(reaches[target], square) /\ !has(covered, square)
+            )
+            |> find_map(square =>
+                search(
+                    reaches,
+                    everything,
+                    best_reach,
+                    covered | reaches[square],
+                    remaining - 1,
+                    [square] |> cat(placed) |> list()
+                )
+            )
+    fi
+
+minimum_for(piece: Piece, n: int, squares: int[]) -> int[] =>
+    let
+        reaches = 0..n * n |> map(reach(piece, n, *)) |> list(),
+        everything =
+            squares
+                |> map(square => reaches[square])
+                |> reduce(
+                    (low = 0uL, high = 0uL),
+                    (total, mask) => total | mask
+                ),
+        widest = squares |> map(square => size(reaches[square])) |> max(),
+        best_reach = widest ?? 0
+    in
+        from(1)
+            |> find_map(limit =>
+                search(
+                    reaches,
+                    everything,
+                    best_reach,
+                    (low = 0uL, high = 0uL),
+                    limit,
+                    []
+                )
+            )!
+
+minimum(piece: Piece, n: int) -> int[] =>
+    let squares = 0..n * n |> list() in
+    if piece == Piece.BISHOP then
+        [0, 1]
+            |> flat_map(colour =>
+                minimum_for(
+                    piece,
+                    n,
+                    squares
+                        |> filter(s => (s / n + s % n) % 2 == colour)
+                        |> list()
+                )
+            )
+            |> list()
+    else
+        minimum_for(piece, n, squares)
+    fi
+
+board(placed: int[], n: int, symbol: string) -> string =>
+    0..n
+        |> map(row =>
+            0..n
+                |> map(column =>
+                    if placed |> any(* == row * n + column) then
+                        symbol
+                    else
+                        "."
+                    fi
+                )
+                |> join(" ")
+        )
+        |> join("\n")
+
+let pieces = [
+    (Piece.QUEEN, "Queens", "Q"),
+    (Piece.BISHOP, "Bishops", "B"),
+    (Piece.KNIGHT, "Knights", "N")
+]
+
+for (piece, name, symbol) in pieces do
+    write_line(name)
+
+    for n in 1::10 do
+        let placed = minimum(piece, n)
+
+        write_line("{n,2} x {n,-2} : {placed.count}")
+
+        if n == 8 /\ piece != Piece.KNIGHT then
+            write_line("")
+            write_line(board(placed, n, symbol))
+            write_line("")
+        fi
+    od
+
+    write_line("")
+od

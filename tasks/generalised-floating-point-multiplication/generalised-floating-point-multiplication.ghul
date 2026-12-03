@@ -1,0 +1,361 @@
+use default
+
+struct Radix(
+    base: int public,
+    balanced: bool public,
+    alphabet: string public
+) is
+    lowest: int => if balanced then -(base / 2) else 0 fi
+
+    zero_index: int => if balanced then base / 2 else 0 fi
+si
+
+let balanced_ternary = Radix(3, true, "-0+")
+let septemvigesimal = Radix(27, false, "0123456789ABCDEFGHIJKLMNOPQ")
+let balanced_27 = Radix(27, true, "MLKJIHGFEDCBA0abcdefghijklm")
+
+floor_mod(value: int, modulus: int) -> int =>
+    ((value % modulus) + modulus) % modulus
+
+struct Real(
+    radix: Radix public,
+    digits: int[] public,
+    places: int public,
+    negative: bool public
+)
+
+normalised(radix: Radix, raw: int[], places: int) -> Real =>
+    let (digits, carry) = carried(radix, raw) in
+    if !radix.balanced /\ carry < 0 then
+        let negated = normalised(
+            radix,
+            raw |> map(x => -x) |> list(),
+            places
+        )
+        in
+        Real(radix, negated.digits, negated.places, true)
+    else
+        trimmed(radix, digits, places, false)
+    fi
+
+carried(radix: Radix, raw: int[]) -> (int[], int) is
+    let result = LIST[int]()
+    let carry mut = 0
+
+    for x in raw do
+        let total = x + carry
+        let digit =
+            floor_mod(total - radix.lowest, radix.base) + radix.lowest
+
+        result.add(digit)
+        carry = (total - digit) / radix.base
+    od
+
+    while carry != 0 /\ (radix.balanced \/ carry > 0) do
+        let digit =
+            floor_mod(carry - radix.lowest, radix.base) + radix.lowest
+
+        result.add(digit)
+        carry = (carry - digit) / radix.base
+    od
+
+    (result, carry)
+si
+
+trimmed(radix: Radix, digits: int[], places: int, negative: bool) -> Real =>
+    let
+        low_zeros = digits |> take_while(* == 0) |> count(),
+        high_zeros = digits |> reverse() |> take_while(* == 0) |> count(),
+        kept =
+            digits
+                |> skip(low_zeros)
+                |> take(digits.count - low_zeros - high_zeros)
+                |> list()
+    in
+        if kept.count == 0 then
+            Real(radix, [], 0, false)
+        else
+            Real(radix, kept, places - low_zeros, negative)
+        fi
+
+signed_digits(a: Real) -> int[] =>
+    if a.negative then a.digits |> map(d => -d) |> list() else a.digits fi
+
+aligned(a: Real, places: int) -> int[] =>
+    repeat(0, places - a.places) |> cat(signed_digits(a)) |> list()
+
++(a: Real, b: Real) -> Real =>
+    let
+        places = max(a.places, b.places),
+        left = aligned(a, places),
+        right = aligned(b, places),
+        width = max(left.count, right.count)
+    in
+        normalised(
+            a.radix,
+            0..width
+                |> map(i =>
+                    (if i < left.count then left[i] else 0 fi) +
+                    (if i < right.count then right[i] else 0 fi)
+                )
+                |> list(),
+            places
+        )
+
+negate(a: Real) -> Real =>
+    if a.radix.balanced then
+        Real(a.radix, a.digits |> map(d => -d) |> list(), a.places, false)
+    else
+        Real(a.radix, a.digits, a.places, a.digits.count > 0 /\ !a.negative)
+    fi
+
+-(a: Real, b: Real) -> Real => a + negate(b)
+
+*(a: Real, b: Real) -> Real =>
+    let
+        left = signed_digits(a),
+        right = signed_digits(b)
+    in
+        normalised(
+            a.radix,
+            0..left.count + right.count
+                |> map(k =>
+                    0..left.count
+                        |> filter(i => k - i >= 0 /\ k - i < right.count)
+                        |> map(i => left[i] * right[k - i])
+                        |> sum()
+                )
+                |> list(),
+            a.places + b.places
+        )
+
+zero(radix: Radix) -> Real => Real(radix, [], 0, false)
+
+from_bigint(radix: Radix, value: bigint) -> Real =>
+    let
+        base = bigint(radix.base),
+        magnitude = if value < 0n then -value else value fi,
+        digits =
+            iterate(magnitude, n => n / base)
+                |> take_while(n => n !~ 0n)
+                |> map(n => int(n % base))
+                |> list()
+    in
+        if radix.balanced then
+            normalised(
+                radix,
+                if value < 0n then
+                    digits |> map(d => -d) |> list()
+                else
+                    digits
+                fi,
+                0
+            )
+        else
+            let result = normalised(radix, digits, 0) in
+            Real(radix, result.digits, result.places, value < 0n)
+        fi
+
+to_bigint(a: Real) -> bigint =>
+    let
+        base = bigint(a.radix.base),
+        total =
+            a.digits
+                |> reverse()
+                |> reduce(0n, (sum_so_far, digit) =>
+                    sum_so_far * base + bigint(digit)
+                )
+    in
+        (if a.negative then -total else total fi) *
+        pow(base, max(-a.places, 0)) /
+        pow(base, max(a.places, 0))
+
+from_text(radix: Radix, text: string) -> Real =>
+    let
+        negated = !radix.balanced /\ text.length > 0 /\ text[0] == '-',
+        body = if negated then text.substring(1) else text fi,
+        point = body.index_of('.'),
+        whole = if point < 0 then body else body.substring(0, point) fi,
+        fraction = if point < 0 then "" else body.substring(point + 1) fi,
+        value =
+            "{whole}{fraction}"
+                |> reverse()
+                |> map(c => radix.alphabet.index_of(c) - radix.zero_index)
+                |> list(),
+        result = normalised(radix, value, fraction.length)
+    in
+        if negated then negate(result) else result fi
+
+to_text(a: Real) -> string =>
+    if a.digits.count == 0 then
+        "{a.radix.alphabet[a.radix.zero_index]}"
+    else
+        let
+            zero_digit = a.radix.alphabet[a.radix.zero_index],
+            written =
+                a.digits
+                    |> reverse()
+                    |> map(d => a.radix.alphabet[d + a.radix.zero_index])
+                    |> string(),
+            leading_zeros =
+                repeat(zero_digit, max(a.places - a.digits.count, 0))
+                    |> string(),
+            padded = "{leading_zeros}{written}",
+            whole = padded.substring(0, padded.length - max(a.places, 0)),
+            fraction = padded.substring(padded.length - max(a.places, 0)),
+            trailing_zeros =
+                repeat(zero_digit, max(-a.places, 0)) |> string(),
+            body =
+                if a.places > 0 then
+                    "{whole.pad_left(1, zero_digit)}.{fraction}"
+                else
+                    "{padded}{trailing_zeros}"
+                fi
+        in
+            if a.negative then "-{body}" else body fi
+    fi
+
+from_rational(
+    radix: Radix,
+    numerator: bigint,
+    denominator: bigint,
+    places: int
+) -> Real =>
+    let
+        magnitude = if numerator < 0n then -numerator else numerator fi,
+        scaled =
+            (
+                2n * magnitude * pow(bigint(radix.base), places) +
+                denominator
+            ) /
+            (2n * denominator),
+        whole = from_bigint(radix, scaled),
+        shifted = Real(radix, whole.digits, whole.places + places, false)
+    in
+        if numerator < 0n then negate(shifted) else shifted fi
+
+numerator_of(a: Real) -> bigint =>
+    let
+        base = bigint(a.radix.base),
+        total =
+            a.digits
+                |> reverse()
+                |> reduce(0n, (acc, digit) => acc * base + bigint(digit))
+    in
+        (if a.negative then -total else total fi) *
+        pow(base, max(-a.places, 0))
+
+denominator_of(a: Real) -> bigint =>
+    pow(bigint(a.radix.base), max(a.places, 0))
+
+from_double(radix: Radix, x: double, places: int) -> Real =>
+    let
+        bits = Ghul.Math.BitConverter.double_to_int64_bits(x),
+        exponent_bits = int((bits >> 52) & 0x7FFL),
+        fraction = bits & 0xFFFFFFFFFFFFFL,
+        significand =
+            if exponent_bits == 0 then
+                fraction
+            else
+                fraction | (1L << 52)
+            fi,
+        power = (if exponent_bits == 0 then 1 else exponent_bits fi) - 1075,
+        numerator =
+            bigint(significand) *
+            pow(2n, max(power, 0)) *
+            (if bits < 0L then -1n else 1n fi),
+        denominator = pow(2n, max(-power, 0))
+    in
+        from_rational(radix, numerator, denominator, places)
+
+rounded_to(a: Real, places: int) -> Real =>
+    if a.places <= places then
+        a
+    else
+        let
+            drop = a.places - places,
+            dropped = a.digits[drop - 1],
+            bump =
+                if !a.radix.balanced /\ 2 * dropped >= a.radix.base then
+                    1
+                else
+                    0
+                fi,
+            kept = a.digits |> skip(drop) |> list(),
+            raw =
+                kept
+                    |> index()
+                    |> map((i, digit) =>
+                        if i == 0 then digit + bump else digit fi
+                    )
+                    |> list(),
+            result =
+                if kept.count == 0 then
+                    Real(a.radix, [bump], 0, false)
+                else
+                    normalised(a.radix, raw, places)
+                fi
+        in
+            if a.negative then negate(result) else result fi
+    fi
+
+fixed(a: Real, decimals: int) -> string =>
+    let
+        numerator = numerator_of(a),
+        magnitude = if numerator < 0n then -numerator else numerator fi,
+        scaled =
+            (2n * magnitude * pow(10n, decimals) + denominator_of(a)) /
+            (2n * denominator_of(a)),
+        text = "{scaled}".pad_left(decimals + 1, '0'),
+        sign = if numerator < 0n /\ scaled !~ 0n then "-" else "" fi,
+        whole = text.substring(0, text.length - decimals),
+        fraction = text.substring(text.length - decimals)
+    in
+        "{sign}{whole}.{fraction}"
+
+show(name: string, a: Real) is
+    write_line("{name} = {to_text(a)} = {fixed(a, 5)}")
+si
+
+let a = from_text(balanced_ternary, "+-0++0+.+-0++0+")
+let b = from_double(balanced_ternary, -436.436, 81)
+let c = from_text(balanced_ternary, "+-++-.+-++-")
+
+show(" a", a)
+show(" b", b)
+show(" c", c)
+write_line("")
+show("a * (b - c)", rounded_to(a * (b - c), 81))
+
+product_text(radix: Radix, i: int, j: int) -> string =>
+    to_text(from_bigint(radix, bigint(i)) * from_bigint(radix, bigint(j)))
+
+table(name: string, radix: Radix) is
+    let widest =
+        [product_text(radix, i, j) for i in 1::27 for j in 1::12]
+            |> map(text => text.length)
+            |> max()!
+
+    write_line("")
+    write_line("Multiplication table in {name}")
+
+    let header =
+        1::12 |> map(j => product_text(radix, 1, j).pad_left(widest))
+
+    let label_width = product_text(radix, 27, 1).length
+
+    write_line("{"".pad_left(label_width)}|{header |> join(" ")}")
+
+    for i in 1::27 do
+        let cells =
+            1::12 |> map(j => product_text(radix, i, j).pad_left(widest))
+
+        let label = product_text(radix, i, 1).pad_left(label_width)
+
+        write_line("{label}|{cells |> join(" ")}")
+    od
+si
+
+table("balanced ternary", balanced_ternary)
+table("septemvigesimal", septemvigesimal)
+table("balanced base 27", balanced_27)

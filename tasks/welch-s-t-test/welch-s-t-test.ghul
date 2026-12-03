@@ -1,0 +1,154 @@
+use default
+
+let lanczos = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 0.0000099843695780195716,
+    0.00000015056327351493116
+]
+
+log_gamma(x: double) -> double =>
+    if x < 0.5 then
+        log(pi / abs(sin(pi * x))) - log_gamma(1.0 - x)
+    else
+        let
+            shifted = x - 1.0,
+            corrections =
+                1..9
+                    |> map(i => lanczos[i] / (shifted + double(i)))
+                    |> sum(),
+            t = shifted + 7.5
+        in
+            0.5 * log(2.0 * pi) +
+            (shifted + 0.5) * log(t) -
+            t +
+            log(lanczos[0] + corrections)
+    fi
+
+let tiny = 0.000000000000000000000000000001
+
+nonzero(x: double) -> double => if abs(x) < tiny then tiny else x fi
+
+fraction_step(
+    a: double,
+    b: double,
+    x: double,
+    m: int,
+    c: double,
+    d: double,
+    h: double
+) -> double =>
+    let
+        twice = double(2 * m),
+        even =
+            double(m) *
+            (b - double(m)) *
+            x /
+            ((a - 1.0 + twice) * (a + twice)),
+        d1 = 1.0 / nonzero(1.0 + even * d),
+        c1 = nonzero(1.0 + even / c),
+        odd =
+            -(a + double(m)) *
+            (a + b + double(m)) *
+            x /
+            ((a + twice) * (a + 1.0 + twice)),
+        d2 = 1.0 / nonzero(1.0 + odd * d1),
+        c2 = nonzero(1.0 + odd / c1),
+        change = c2 * d2
+    in
+        if abs(change * d1 * c1 - 1.0) < 0.0000000000000003 \/ m == 500 then
+            h * d1 * c1 * change
+        else
+            fraction_step(a, b, x, m + 1, c2, d2, h * d1 * c1 * change)
+        fi
+
+continued_fraction(a: double, b: double, x: double) -> double =>
+    let d = 1.0 / nonzero(1.0 - (a + b) * x / (a + 1.0)) in
+    fraction_step(a, b, x, 1, 1.0, d, d)
+
+incomplete_beta(x: double, a: double, b: double) -> double =>
+    if x <= 0.0 then
+        0.0
+    elif x >= 1.0 then
+        1.0
+    else
+        let front = exp(
+            log_gamma(a + b) -
+            log_gamma(a) -
+            log_gamma(b) +
+            a * log(x) +
+            b * log(1.0 - x)
+        )
+        in
+        if x < (a + 1.0) / (a + b + 2.0) then
+            front * continued_fraction(a, b, x) / a
+        else
+            1.0 - front * continued_fraction(b, a, 1.0 - x) / b
+        fi
+    fi
+
+mean(values: double[]) -> double => (values |> sum()) / double(values.count)
+
+variance(values: double[]) -> double =>
+    let centre = mean(values) in
+    (values |> map(v => (v - centre) * (v - centre)) |> sum()) /
+    double(values.count - 1)
+
+welch_p_value(x: double[], y: double[]) -> double =>
+    let
+        nx = double(x.count),
+        ny = double(y.count),
+        spread_x = variance(x) / nx,
+        spread_y = variance(y) / ny,
+        t = (mean(x) - mean(y)) / sqrt(spread_x + spread_y),
+        freedom =
+            (spread_x + spread_y) *
+            (spread_x + spread_y) /
+            (
+                spread_x * spread_x / (nx - 1.0) +
+                spread_y * spread_y / (ny - 1.0)
+            )
+    in
+        incomplete_beta(freedom / (t * t + freedom), freedom / 2.0, 0.5)
+
+let samples = [
+    (
+        [
+            27.5, 21.0, 19.0, 23.6, 17.0, 17.9, 16.9, 20.1, 21.9, 22.6,
+            23.1, 19.6, 19.0, 21.7, 21.4
+        ],
+        [
+            27.1, 22.0, 20.8, 23.4, 23.4, 23.5, 25.8, 22.0, 24.8, 20.2,
+            21.9, 22.1, 22.9, 20.5, 24.4
+        ]
+    ),
+    (
+        [17.2, 20.9, 22.6, 18.1, 21.7, 21.4, 23.5, 24.2, 14.7, 21.8],
+        [
+            21.5, 22.8, 21.0, 23.0, 21.6, 23.6, 22.5, 20.7, 23.4, 21.8,
+            20.7, 21.7, 21.5, 22.5, 23.6, 21.5, 22.5, 23.5, 21.5, 21.8
+        ]
+    ),
+    (
+        [19.8, 20.4, 19.6, 17.8, 18.5, 18.9, 18.3, 18.9, 19.5, 22.0],
+        [
+            28.2, 26.6, 20.1, 23.3, 25.2, 22.1, 17.7, 27.6, 20.6, 13.7,
+            23.2, 17.5, 20.6, 18.0, 23.9, 21.6, 24.3, 20.4, 24.0, 13.2
+        ]
+    ),
+    (
+        [30.02, 29.99, 30.11, 29.97, 30.01, 29.99],
+        [29.89, 29.93, 29.72, 29.98, 30.02, 29.98]
+    ),
+    ([3.0, 4.0, 1.0, 2.1], [490.2, 340.0, 433.9]),
+    ([0.010268, 0.000167, 0.000167], [0.159258, 0.136278, 0.122389]),
+    ([1.0 / 15.0, 10.0 / 62.0], [1.0 / 10.0, 2.0 / 50.0]),
+    (
+        [9.0 / 23.0, 21.0 / 45.0, 0.0 / 38.0],
+        [0.0 / 44.0, 42.0 / 94.0, 0.0 / 22.0]
+    )
+]
+
+for (x, y) in samples do
+    write_line("{welch_p_value(x, y):G12}")
+od
