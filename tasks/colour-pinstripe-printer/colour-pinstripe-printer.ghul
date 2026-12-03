@@ -1,0 +1,32 @@
+use Raster.IMAGE
+
+let inks = [
+    (red = 0ub, green = 0ub, blue = 0ub),
+    (red = 255ub, green = 0ub, blue = 0ub),
+    (red = 0ub, green = 255ub, blue = 0ub),
+    (red = 0ub, green = 0ub, blue = 255ub),
+    (red = 255ub, green = 0ub, blue = 255ub),
+    (red = 0ub, green = 255ub, blue = 255ub),
+    (red = 255ub, green = 255ub, blue = 0ub),
+    (red = 255ub, green = 255ub, blue = 255ub)
+]
+
+let points_per_inch = 72
+let width = 595
+let height = 842
+
+let page = IMAGE(width, height)
+
+for y in 0..height do
+    let stripe = y / points_per_inch + 1
+
+    for x in 0..width do
+        let ink = inks[x / stripe % inks.count]
+
+        page.set_pixel(x, y, ink.red, ink.green, ink.blue)
+    od
+od
+
+page.write("page.png")
+
+page.show("page.png")

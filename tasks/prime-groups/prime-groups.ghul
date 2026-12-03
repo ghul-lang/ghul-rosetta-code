@@ -1,0 +1,32 @@
+use default
+use Ghul.NumberTheory.*
+
+combinations(letters: string, size: int) -> string{} =>
+    if size == 0 then [""]
+    else
+        0..letters.length
+            |> flat_map(i =>
+                letters
+                    |> skip(i + 1)
+                    |> string()
+                    |> combinations(size - 1)
+                    |> map(rest => "{letters[i]}{rest}")
+            )
+    fi
+
+is_prime_group(group: string) -> bool =>
+    group
+        |> combinations(2)
+        |> all(pair => is_prime(abs(int(pair[0]) - int(pair[1]))))
+
+first_prime_group(word: string, size: int) -> string =>
+    let group = word |> combinations(size) |> find(is_prime_group) in
+    group ?? "Not found."
+
+let words = ["riOtjuoq", "wjtiOxtj", "akwercjoeiJ", "Weej", "Aek", "jjgja"]
+
+for size in [3, 2] do
+    write_line("Groups of {size} letters:")
+    words |> each(word => write_line(first_prime_group(word, size)))
+    write_line()
+od

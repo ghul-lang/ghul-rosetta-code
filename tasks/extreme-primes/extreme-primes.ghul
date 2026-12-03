@@ -1,0 +1,27 @@
+use default
+use Ghul.NumberTheory.*
+
+let extremes =
+    primes()
+        |> scan((0, 0L), ((_, total), p) => (p, total + p))
+        |> filter(((_, total)) => is_prime(total))
+        |> take(5000)
+        |> list()
+
+write_line("The first 30 extreme primes:")
+
+extremes
+    |> take(30)
+    |> each(((p, total)) =>
+        write_line("Sum of primes up to {p,4}: {total,6}")
+    )
+
+write_line()
+
+for n in 1000::5000 |> step(1000) do
+    let (p, total) = extremes[n - 1]
+
+    write_line(
+        "Extreme prime {n,4}: {total,11}, summing primes up to {p,8}"
+    )
+od

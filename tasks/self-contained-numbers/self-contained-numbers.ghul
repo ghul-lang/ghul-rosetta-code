@@ -1,0 +1,18 @@
+use default
+
+hailstone(n: long) -> long =>
+    if n % 2L == 0L then n / 2L else 3L * n + 1L fi
+
+is_self_contained(n: long) -> bool =>
+    n
+        |> iterate(hailstone)
+        |> skip(1)
+        |> take_while(* > 1L)
+        |> any(m => m % n == 0L)
+
+write_line("The first 7 self-contained numbers:")
+
+from(3L, 2L)
+    |> filter(is_self_contained)
+    |> take(7)
+    |> each(n => write_line(n))

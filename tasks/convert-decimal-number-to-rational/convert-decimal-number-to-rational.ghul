@@ -1,0 +1,37 @@
+use default
+use Ghul.NumberTheory.gcd
+
+to_fraction(text: string) -> (bigint, bigint) =>
+    let
+        point = text.index_of('.'),
+        whole = text.substring(0, point),
+        bracket = text.index_of('('),
+        terminating = if bracket < 0 then text.length else bracket fi,
+        fixed = text.substring(point + 1, terminating - point - 1),
+        repeating =
+            if bracket < 0 then ""
+            else
+                text.substring(bracket + 1, text.length - bracket - 2)
+            fi,
+        before = bigint.parse("{whole}{fixed}"),
+        after = bigint.parse("{whole}{fixed}{repeating}"),
+        denominator = 10n ** fixed.length * (10n ** repeating.length - 1n)
+    in
+        if repeating.length == 0 then (before, 10n ** fixed.length)
+        else (after - before, denominator)
+        fi
+
+lowest_terms((numerator, denominator): (bigint, bigint)) -> (
+    bigint,
+    bigint
+) =>
+    let divisor = gcd(numerator, denominator) in
+    (numerator / divisor, denominator / divisor)
+
+for
+    text in ["0.9054054", "0.518518", "0.75", "0.9(054)", "0.(518)", "12.5"]
+do
+    let (numerator, denominator) = to_fraction(text) |> lowest_terms()
+
+    write_line("{text,-10} -> {numerator} / {denominator}")
+od

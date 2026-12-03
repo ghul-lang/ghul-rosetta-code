@@ -1,0 +1,173 @@
+use default
+
+use Complex = (re: bigint, im: bigint)
+
+let digits_kept = 100
+let scale = pow(10n, digits_kept)
+
++(a: Complex, b: Complex) -> Complex => (re = a.re + b.re, im = a.im + b.im)
+
+-(a: Complex, b: Complex) -> Complex => (re = a.re - b.re, im = a.im - b.im)
+
+*(a: Complex, b: Complex) -> Complex => (
+    re = (a.re * b.re - a.im * b.im) / scale,
+    im = (a.re * b.im + a.im * b.re) / scale
+)
+
+/(a: Complex, b: Complex) -> Complex =>
+    let norm = b.re * b.re + b.im * b.im in
+    (
+        re = (a.re * b.re + a.im * b.im) * scale / norm,
+        im = (a.im * b.re - a.re * b.im) * scale / norm
+    )
+
+real(value: bigint) -> Complex => (re = value, im = 0n)
+
+let zero = real(0n)
+let one = real(scale)
+
+to_double(value: bigint) -> double => double(value) / double(scale)
+
+from_roots(roots: bigint[]) -> bigint[] =>
+    roots
+        |> reduce(
+            [scale],
+            (coefficients, root) =>
+                coefficients
+                    |> cat([0n])
+                    |> zip(
+                        [0n]
+                            |> cat(
+                                coefficients |> map(c => root * c / scale)
+                            )
+                    )
+                    |> map((a, b) => a - b)
+                    |> list()
+        )
+
+evaluate(coefficients: bigint[], z: Complex) -> Complex =>
+    coefficients |> reduce(zero, (total, c) => total * z + real(c))
+
+derivative(coefficients: bigint[]) -> bigint[] =>
+    let degree = coefficients.count - 1 in
+    coefficients
+        |> take(degree)
+        |> index()
+        |> map((i, c) => c * bigint(degree - i))
+        |> list()
+
+refine(
+    coefficients: bigint[],
+    slopes: bigint[],
+    roots: Complex[]
+) -> Complex[] =>
+    0..roots.count
+        |> map(i =>
+            let
+                z = roots[i],
+                ratio = evaluate(coefficients, z) / evaluate(slopes, z),
+                repulsion =
+                    roots
+                        |> index()
+                        |> filter((j, _) => j != i)
+                        |> map((_, other) => one / (z - other))
+                        |> reduce(zero, (total, term) => total + term)
+            in
+                z - ratio / (one - ratio * repulsion)
+        )
+        |> list()
+
+fixed(value: double) -> bigint =>
+    bigint(value * 1000000000000000.0) * pow(10n, digits_kept - 15)
+
+start(coefficients: bigint[]) -> Complex[] =>
+    let
+        degree = coefficients.count - 1,
+        radius = pow(
+            abs(
+                to_double(coefficients[degree]) / to_double(coefficients[0])
+            ),
+            1.0 / double(degree)
+        )
+    in
+        0..degree
+            |> map(k => 2.0 * pi * (double(k) + 0.25) / double(degree))
+            |> map(angle => (
+                re = fixed(radius * cos(angle)),
+                im = fixed(radius * sin(angle))
+            ))
+            |> list()
+
+settled(before: Complex[], after: Complex[]) -> bool =>
+    before
+        |> zip(after)
+        |> all((a, b) =>
+            abs(a.re - b.re) + abs(a.im - b.im) < pow(10n, digits_kept - 40)
+        )
+
+find_roots(coefficients: bigint[]) -> Complex[] =>
+    let
+        slopes = derivative(coefficients),
+        history =
+            iterate(start(coefficients), guesses =>
+                refine(coefficients, slopes, guesses)
+            )
+                |> take(1000)
+                |> list(),
+        found =
+            history
+                |> pairwise()
+                |> find_map((before, after) =>
+                    if settled(before, after) then after else null fi
+                )
+    in
+        found ?? history[history.count - 1]
+
+show(z: Complex) -> string =>
+    let
+        re = to_double(z.re),
+        im = to_double(z.im)
+    in
+        if abs(im) < 0.000000000001 then
+            "{re,12:G7}"
+        else
+            "{re,12:G7} {if im < 0.0 then "-" else "+" fi} {abs(im):G7}i"
+        fi
+
+report(coefficients: bigint[]) is
+    find_roots(coefficients)
+        |> sort_by(z => (
+            abs(to_double(z.im)) > 0.000000000001,
+            to_double(z.re),
+            to_double(z.im)
+        ))
+        |> each(z => write_line(show(z)))
+si
+
+with_second_coefficient_lowered(
+    coefficients: bigint[],
+    by: bigint
+) -> bigint[] =>
+    coefficients
+        |> index()
+        |> map((i, c) => if i == 1 then c - by else c fi)
+        |> list()
+
+let wilkinson = from_roots(1..21 |> map(i => bigint(i) * scale) |> list())
+
+write_line("Roots of w(x) = (x - 1)(x - 2)...(x - 20):")
+report(wilkinson)
+
+write_line("")
+write_line("Roots after subtracting 2^-23 from the x^19 coefficient:")
+report(with_second_coefficient_lowered(wilkinson, scale / pow(2n, 23)))
+
+let geometric = from_roots(1..21 |> map(i => scale / pow(2n, i)) |> list())
+
+write_line("")
+write_line("Roots of the product of (x - 2^-i), i = 1 to 20:")
+report(geometric)
+
+write_line("")
+write_line("Roots after subtracting 2^-6 from the x^19 coefficient:")
+report(with_second_coefficient_lowered(geometric, scale / pow(2n, 6)))

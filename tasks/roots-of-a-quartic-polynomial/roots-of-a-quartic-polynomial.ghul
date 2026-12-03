@@ -1,0 +1,115 @@
+use default
+
+quadratic_roots(b: complex, c: complex) -> complex[] =>
+    let root = complex.sqrt(b * b - 4.0 * c) in
+    [(-b + root) / 2.0, (-b - root) / 2.0]
+
+cubic_root(b: double, c: double, d: double) -> complex =>
+    let
+        shift = b / 3.0,
+        p = c - b * shift,
+        q = d - c * shift + 2.0 * shift * shift * shift,
+        root = complex.sqrt(complex(q * q / 4.0 + p * p * p / 27.0, 0.0)),
+        plus = complex.pow(complex(-q / 2.0, 0.0) + root, 1.0 / 3.0),
+        minus = complex.pow(complex(-q / 2.0, 0.0) - root, 1.0 / 3.0),
+        u = if plus.magnitude >= minus.magnitude then plus else minus fi
+    in
+        if u.magnitude == 0.0 then
+            complex(-shift, 0.0)
+        else
+            u - p / (3.0 * u) - shift
+        fi
+
+depressed_quartic_roots(p: double, q: double, r: double) -> complex[] =>
+    if q == 0.0 then
+        quadratic_roots(complex(p, 0.0), complex(r, 0.0))
+            |> flat_map(square => [
+                complex.sqrt(square),
+                -complex.sqrt(square)
+            ])
+            |> list()
+    else
+        let
+            m = cubic_root(p, p * p / 4.0 - r, -q * q / 8.0),
+            s = complex.sqrt(2.0 * m),
+            shared = p / 2.0 + m,
+            skew = s * q / (4.0 * m)
+        in
+            quadratic_roots(-s, shared + skew)
+                |> cat(quadratic_roots(s, shared - skew))
+                |> list()
+    fi
+
+quartic_roots(
+    a: double,
+    b: double,
+    c: double,
+    d: double,
+    e: double
+) -> complex[] =>
+    let
+        monic_b = b / a,
+        monic_c = c / a,
+        monic_d = d / a,
+        monic_e = e / a,
+        shift = monic_b / 4.0,
+        p = monic_c - 3.0 * monic_b * monic_b / 8.0,
+        q =
+            monic_d -
+            monic_b * monic_c / 2.0 +
+            monic_b * monic_b * monic_b / 8.0,
+        r =
+            monic_e -
+            monic_b * monic_d / 4.0 +
+            monic_b * monic_b * monic_c / 16.0 -
+            3.0 * monic_b * monic_b * monic_b * monic_b / 256.0
+    in
+        depressed_quartic_roots(p, q, r) |> map(y => y - shift) |> list()
+
+evaluate(coefficients: double[], x: complex) -> complex =>
+    coefficients |> reduce(complex.zero, (total, c) => total * x + c)
+
+tidy(value: double) -> double => round(value, 4) + 0.0
+
+show(z: complex) -> string =>
+    if abs(z.imaginary) < 0.00005 then
+        "{tidy(z.real):F4}"
+    else
+        let sign = if z.imaginary < 0.0 then "-" else "+" fi in
+        "{tidy(z.real):F4} {sign} {tidy(abs(z.imaginary)):F4}i"
+    fi
+
+let polynomials = [
+    [3.0, 6.0, -123.0, -126.0, 1080.0],
+    [-20.0, 5.0, 17.0, -29.0, 87.0],
+    [2.0, 4.0, 6.0, 8.0, 10.0],
+    [1.0, 0.0, 0.0, 0.0, 0.0],
+    [1.0, 0.0, 0.0, 0.0, -1.0],
+    [1.0, 0.0, 0.0, 0.0, 1.0],
+    [1.0, 0.0, 5.0, 0.0, 4.0],
+    [1.0, -10.0, 35.0, -50.0, 24.0],
+    [1.0, -8.0, 24.0, -32.0, 16.0],
+    [1.0, -2.0, 2.0, -2.0, 1.0],
+    [3.0, -7.0, 2.0, 5.0, -1.0],
+    [1.0, -6.0, 15.0, -18.0, 10.0]
+]
+
+for coefficients in polynomials do
+    write_line("Polynomial {coefficients}")
+
+    let roots =
+        quartic_roots(
+            coefficients[0],
+            coefficients[1],
+            coefficients[2],
+            coefficients[3],
+            coefficients[4]
+        )
+            |> sort_by(z => (round(z.real, 4), round(z.imaginary, 4)))
+
+    for root in roots do
+        let error = complex.abs(evaluate(coefficients, root))
+
+        write_line("  {show(root),-22} p(root) = {error:F6}")
+    od
+od

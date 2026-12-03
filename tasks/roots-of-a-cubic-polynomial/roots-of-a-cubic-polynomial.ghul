@@ -1,0 +1,85 @@
+use default
+
+characteristic_polynomial(m: double[][]) -> double[] =>
+    let
+        trace = m[0][0] + m[1][1] + m[2][2],
+        minors =
+            (m[0][0] * m[1][1] - m[0][1] * m[1][0]) +
+            (m[0][0] * m[2][2] - m[0][2] * m[2][0]) +
+            (m[1][1] * m[2][2] - m[1][2] * m[2][1]),
+        determinant =
+            m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+            m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+            m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+    in
+        [1.0, 0.0 - trace, minors, 0.0 - determinant]
+
+evaluate(coefficients: double[], x: complex) -> complex =>
+    coefficients |> reduce(complex.zero, (total, c) => total * x + c)
+
+depressed_roots(p: double, q: double) -> complex[] =>
+    let
+        root = complex.sqrt(complex(q * q / 4.0 + p * p * p / 27.0, 0.0)),
+        plus = complex.pow(complex(-q / 2.0, 0.0) + root, 1.0 / 3.0),
+        minus = complex.pow(complex(-q / 2.0, 0.0) - root, 1.0 / 3.0),
+        u = if plus.magnitude >= minus.magnitude then plus else minus fi,
+        omega = complex(-0.5, sqrt(3.0) / 2.0)
+    in
+        if u.magnitude == 0.0 then
+            [complex.zero, complex.zero, complex.zero]
+        else
+            0..3
+                |> map(k => u * complex.pow(omega, double(k)))
+                |> map(w => w - p / (3.0 * w))
+                |> list()
+        fi
+
+cubic_roots(coefficients: double[]) -> complex[] =>
+    let
+        a = coefficients[0],
+        b = coefficients[1] / a,
+        c = coefficients[2] / a,
+        d = coefficients[3] / a,
+        shift = b / 3.0
+    in
+        depressed_roots(
+            c - b * shift,
+            d - c * shift + 2.0 * shift * shift * shift
+        )
+            |> map(t => t - shift)
+            |> sort_by(z => (round(z.real, 6), round(z.imaginary, 6)))
+            |> list()
+
+tidy(value: double) -> double => round(value, 6) + 0.0
+
+show(z: complex) -> string =>
+    if abs(z.imaginary) < 0.0000005 then
+        "{tidy(z.real):F6}"
+    else
+        let sign = if z.imaginary < 0.0 then "-" else "+" fi in
+        "{tidy(z.real):F6} {sign} {tidy(abs(z.imaginary)):F6}i"
+    fi
+
+let r = 1.0 / sqrt(2.0)
+
+let matrices = [
+    [[1.0, -1.0, 0.0], [0.0, 1.0, 1.0], [0.0, 0.0, 1.0]],
+    [[-2.0, -4.0, 2.0], [-2.0, 1.0, 2.0], [4.0, 2.0, 5.0]],
+    [[1.0, -1.0, 0.0], [0.0, 1.0, -1.0], [0.0, 0.0, 1.0]],
+    [[2.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]],
+    [[2.0, 0.0, 0.0], [0.0, 3.0, 4.0], [0.0, 4.0, 9.0]],
+    [[1.0, 0.0, 0.0], [0.0, r, -r], [0.0, r, r]]
+]
+
+for matrix in matrices do
+    let coefficients = characteristic_polynomial(matrix)
+    let roots = cubic_roots(coefficients)
+
+    let errors = roots |> map(z => complex.abs(evaluate(coefficients, z)))
+
+    write_line("Matrix: {matrix}")
+    write_line("Characteristic polynomial coefficients: {coefficients}")
+    write_line("Eigenvalues: {roots |> map(show) |> join(", ")}")
+    write_line("Errors: {errors |> map(e => "{e:F9}") |> join(", ")}")
+    write_line("")
+od

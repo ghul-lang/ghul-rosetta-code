@@ -1,0 +1,60 @@
+use default
+
+let number_pattern = Text.Regex(
+    "^[+-]?(?=[0-9.])[0-9]*(?:\\.(?<fraction>[0-9]*))?"
+    "(?:[eE](?<exponent>[+-]?[0-9]+))?$"
+)
+
+decimal_places(text: string) -> int? =>
+    let match = number_pattern.match(text) in
+    if match.success then
+        let
+            digits = match.groups["fraction"].value.length,
+            exponent = match.groups["exponent"].value
+        in
+            max(
+                0,
+                digits -
+                if exponent.length == 0 then 0 else int.parse(exponent) fi
+            )
+    else
+        null
+    fi
+
+decimal_places(x: double) -> int? => decimal_places("{x}")
+
+report(shown: string, places: int?) is
+    if let decimals = places then
+        write_line("{shown} has {decimals} decimals")
+    else
+        write_line("{shown} is not a number")
+    fi
+si
+
+write_line("Numbers:")
+
+let numbers = [
+    12.0,
+    12.345,
+    12.345555555555,
+    1.0 / 3.0,
+    pi,
+    12.345e53,
+    0.000000012345
+]
+
+for number in numbers do
+    report("{number}", decimal_places(number))
+od
+
+write_line("")
+write_line("Text:")
+
+let texts = [
+    "12", "12.3450", "12.34555555555555555555", "0.00100",
+    "-1.2345e-08", "+7.", "1.2.3", "x1.5"
+]
+
+for text in texts do
+    report("\"{text}\"", decimal_places(text))
+od

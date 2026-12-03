@@ -1,0 +1,31 @@
+use default
+
+digital_root(n: int) -> int =>
+    n |> iterate(m => m |> digits() |> sum()) |> find(* < 10)!
+
+multiplicative_digital_root(n: int) -> int =>
+    n |> iterate(m => m |> digits() |> product()) |> find(* < 10)!
+
+is_dividuus(n: int) -> bool =>
+    let digit_product = n |> digits() |> product() in
+    digit_product != 0 /\
+    n % digit_product == 0 /\
+    n % (n |> digits() |> sum()) == 0 /\
+    n % digital_root(n) == 0 /\
+    multiplicative_digital_root(n) != 0 /\
+    n % multiplicative_digital_root(n) == 0
+
+write_line("First fifty dividuus numbers:")
+
+from(1)
+    |> filter(is_dividuus)
+    |> take(50)
+    |> chunk(10)
+    |> each(row => write_line(row |> map(n => "{n,6}") |> join("")))
+
+write_line()
+write_line("Dividuus numbers between 990,000,000 and 1,000,000,000:")
+
+990_000_000::1_000_000_000
+    |> filter(is_dividuus)
+    |> each(n => write_line(n))

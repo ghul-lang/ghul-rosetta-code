@@ -1,0 +1,56 @@
+use default
+
+let sample_rate = 44100
+let note_seconds = 0.5
+
+let notes = [
+    ("C", 0), ("D", 2), ("E", 4), ("F", 5),
+    ("G", 7), ("A", 9), ("B", 11), ("C", 12)
+]
+
+frequency(semitones: int) -> double =>
+    440.0 * pow(2.0, double(semitones - 9) / 12.0)
+
+little_endian(value: int, size: int) -> ubyte{} =>
+    0..size |> map(at => ubyte((value >> (8 * at)) & 0xFF))
+
+tone(frequency: double) -> short{} =>
+    0..int(sample_rate * note_seconds)
+        |> map(at =>
+            short(20000.0 * sin(2.0 * pi * frequency * at / sample_rate))
+        )
+
+wave_file(samples: short[]) -> ARRAY[ubyte] =>
+    let size = samples.count * 2 in
+    [
+        "RIFF" |> map(letter => ubyte(letter)),
+        little_endian(36 + size, 4),
+        "WAVEfmt " |> map(letter => ubyte(letter)),
+        little_endian(16, 4),
+        little_endian(1, 2),
+        little_endian(1, 2),
+        little_endian(sample_rate, 4),
+        little_endian(sample_rate * 2, 4),
+        little_endian(2, 2),
+        little_endian(16, 2),
+        "data" |> map(letter => ubyte(letter)),
+        little_endian(size, 4),
+        samples |> flat_map(sample => little_endian(int(sample), 2))
+    ]
+        |> flatten()
+        |> ARRAY()
+
+for (name, semitones) in notes do
+    write_line("{name} {frequency(semitones),7:F2} Hz")
+od
+
+let scale =
+    notes
+        |> flat_map((_, semitones) => tone(frequency(semitones)))
+        |> list()
+
+let file = wave_file(scale)
+
+IO.File.write_all_bytes("scale.wav", file)
+
+write_line("scale.wav: {file.count} bytes")

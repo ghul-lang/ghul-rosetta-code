@@ -1,0 +1,78 @@
+use default
+use Ghul.NumberTheory.*
+
+union Posit is
+    ZERO
+    INFINITY
+    REAL(numerator: bigint, denominator: bigint)
+si
+
+to_number(bits: int{}) -> long =>
+    bits |> reduce(0L, (value, bit) => value * 2L + long(bit))
+
+decode(pattern: long, size: int, exponent_size: int) -> Posit =>
+    if pattern == 0L then
+        Posit.ZERO
+    elif pattern == 1L << (size - 1) then
+        Posit.INFINITY
+    else
+        let
+            negative = (pattern >> (size - 1)) == 1L,
+            magnitude =
+                if negative then (1L << size) - pattern else pattern fi,
+            body =
+                1..size
+                    |> map(i => int((magnitude >> (size - 1 - i)) & 1L))
+                    |> list(),
+            first = body[0],
+            run = body |> take_while(* == first) |> count(),
+            regime = if first == 1 then run - 1 else -run fi,
+            rest = body |> skip(run + 1) |> list(),
+            exponent_bits = rest |> take(exponent_size) |> list(),
+            exponent =
+                to_number(exponent_bits) <<
+                (exponent_size - exponent_bits.count),
+            fraction_bits = rest |> skip(exponent_size) |> list(),
+            significand =
+                (1L << fraction_bits.count) + to_number(fraction_bits),
+            power =
+                regime * (1 << exponent_size) +
+                int(exponent) -
+                fraction_bits.count,
+            numerator = bigint(significand) * pow(2n, max(power, 0)),
+            denominator = pow(2n, max(-power, 0)),
+            divisor = gcd(numerator, denominator)
+        in
+            Posit.REAL(
+                if negative then
+                    -numerator / divisor
+                else
+                    numerator / divisor
+                fi,
+                denominator / divisor
+            )
+    fi
+
+describe(posit: Posit) -> string =>
+    case posit
+    when Posit.ZERO then "0"
+    when Posit.INFINITY then "infinity"
+    when real: Posit.REAL then
+        if real.denominator =~ 1n then
+            "{real.numerator}"
+        else
+            let value = double(real.numerator) / double(real.denominator) in
+            "{real.numerator}/{real.denominator} = {value:G6}"
+        fi
+    esac
+
+let pattern = 0x0DDDL
+
+write_line("0b0000110111011101, 16 bits with 3 exponent bits:")
+write_line("  {describe(decode(pattern, 16, 3))}")
+write_line("")
+write_line("8 bits with 2 exponent bits:")
+
+for pattern in [0L, 64L, 77L, 179L, 128L, 127L, 1L] do
+    write_line("  {pattern,3}  {describe(decode(pattern, 8, 2))}")
+od
