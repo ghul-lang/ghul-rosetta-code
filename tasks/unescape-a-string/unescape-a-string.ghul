@@ -1,0 +1,97 @@
+use default
+use Ghul.Result
+
+simple_escape(letter: char) -> char? =>
+    case letter
+    when '"' then '"'
+    when '\\' then '\\'
+    when '/' then '/'
+    when 'b' then char(8)
+    when 'f' then char(12)
+    when 'n' then '\n'
+    when 'r' then '\r'
+    when 't' then '\t'
+    else null
+    esac
+
+hex_value(digit: char) -> int =>
+    let value = "0123456789abcdef".index_of(digit.to_lower()) in
+    if value >= 0 then value
+    else throw Ghul.Exception("invalid hexadecimal digit")
+    fi
+
+code_unit(digits: char[]) -> int =>
+    digits |> reduce(0, (value, digit) => value * 16 + hex_value(digit))
+
+is_high_surrogate(unit: int) -> bool => unit ~ 0xD800::0xDBFF
+
+is_low_surrogate(unit: int) -> bool => unit ~ 0xDC00::0xDFFF
+
+surrogate_pair(high: int, rest: char[]) -> char{} =>
+    case rest
+    when ['\\', 'u', a, b, c, d, ..more] then
+        let low = code_unit([a, b, c, d])
+
+        if is_low_surrogate(low) then
+            [char(high), char(low)] ++ unescaped(more)
+        else throw Ghul.Exception("high surrogate without a low surrogate")
+        fi
+    else throw Ghul.Exception("high surrogate without a low surrogate")
+    esac
+
+unescaped(text: char[]) -> char{} =>
+    case text
+    when [] then []
+    when ['\\', 'u', a, b, c, d, ..rest] then
+        let unit = code_unit([a, b, c, d])
+
+        if is_high_surrogate(unit) then surrogate_pair(unit, rest)
+        elif is_low_surrogate(unit) then
+            throw Ghul.Exception("low surrogate without a high surrogate")
+        else [char(unit)] ++ unescaped(rest)
+        fi
+    when ['\\', 'u', ..] then
+        throw Ghul.Exception("incomplete escape sequence")
+    when ['\\', escape, ..rest] then
+        if let replacement = simple_escape(escape) then
+            [replacement] ++ unescaped(rest)
+        else throw Ghul.Exception("unknown escape sequence")
+        fi
+    when ['\\'] then throw Ghul.Exception("incomplete escape sequence")
+    when [letter, ..rest] then [letter] ++ unescaped(rest)
+    esac
+
+unescape(text: string) -> Result[string, string] is
+    try
+        return Result.OK(unescaped(text |> list()) |> string())
+    catch failure: Ghul.Exception
+        return Result.ERROR(failure.message)
+    yrt
+si
+
+let tests = [
+    "abc",
+    "a☺c",
+    "a\\\"c",
+    "\\u0061\\u0062\\u0063",
+    "a\\\\c",
+    "a\\u263Ac",
+    "a\\\\u263Ac",
+    "a\\uD834\\uDD1Ec",
+    "a\\ud834\\udd1ec",
+    "a\\u263",
+    "a\\u263Xc",
+    "a\\uDD1Ec",
+    "a\\uD834c",
+    "a\\uD834\\u263Ac"
+]
+
+for test in tests do
+    let shown =
+        case unescape(test)
+        when ok: Result.OK then ok.value
+        when failed: Result.ERROR then "error: {failed.error}"
+        esac
+
+    write_line("{test,-20} {shown}")
+od
