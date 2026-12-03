@@ -1,0 +1,20 @@
+use default
+use Ghul.NumberTheory.*
+
+let odd_positions =
+    primes()
+        |> take_while(p => p < 1000)
+        |> index(1)
+        |> filter((i, _) => i % 2 == 1)
+
+let prefix_sums =
+    odd_positions |> scan(0, (total, _, p) => total + p) |> skip(1)
+
+write_line("  i   p(i)   sum")
+
+odd_positions
+    |> zip(prefix_sums)
+    |> filter((_, sum) => is_prime(sum))
+    |> each((entry, sum) =>
+        write_line("{entry.index,3} {entry.value,5} {sum,6:N0}")
+    )
