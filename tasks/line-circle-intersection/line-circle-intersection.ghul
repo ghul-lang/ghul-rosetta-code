@@ -1,0 +1,135 @@
+use default
+
+use Point = (x: double, y: double)
+
++(a: Point, b: Point) -> Point => (x = a.x + b.x, y = a.y + b.y)
+
+-(a: Point, b: Point) -> Point => (x = a.x - b.x, y = a.y - b.y)
+
+*(p: Point, k: double) -> Point => (x = p.x * k, y = p.y * k)
+
+⋅(a: Point, b: Point) -> double => a.x * b.x + a.y * b.y
+
+intersections(
+    start: Point,
+    end: Point,
+    center: Point,
+    radius: double,
+    is_segment: bool
+) -> Point[] =>
+    let
+        direction = end - start,
+        offset = start - center,
+        a = direction ⋅ direction,
+        b = 2.0 * (direction ⋅ offset),
+        c = offset ⋅ offset - radius * radius,
+        discriminant = b * b - 4.0 * a * c
+    in
+        if discriminant < 0.0 then
+            []
+        else
+            let root = sqrt(discriminant) in
+            [(-b + root) / (2.0 * a), (-b - root) / (2.0 * a)]
+                |> distinct()
+                |> filter(t => !is_segment \/ (t >= 0.0 /\ t <= 1.0))
+                |> map(t => start + direction * t)
+                |> list()
+        fi
+
+let examples = [
+    (
+        "A circle, center (3, -5) with radius 3, and:",
+        (3.0, -5.0),
+        3.0,
+        [
+            (
+                "a line containing (-10, 11) and (10, -9)",
+                (-10.0, 11.0),
+                (10.0, -9.0),
+                false
+            ),
+            (
+                "a segment from (-10, 11) to (-11, 12)",
+                (-10.0, 11.0),
+                (-11.0, 12.0),
+                true
+            ),
+            (
+                "a horizontal line containing (3, -2) and (7, -2)",
+                (3.0, -2.0),
+                (7.0, -2.0),
+                false
+            )
+        ]
+    ),
+    (
+        "A circle, center (0, 0) with radius 4, and:",
+        (0.0, 0.0),
+        4.0,
+        [
+            (
+                "a vertical line containing (0, -3) and (0, 6)",
+                (0.0, -3.0),
+                (0.0, 6.0),
+                false
+            ),
+            (
+                "a vertical segment from (0, -3) to (0, 6)",
+                (0.0, -3.0),
+                (0.0, 6.0),
+                true
+            )
+        ]
+    ),
+    (
+        "A circle, center (4, 2) with radius 5, and:",
+        (4.0, 2.0),
+        5.0,
+        [
+            (
+                "a line containing (6, 3) and (10, 7)",
+                (6.0, 3.0),
+                (10.0, 7.0),
+                false
+            ),
+            (
+                "a segment from (7, 4) to (11, 8)",
+                (7.0, 4.0),
+                (11.0, 8.0),
+                true
+            )
+        ]
+    ),
+    (
+        "A circle, center (10, 10) with radius 5, and:",
+        (10.0, 10.0),
+        5.0,
+        [
+            (
+                "a vertical line containing (5, 0) and (5, 20)",
+                (5.0, 0.0),
+                (5.0, 20.0),
+                false
+            ),
+            (
+                "a horizontal segment from (-5, 10) to (5, 10)",
+                (-5.0, 10.0),
+                (5.0, 10.0),
+                true
+            )
+        ]
+    )
+]
+
+write_line("The intersection points (if any) between:")
+
+for (heading, center, radius, lines) in examples do
+    write_line("  {heading}")
+
+    for (description, start, end, is_segment) in lines do
+        write_line("    {description} is/are:")
+        write_line(
+            "      {intersections(start, end, center, radius, is_segment)}"
+        )
+    od
+od

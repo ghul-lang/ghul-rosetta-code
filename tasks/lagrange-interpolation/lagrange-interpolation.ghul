@@ -1,0 +1,124 @@
+use default
+
+struct Fraction(numerator: long public, denominator: long public) is
+    to_string() -> string =>
+        if denominator == 1L then
+            "{numerator}"
+        else
+            "{numerator}/{denominator}"
+        fi
+si
+
+fraction(numerator: long, denominator: long) -> Fraction =>
+    let divisor = gcd(numerator, denominator) * sign(denominator) in
+    Fraction(numerator / divisor, denominator / divisor)
+
++(a: Fraction, b: Fraction) -> Fraction =>
+    fraction(
+        a.numerator * b.denominator + b.numerator * a.denominator,
+        a.denominator * b.denominator
+    )
+
+*(a: Fraction, b: Fraction) -> Fraction =>
+    fraction(a.numerator * b.numerator, a.denominator * b.denominator)
+
+let zero = Fraction(0L, 1L)
+
+struct Polynomial(coefficients: Fraction[] public) is
+    to_string() -> string =>
+        [
+            (power, c)
+            for (power, c) in coefficients |> index()
+            if c.numerator != 0L
+        ]
+            |> reverse()
+            |> index()
+            |> map((rank, term) => describe(rank, term.power, term.c))
+            |> join("")
+si
+
+describe(rank: int, power: int, c: Fraction) -> string =>
+    let
+        negative = c.numerator < 0L,
+        size = Fraction(abs(c.numerator), c.denominator),
+        joiner =
+            case (rank, negative)
+            when (0, false) then ""
+            when (0, true) then "-"
+            when (_, false) then " + "
+            else " - "
+            esac,
+        variable = if power > 1 then "x^{power}" else "x" fi,
+        body =
+            if power == 0 then
+                "{size}"
+            elif size.numerator == 1L /\ size.denominator == 1L then
+                variable
+            else
+                "{size} {variable}"
+            fi
+    in
+        "{joiner}{body}"
+
++(a: Polynomial, b: Polynomial) -> Polynomial =>
+    Polynomial(
+        0..max(a.coefficients.count, b.coefficients.count)
+            |> map(i => coefficient(a, i) + coefficient(b, i))
+            |> list()
+    )
+
+*(a: Polynomial, b: Polynomial) -> Polynomial =>
+    Polynomial(
+        0..a.coefficients.count + b.coefficients.count - 1
+            |> map(power =>
+                0::power
+                    |> map(i =>
+                        coefficient(a, i) * coefficient(b, power - i)
+                    )
+                    |> reduce(zero, (total, term) => total + term)
+            )
+            |> list()
+    )
+
+coefficient(p: Polynomial, power: int) -> Fraction =>
+    if power < p.coefficients.count then p.coefficients[power] else zero fi
+
+lagrange(points: (x: long, y: long)[]) -> Polynomial =>
+    points
+        |> index()
+        |> map((i, point) =>
+            points
+                |> index()
+                |> filter((j, _) => j != i)
+                |> reduce(
+                    Polynomial([fraction(point.y, 1L)]),
+                    (term, _, other) =>
+                        let gap = point.x - other.x in
+                        term *
+                        Polynomial([
+                            fraction(-other.x, gap),
+                            fraction(1L, gap)
+                        ])
+                )
+        )
+        |> reduce(Polynomial([zero]), (total, term) => total + term)
+
+evaluate(p: Polynomial, x: long) -> Fraction =>
+    p.coefficients
+        |> reverse()
+        |> reduce(zero, (total, c) => total * fraction(x, 1L) + c)
+
+let points = [
+    (x = 1L, y = 1L),
+    (x = 2L, y = 4L),
+    (x = 3L, y = 1L),
+    (x = 4L, y = 5L)
+]
+
+let p = lagrange(points)
+
+write_line("P(x) = {p}")
+
+for point in points do
+    write_line("P({point.x}) = {evaluate(p, point.x)}")
+od

@@ -1,0 +1,92 @@
+use default
+
+let lanczos = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 0.0000099843695780195716,
+    0.00000015056327351493116
+]
+
+gamma(x: double) -> double =>
+    if x < 0.5 then
+        pi / (sin(pi * x) * gamma(1.0 - x))
+    else
+        let
+            shifted = x - 1.0,
+            corrections =
+                1..9
+                    |> map(i => lanczos[i] / (shifted + double(i)))
+                    |> sum(),
+            t = shifted + 7.5
+        in
+            sqrt(2.0 * pi) *
+            pow(t, shifted + 0.5) *
+            exp(-t) *
+            (lanczos[0] + corrections)
+    fi
+
+density(x: double, k: int) -> double =>
+    if x > 0.0 then
+        let half = double(k) / 2.0 in
+        pow(x, half - 1.0) * exp(-x / 2.0) / (pow(2.0, half) * gamma(half))
+    else
+        0.0
+    fi
+
+lower_incomplete_gamma(s: double, x: double) -> double =>
+    let terms =
+        iterate(
+            (1.0 / gamma(s + 1.0), 0),
+            (term, m) => (term * x / (s + double(m) + 1.0), m + 1)
+        )
+            |> take(100)
+            |> map((term, _) => term)
+            |> sum()
+    in
+    pow(x, s) * exp(-x) * terms
+
+cumulative(x: double, k: int) -> double =>
+    if x > 0.0 then
+        lower_incomplete_gamma(double(k) / 2.0, x / 2.0)
+    else
+        0.0
+    fi
+
+write_line("   x   k = 1      k = 2      k = 3      k = 4      k = 5")
+
+for x in 0::10 do
+    let row = 1::5 |> map(k => "{density(double(x), k),10:F8}") |> join(" ")
+
+    write_line("{x,4} {row}")
+od
+
+write_line("")
+write_line("  chi2   p value (k = 3)")
+
+for x in [1, 2, 4, 8, 16, 32] do
+    write_line("{x,5}   {1.0 - cumulative(double(x), 3),12:F10}")
+od
+
+squared_deviation(observed: double, expected: double) -> double =>
+    (observed - expected) * (observed - expected) / expected
+
+let observed = [[77.0, 23.0], [88.0, 12.0], [79.0, 21.0], [81.0, 19.0]]
+let row_totals = observed |> map(row => row |> sum()) |> list()
+let column_totals =
+    observed |> transpose() |> map(column => column |> sum()) |> list()
+let grand_total = row_totals |> sum()
+
+let statistic = [
+    squared_deviation(cell, row_total * column_total / grand_total)
+    for (row, row_total) in observed |> zip(row_totals)
+    for (cell, column_total) in row |> zip(column_totals)
+]
+    |> sum()
+
+let degrees_of_freedom = (observed.count - 1) * (observed[0].count - 1)
+
+write_line("")
+write_line(
+    "Flight delays: chi2 = {statistic:F6} with k = {degrees_of_freedom}"
+)
+write_line("p value = {1.0 - cumulative(statistic, degrees_of_freedom):F6}")

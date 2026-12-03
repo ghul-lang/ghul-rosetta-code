@@ -1,0 +1,41 @@
+use default
+
+struct Vector(x: double public, y: double public, z: double public) is
+    +(other: Vector) -> Vector =>
+        Vector(x + other.x, y + other.y, z + other.z)
+
+    *(scale: double) -> Vector => Vector(x * scale, y * scale, z * scale)
+
+    ⋅(other: Vector) -> double => x * other.x + y * other.y + z * other.z
+
+    ×(other: Vector) -> Vector =>
+        Vector(
+            y * other.z - z * other.y,
+            z * other.x - x * other.z,
+            x * other.y - y * other.x
+        )
+
+    length: double => sqrt(self ⋅ self)
+
+    unit: Vector => self * (1.0 / length)
+
+    to_string() -> string => "({x:F6}, {y:F6}, {z:F6})"
+si
+
+angle(a: Vector, b: Vector) -> double => acos(a ⋅ b / (a.length * b.length))
+
+rotate(point: Vector, axis: Vector, theta: double) -> Vector =>
+    let k = axis.unit in
+    point * cos(theta) +
+    (k × point) * sin(theta) +
+    k * ((k ⋅ point) * (1.0 - cos(theta)))
+
+let v1 = Vector(5.0, -6.0, 4.0)
+let v2 = Vector(8.0, 5.0, -30.0)
+let axis = v1 × v2
+let theta = angle(v1, v2)
+
+write_line("Point:   {v1}")
+write_line("Axis:    {axis}")
+write_line("Angle:   {theta:F6} radians")
+write_line("Rotated: {rotate(v1, axis, theta)}")

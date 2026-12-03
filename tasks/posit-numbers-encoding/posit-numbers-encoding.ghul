@@ -1,0 +1,74 @@
+use default
+
+to_number(bits: int{}) -> long =>
+    bits |> reduce(0L, (value, bit) => value * 2L + long(bit))
+
+floor_log2(x: double) -> int =>
+    let estimate = int(floor(log2(x))) in
+    if pow(2.0, double(estimate)) > x then
+        estimate - 1
+    elif pow(2.0, double(estimate + 1)) <= x then
+        estimate + 1
+    else
+        estimate
+    fi
+
+floor_divide(a: int, b: int) -> int =>
+    if a >= 0 then a / b else -((b - 1 - a) / b) fi
+
+regime_bits(regime: int) -> int{} =>
+    if regime >= 0 then
+        repeat(1, regime + 1) |> cat([0])
+    else
+        repeat(0, -regime) |> cat([1])
+    fi
+
+fraction_bits(fraction: double) -> int{} =>
+    stream(fraction, rest =>
+        let doubled = rest * 2.0 in
+        (int(floor(doubled)), doubled - floor(doubled))
+    )
+        |> take(60)
+
+encode(x: double, size: int, exponent_size: int) -> long =>
+    if x == 0.0 then
+        0L
+    else
+        let
+            scale = floor_log2(abs(x)),
+            regime = floor_divide(scale, 1 << exponent_size),
+            exponent = scale - regime * (1 << exponent_size),
+            bits =
+                regime_bits(regime)
+                    |> cat(
+                        0..exponent_size
+                            |> map(i =>
+                                (exponent >> (exponent_size - 1 - i)) & 1
+                            )
+                    )
+                    |> cat(
+                        fraction_bits(
+                            abs(x) / pow(2.0, double(scale)) - 1.0
+                        )
+                    )
+                    |> list(),
+            body = to_number(bits |> take(size - 1)),
+            guard = bits[size - 1] == 1,
+            sticky = bits |> skip(size) |> any(* == 1),
+            rounded =
+                if guard /\ (sticky \/ body % 2L == 1L) then
+                    body + 1L
+                else
+                    body
+                fi,
+            pattern = max(1L, min(rounded, (1L << (size - 1)) - 1L))
+        in
+            if x < 0.0 then (1L << size) - pattern else pattern fi
+    fi
+
+let pattern = encode(pi, 8, 2)
+let binary = 0..8 |> map(i => (pattern >> (7 - i)) & 1L) |> join("")
+
+write_line(
+    "pi as an 8-bit posit with 2 exponent bits: {pattern} (0b{binary})"
+)

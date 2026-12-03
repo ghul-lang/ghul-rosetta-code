@@ -1,0 +1,95 @@
+use default
+
+simpson_rule(
+    f: (double) -> double,
+    a: double,
+    fa: double,
+    b: double,
+    fb: double
+) -> (m: double, fm: double, area: double) =>
+    let
+        m = (a + b) / 2.0,
+        fm = f(m)
+    in
+        (m = m, fm = fm, area = (b - a) / 6.0 * (fa + 4.0 * fm + fb))
+
+recursive_simpson(
+    f: (double) -> double,
+    a: double,
+    fa: double,
+    b: double,
+    fb: double,
+    tolerance: double,
+    whole: double,
+    m: double,
+    fm: double,
+    depth: int
+) -> double =>
+    let
+        left = simpson_rule(f, a, fa, m, fm),
+        right = simpson_rule(f, m, fm, b, fb),
+        delta = left.area + right.area - whole,
+        half_tolerance = tolerance / 2.0
+    in
+        if
+            depth <= 0 \/
+            half_tolerance == tolerance \/
+            abs(delta) <= 15.0 * tolerance
+        then
+            left.area + right.area + delta / 15.0
+        else
+            recursive_simpson(
+                f,
+                a,
+                fa,
+                m,
+                fm,
+                half_tolerance,
+                left.area,
+                left.m,
+                left.fm,
+                depth - 1
+            ) +
+            recursive_simpson(
+                f,
+                m,
+                fm,
+                b,
+                fb,
+                half_tolerance,
+                right.area,
+                right.m,
+                right.fm,
+                depth - 1
+            )
+        fi
+
+quad_asr(
+    f: (double) -> double,
+    a: double,
+    b: double,
+    tolerance: double,
+    depth: int
+) -> double =>
+    let
+        fa = f(a),
+        fb = f(b),
+        whole = simpson_rule(f, a, fa, b, fb)
+    in
+        recursive_simpson(
+            f,
+            a,
+            fa,
+            b,
+            fb,
+            tolerance,
+            whole.area,
+            whole.m,
+            whole.fm,
+            depth
+        )
+
+let estimate = quad_asr(sin, 0.0, 1.0, 0.000000001, 50)
+
+write_line("Integral of sin(x) from 0 to 1: {estimate:F10}")
+write_line("Exact value 1 - cos(1):         {1.0 - cos(1.0):F10}")

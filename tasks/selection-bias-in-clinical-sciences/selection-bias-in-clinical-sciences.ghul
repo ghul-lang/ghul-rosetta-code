@@ -1,0 +1,122 @@
+use default
+
+enum Group is
+    UNTREATED,
+    IRREGULAR,
+    REGULAR
+si
+
+struct Subject(dose: int public, infected: bool public) is
+    group: Group =>
+        if dose == 0 then
+            Group.UNTREATED
+        elif dose >= 100 then
+            Group.REGULAR
+        else
+            Group.IRREGULAR
+        fi
+si
+
+let random = Ghul.Random(2024)
+
+let subjects = 10000
+let days = 180
+
+daily_update(subject: Subject) -> Subject =>
+    if subject.infected then
+        subject
+    elif random.next_double() < 0.001 then
+        Subject(subject.dose, true)
+    elif
+        random.next_double() <
+        (if subject.dose == 0 then 0.005 else 0.25 fi)
+    then
+        Subject(subject.dose + 3 * random.next(1, 4), false)
+    else
+        subject
+    fi
+
+members_of(population: Subject[], group: Group) -> Subject[] =>
+    population |> filter(subject => subject.group == group) |> list()
+
+count_in(population: Subject[], group: Group) -> (
+    size: int,
+    infected: int
+) =>
+    let members = members_of(population, group) in
+    (
+        size = members.count,
+        infected = members |> count(subject => subject.infected)
+    )
+
+kruskal(population: Subject[]) -> double =>
+    let
+        total = double(population.count),
+        infected = double(population |> count(subject => subject.infected)),
+        healthy = total - infected,
+        healthy_rank = (healthy + 1.0) / 2.0,
+        infected_rank = healthy + (infected + 1.0) / 2.0,
+        terms = [Group.UNTREATED, Group.IRREGULAR, Group.REGULAR]
+            |> map(group =>
+                let
+                    (size, sick) = count_in(population, group),
+                    rank_sum =
+                        double(size - sick) * healthy_rank +
+                        double(sick) * infected_rank
+                in
+                    rank_sum * rank_sum / double(size)
+            )
+            |> sum(),
+        uncorrected =
+            12.0 / (total * (total + 1.0)) * terms - 3.0 * (total + 1.0),
+        ties =
+            (
+                healthy * healthy * healthy -
+                healthy +
+                infected * infected * infected -
+                infected
+            ) /
+            (total * total * total - total)
+    in
+        uncorrected / (1.0 - ties)
+
+percentage(size: int, infected: int) -> string =>
+    if size == 0 then
+        "-"
+    else
+        "{100.0 * double(infected) / double(size):F2}%"
+    fi
+
+report(day: int, population: Subject[]) is
+    write_line("Day {day}:")
+
+    for group in [Group.UNTREATED, Group.IRREGULAR, Group.REGULAR] do
+        let (size, infected) = count_in(population, group)
+
+        write_line(
+            "  {group,-9}  N = {size,6:N0}  infected = {infected,5:N0}"
+            "  {percentage(size, infected),7}"
+        )
+    od
+
+    write_line("")
+si
+
+let monthly =
+    iterate(
+        repeat(Subject(0, false), subjects) |> list(),
+        population => population |> map(daily_update) |> list()
+    )
+        |> take(days + 1)
+        |> index()
+        |> filter((day, _) => day > 0 /\ day % 30 == 0)
+        |> list()
+
+write_line("{subjects:N0} subjects over {days} days")
+monthly |> each((day, population) => report(day, population))
+
+let final = monthly[monthly.count - 1].value
+let statistic = kruskal(final)
+
+write_line("Kruskal-Wallis H = {statistic:F2}")
+write_line("Approximate p value = {exp(-statistic / 2.0):G3}")

@@ -1,0 +1,82 @@
+use default
+
+struct SixDigit(coefficient: long public, exponent: int public) is
+    rounded(coefficient: long, exponent: int) -> SixDigit static =>
+        let excess = abs(coefficient) |> digits() |> count() - 6 in
+        if excess <= 0 then
+            SixDigit(coefficient, exponent)
+        else
+            let
+                unit = pow(10L, excess),
+                quotient = coefficient / unit,
+                remainder = abs(coefficient % unit) * 2L,
+                away =
+                    remainder > unit \/
+                    (remainder == unit /\ quotient % 2L != 0L)
+            in
+                rounded(
+                    quotient +
+                    if away then long(sign(coefficient)) else 0L fi,
+                    exponent + excess
+                )
+        fi
+
+    parse(text: string) -> SixDigit static =>
+        let point = text.index_of('.') in
+        if point < 0 then
+            SixDigit(long.parse(text), 0)
+        else
+            SixDigit(
+                long.parse(text.replace(".", "")),
+                point + 1 - text.length
+            )
+        fi
+
+    +(other: SixDigit) -> SixDigit =>
+        let exponent = min(self.exponent, other.exponent) in
+        rounded(at(exponent) + other.at(exponent), exponent)
+
+    -(other: SixDigit) -> SixDigit =>
+        let exponent = min(self.exponent, other.exponent) in
+        rounded(at(exponent) - other.at(exponent), exponent)
+
+    at(exponent: int) -> long =>
+        coefficient * pow(10L, self.exponent - exponent)
+
+    to_string() -> string =>
+        if exponent >= 0 then
+            "{coefficient * pow(10L, exponent)}"
+        else
+            let
+                sign = if coefficient < 0L then "-" else "" fi,
+                shown = "{abs(coefficient)}".pad_left(1 - exponent, '0'),
+                split = shown.length + exponent
+            in
+                "{sign}{shown.substring(0, split)}.{shown.substring(split)}"
+        fi
+si
+
+let zero = SixDigit(0L, 0)
+
+kahan(values: SixDigit[]) -> SixDigit =>
+    let (total, _) =
+        values
+            |> reduce(
+                (zero, zero),
+                ((total, compensation), value) =>
+                    let
+                        y = value - compensation,
+                        t = total + y
+                    in
+                        (t, (t - total) - y)
+            )
+    in
+    total
+
+let numbers = ["10000.0", "3.14159", "2.71828"]
+    |> map(SixDigit.parse)
+    |> list()
+
+write_line("a, b, c = {numbers |> join(", ")}")
+write_line("(a + b) + c = {(numbers[0] + numbers[1]) + numbers[2]}")
+write_line("Kahan sum    = {kahan(numbers)}")
