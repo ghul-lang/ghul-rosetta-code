@@ -2,6 +2,6 @@ use default
 use Ghul.NumberTheory.*
 
 let number = 600851475143L
-let largest = prime_factors(number) |> last()!
+let largest = number |> prime_factors() |> last()!
 
 write_line("The largest prime factor of {number} is {largest}")
