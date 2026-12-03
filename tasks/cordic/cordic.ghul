@@ -1,0 +1,51 @@
+use default
+
+let iterations = 40
+let scale = double(1L << iterations)
+
+fixed_point(value: double) -> long => long(round(value * scale))
+
+let angles =
+    0..iterations
+        |> map(i => fixed_point(atan(pow(2.0, double(-i)))))
+        |> list()
+
+let gain = fixed_point(
+    0..iterations
+        |> map(i => 1.0 / sqrt(1.0 + pow(4.0, double(-i))))
+        |> product()
+)
+
+rotate(angle: long) -> (cos: long, sin: long) =>
+    let (x, y, _) =
+        0..iterations
+            |> reduce(
+                (gain, 0L, angle),
+                ((x, y, remaining), i) =>
+                    if remaining >= 0L then
+                        (x - (y >> i), y + (x >> i), remaining - angles[i])
+                    else
+                        (x + (y >> i), y - (x >> i), remaining + angles[i])
+                    fi
+            )
+    in
+    (cos = x, sin = y)
+
+cordic_cos(angle: double) -> double =>
+    let
+        turn = ieee_remainder(angle, 2.0 * pi),
+        quarter = pi / 2.0
+    in
+        if turn > quarter then
+            -double(rotate(fixed_point(pi - turn)).cos) / scale
+        elif turn < -quarter then
+            -double(rotate(fixed_point(-pi - turn)).cos) / scale
+        else
+            double(rotate(fixed_point(turn)).cos) / scale
+        fi
+
+write_line("   x     CORDIC cos(x)   cos(x)")
+
+for x in [-9.0, 0.0, 1.5, 6.0] do
+    write_line("{x,5:F1}  {cordic_cos(x),13:F8}  {cos(x),13:F8}")
+od

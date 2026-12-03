@@ -1,0 +1,56 @@
+use default
+
+let palette = [
+    (color = [15, 0, 0], code = 31),
+    (color = [0, 15, 0], code = 32),
+    (color = [15, 15, 0], code = 33),
+    (color = [0, 0, 15], code = 34),
+    (color = [15, 0, 15], code = 35),
+    (color = [0, 15, 15], code = 36)
+]
+
+let hex_digits = "0123456789abcdef"
+
+is_hex(letter: char) -> bool => hex_digits.contains(letter.to_lower())
+
+console_code(triple: char[]) -> int is
+    let values =
+        triple |> map(letter => hex_digits.index_of(letter.to_lower()))
+
+    let nearest =
+        palette
+            |> min_by(entry =>
+                entry.color
+                    |> zip(values)
+                    |> map((a, b) => (a - b) * (a - b))
+                    |> sum()
+            )
+
+    nearest!.code
+si
+
+colorize(checksum: string) -> string =>
+    checksum
+        |> chunk(3)
+        |> map(triple => (
+            text = string(triple),
+            code = if triple.count == 3 then console_code(triple) else 0 fi
+        ))
+        |> group((a, b) => a.code == b.code)
+        |> map(run =>
+            let text = run |> map(part => part.text) |> join("") in
+            if run[0].code == 0 then text
+            else "\u001b[{run[0].code}m{text}\u001b[0m"
+            fi
+        )
+        |> join("")
+
+colorize_line(line: string) -> string =>
+    let length = line |> take_while(is_hex) |> count() in
+    "{colorize(line.substring(0, length))}{line.substring(length)}"
+
+let color = args |> contains("--color") \/ !IO.Std.is_output_redirected
+
+while let line = IO.Std.read_line() do
+    write_line(if color then colorize_line(line) else line fi)
+od

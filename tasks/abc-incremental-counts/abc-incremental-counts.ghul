@@ -1,0 +1,48 @@
+use default
+
+let tests = [("abc", 1), ("the", 1), ("cio", 2)]
+
+is_incremental(word: string, letters: string, minimum: int) -> bool =>
+    let counts =
+        letters
+            |> map(letter => word |> count(* == letter))
+            |> sort()
+            |> list()
+    in
+    counts[0] >= minimum /\
+    (counts |> pairwise() |> all((a, b) => b == a + 1))
+
+search(file: string, extra: int) is
+    write_line("Using {file}")
+
+    let words =
+        IO.File.read_lines(file)
+            |> map(word => word.to_lower())
+            |> filter(word => word |> all(letter => letter ~ 'a'::'z'))
+            |> distinct()
+            |> list()
+
+    for (letters, minimum) in tests do
+        let required = minimum + extra
+        let spaced = letters |> join(" ")
+
+        write_line("")
+        write_line("Letters: ({spaced}) -- Minimum count {required}")
+
+        let found =
+            words
+                |> filter(word => is_incremental(word, letters, required))
+                |> sort()
+                |> list()
+
+        write_line(
+            if found.count == 0 then "<none>" else found |> join("\n") fi
+        )
+    od
+si
+
+search("unixdict.txt", 0)
+
+write_line("")
+
+search("words.txt", 1)

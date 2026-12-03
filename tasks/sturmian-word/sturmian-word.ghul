@@ -1,0 +1,49 @@
+use default
+use Ghul.NumberTheory.isqrt
+
+invert(word: string) -> string =>
+    word |> map(bit => if bit == '0' then '1' else '0' fi) |> string()
+
+letters_for(floor_now: bigint, floor_before: bigint) -> string =>
+    if floor_now == floor_before then "0" else "10" fi
+
+rational_word(m: bigint, n: bigint) -> string =>
+    if m > n then invert(rational_word(n, m))
+    else
+        from(1)
+            |> map(k => bigint(k))
+            |> take_while(k => k * m % n != 0n)
+            |> map(k => letters_for(k * m / n, (k - 1n) * m / n))
+            |> join("")
+    fi
+
+floor_of(a: bigint, b: bigint, m: bigint, n: bigint, k: bigint) -> bigint =>
+    (isqrt(k * k * b * b * a) + k * m) / n
+
+quadratic_word(
+    a: bigint,
+    b: bigint,
+    m: bigint,
+    n: bigint,
+    length: int
+) -> string =>
+    if n - m < 0n \/ b * b * a > (n - m) * (n - m) then
+        invert(quadratic_word(a, n * b, -n * m, b * b * a - m * m, length))
+    else
+        from(1)
+            |> map(k => bigint(k))
+            |> map(k =>
+                letters_for(
+                    floor_of(a, b, m, n, k),
+                    floor_of(a, b, m, n, k - 1n)
+                )
+            )
+            |> flatten()
+            |> take(length)
+            |> string()
+    fi
+
+write_line("13/21:  {rational_word(13n, 21n)}")
+write_line("21/13:  {rational_word(21n, 13n)}")
+write_line("(sqrt(5) - 1)/2:  {quadratic_word(5n, 1n, -1n, 2n, 50)}")
+write_line("(sqrt(5) + 1)/2:  {quadratic_word(5n, 1n, 1n, 2n, 50)}")

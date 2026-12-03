@@ -1,0 +1,99 @@
+use default
+use System.IO.Pipes
+use System.Threading.Thread
+use System.Threading.ThreadStart
+
+class Tally is
+    _total: long
+
+    init() is si
+
+    add(bytes: int) is
+        System.Threading.Interlocked.add(_total ref, long(bytes))
+    si
+
+    total: long => System.Threading.Interlocked.read(_total ref)
+si
+
+let tally = Tally()
+let id = System.Environment.process_id
+let pipe_in = "rosetta-in-{id}"
+let pipe_out = "rosetta-out-{id}"
+
+consume() is
+    let pipe = NamedPipeServerStream(pipe_in, PipeDirection.IN)
+    let buffer = repeat(0ub, 256) |> ARRAY()
+
+    while true do
+        pipe.wait_for_connection()
+
+        do
+            let received = pipe.read(buffer, 0, buffer.count)
+
+            if received == 0 then break fi
+
+            tally.add(received)
+        od
+
+        pipe.disconnect()
+    od
+si
+
+report() is
+    let pipe = NamedPipeServerStream(pipe_out, PipeDirection.OUT)
+
+    while true do
+        pipe.wait_for_connection()
+
+        let reply = Text.Encoding.utf8.get_bytes("{tally.total}")
+
+        pipe.write(reply, 0, reply.count)
+        pipe.flush()
+        pipe.disconnect()
+    od
+si
+
+start(body: () -> void) is
+    let thread = Thread(ThreadStart(body))
+
+    thread.is_background = true
+    thread.start()
+si
+
+start(consume)
+start(report)
+
+send(text: string) is
+    let client = NamedPipeClientStream(".", pipe_in, PipeDirection.OUT)
+    let bytes = Text.Encoding.utf8.get_bytes(text)
+
+    client.connect()
+    client.write(bytes, 0, bytes.count)
+    client.dispose()
+si
+
+ask() -> string is
+    let client = NamedPipeClientStream(".", pipe_out, PipeDirection.IN)
+    let buffer = repeat(0ub, 32) |> ARRAY()
+
+    client.connect()
+
+    let received = client.read(buffer, 0, buffer.count)
+
+    client.dispose()
+
+    Text.Encoding.utf8.get_string(buffer, 0, received)
+si
+
+for text in ["hello", ", world", "!"] do
+    send(text)
+
+    write_line("sent {text.length} bytes")
+od
+
+let expected = "hello, world!".length
+
+let answer =
+    from(0) |> map(_ => ask()) |> find(reply => reply =~ "{expected}")!
+
+write_line("the out pipe reports {answer}")

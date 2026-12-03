@@ -1,0 +1,76 @@
+use default
+
+let alphabet = "abcdefghiklmnopqrstuwxyz"
+let weights = [16, 8, 4, 2, 1]
+
+baconian(letter: char) -> char =>
+    case letter
+    when 'j' then 'i'
+    when 'v' then 'u'
+    else letter
+    esac
+
+encode(message: string) -> string =>
+    message
+        |> map(letter => letter.to_lower())
+        |> filter(* ~ 'a'::'z')
+        |> map(baconian)
+        |> flat_map(letter =>
+            weights
+                |> map(weight =>
+                    if alphabet.index_of(letter) & weight != 0 then 'B'
+                    else 'A'
+                    fi
+                )
+        )
+        |> string()
+
+decode(code: string) -> string =>
+    code
+        |> chunk(5)
+        |> map(group =>
+            group
+                |> reduce(0, (value, bit) =>
+                    value * 2 + if bit == 'B' then 1 else 0 fi
+                )
+        )
+        |> map(value => alphabet[value])
+        |> string()
+
+hide(code: char[], carrier: char[]) -> char{} =>
+    case (code, carrier)
+    when ([], _) then []
+    when (_, []) then throw Ghul.Exception("the carrier text is too short")
+    when ([bit, ..more], [letter, ..rest]) /\ letter ~ 'a'::'z' then
+        [if bit == 'B' then letter.to_upper() else letter fi] ++
+        hide(more, rest)
+    when (_, [other, ..rest]) then [other] ++ hide(code, rest)
+    esac
+
+reveal(text: string) -> string =>
+    text
+        |> filter(letter => letter.is_letter)
+        |> map(letter => if letter.is_upper then 'B' else 'A' fi)
+        |> string()
+        |> decode()
+
+let carrier =
+    "all children, except one, grow up. they soon know that they will grow "
+    "up, and the way wendy knew was this. one day when she was two years "
+    "old she was playing in a garden, and she plucked another flower and "
+    "ran with it to her mother. i suppose she must have looked rather "
+    "delightful, for mrs. darling put her hand to her heart and cried, "
+    "\"oh, why can't you remain like this for ever!\""
+
+let message = "Rosetta Code Bacon cipher"
+let code = encode(message)
+
+write_line("message:  {message}")
+write_line("encoded:  {code}")
+
+let hidden = hide(code |> list(), carrier |> list()) |> string()
+
+write_line("")
+write_line("{hidden}...")
+write_line("")
+write_line("decoded:  {reveal(hidden)}")

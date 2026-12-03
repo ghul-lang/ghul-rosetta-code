@@ -1,0 +1,49 @@
+use default
+use Ghul.NumberTheory.*
+
+input_lines() -> string{} is
+    while let line = IO.Std.read_line() do
+        yield line
+    od
+si
+
+removals(remaining: int[], starts: int[]) -> int[]{} is
+    if remaining |> all(* == 0) then
+        yield []
+    else
+        for column in 0..remaining.count do
+            if remaining[column] > 0 then
+                let lantern = starts[column] + remaining[column]
+                let after =
+                    remaining
+                        |> index()
+                        |> map((i, lanterns) =>
+                            if i == column then
+                                lanterns - 1
+                            else
+                                lanterns
+                            fi
+                        )
+                        |> list()
+
+                for rest in removals(after, starts) do
+                    yield [lantern] |> cat(rest) |> list()
+                od
+            fi
+        od
+    fi
+si
+
+let numbers = input_lines() |> map(int.parse(*)) |> list()
+let columns = numbers |> skip(1) |> take(numbers[0]) |> list()
+let starts = columns |> scan(0, (before, size) => before + size) |> list()
+
+let ways =
+    factorial(bigint(columns |> sum())) /
+    (columns |> map(size => factorial(bigint(size))) |> product())
+
+write_line("Columns: {columns}")
+write_line("Number of sequences: {ways}")
+write_line("")
+
+removals(columns, starts) |> each(sequence => write_line("{sequence}"))

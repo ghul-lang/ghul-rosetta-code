@@ -1,0 +1,70 @@
+use default
+
+let small = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+    "sixteen", "seventeen", "eighteen", "nineteen"
+]
+
+let tens = [
+    "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+    "ninety"
+]
+
+below_hundred(n: int) -> string =>
+    if n < 20 then small[n]
+    elif n % 10 == 0 then tens[n / 10 - 2]
+    else "{tens[n / 10 - 2]}-{small[n % 10]}"
+    fi
+
+below_thousand(n: int) -> string =>
+    if n < 100 then below_hundred(n)
+    elif n % 100 == 0 then "{small[n / 100]} hundred"
+    else "{small[n / 100]} hundred {below_hundred(n % 100)}"
+    fi
+
+cardinal(n: int) -> string =>
+    if n < 1000 then below_thousand(n)
+    elif n % 1000 == 0 then "{below_thousand(n / 1000)} thousand"
+    else "{below_thousand(n / 1000)} thousand {below_thousand(n % 1000)}"
+    fi
+
+anagram_groups(limit: int) -> int[][] =>
+    0::limit
+        |> group_by(n =>
+            cardinal(n)
+                |> filter(letter => letter.is_letter)
+                |> sort()
+                |> string()
+        )
+        |> map(entry => entry.value)
+        |> filter(members => members.count > 1)
+        |> sort_by(members => members[0])
+        |> list()
+
+largest_groups(groups: int[][]) -> int[][] =>
+    let size = groups |> map(members => members.count) |> max()! in
+    groups |> filter(members => members.count == size) |> list()
+
+show_summary(limit: int) is
+    let groups = anagram_groups(limit)
+
+    write_line("")
+    write_line("Count up to {limit}: {groups.count} groups of anagrams")
+    write_line("({groups |> flatten() |> count()} numbers in all)")
+    write_line("")
+    write_line("Largest group(s) up to {limit}:")
+    largest_groups(groups) |> each(members => write_line("{members}"))
+si
+
+write_line("First 30 English cardinal anagrams:")
+
+anagram_groups(1000)
+    |> flatten()
+    |> sort()
+    |> take(30)
+    |> chunk(10)
+    |> each(row => write_line(row |> map(n => "{n,-4}") |> join("")))
+
+show_summary(1000)
+show_summary(10000)

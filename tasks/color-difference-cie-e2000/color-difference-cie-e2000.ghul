@@ -1,0 +1,112 @@
+use default
+
+use Lab = (l: double, a: double, b: double)
+
+let degree = pi / 180.0
+let pow25_7 = pow(25.0, 7.0)
+
+length(x: double, y: double) -> double => sqrt(x * x + y * y)
+
+hue(a: double, b: double) -> double =>
+    let angle = atan2(b, a) in
+    if angle < 0.0 then angle + 2.0 * pi else angle fi
+
+chroma_factor(chroma: double) -> double =>
+    let seventh = pow(chroma, 7.0) in sqrt(seventh / (seventh + pow25_7))
+
+mean_hue(h1: double, h2: double) -> double =>
+    if abs(h1 - h2) <= pi then
+        (h1 + h2) / 2.0
+    elif h1 + h2 < 2.0 * pi then
+        (h1 + h2 + 2.0 * pi) / 2.0
+    else
+        (h1 + h2 - 2.0 * pi) / 2.0
+    fi
+
+hue_difference(h1: double, h2: double) -> double =>
+    let difference = h2 - h1 in
+    if difference > pi then
+        difference - 2.0 * pi
+    elif difference < -pi then
+        difference + 2.0 * pi
+    else
+        difference
+    fi
+
+delta_e_2000(reference: Lab, sample: Lab) -> double =>
+    let
+        mean_c =
+            (
+                length(reference.a, reference.b) +
+                length(sample.a, sample.b)
+            ) / 2.0,
+        g = 0.5 * (1.0 - chroma_factor(mean_c)),
+        a1 = (1.0 + g) * reference.a,
+        a2 = (1.0 + g) * sample.a,
+        c1 = length(a1, reference.b),
+        c2 = length(a2, sample.b),
+        h1 = hue(a1, reference.b),
+        h2 = hue(a2, sample.b),
+        neutral = c1 * c2 == 0.0,
+        delta_l = sample.l - reference.l,
+        delta_c = c2 - c1,
+        delta_h_angle = if neutral then 0.0 else hue_difference(h1, h2) fi,
+        delta_h = 2.0 * sqrt(c1 * c2) * sin(delta_h_angle / 2.0),
+        mean_l = (reference.l + sample.l) / 2.0,
+        mean_chroma = (c1 + c2) / 2.0,
+        mean_h = if neutral then h1 + h2 else mean_hue(h1, h2) fi,
+        t =
+            1.0 -
+            0.17 * cos(mean_h - 30.0 * degree) +
+            0.24 * cos(2.0 * mean_h) +
+            0.32 * cos(3.0 * mean_h + 6.0 * degree) -
+            0.20 * cos(4.0 * mean_h - 63.0 * degree),
+        offset = (mean_h / degree - 275.0) / 25.0,
+        delta_theta = 30.0 * degree * exp(-offset * offset),
+        rotation =
+            -sin(2.0 * delta_theta) * 2.0 * chroma_factor(mean_chroma),
+        lightness_offset = (mean_l - 50.0) * (mean_l - 50.0),
+        s_l =
+            1.0 + 0.015 * lightness_offset / sqrt(20.0 + lightness_offset),
+        s_c = 1.0 + 0.045 * mean_chroma,
+        s_h = 1.0 + 0.015 * mean_chroma * t,
+        l_term = delta_l / s_l,
+        c_term = delta_c / s_c,
+        h_term = delta_h / s_h
+    in
+        sqrt(
+            l_term * l_term +
+            c_term * c_term +
+            h_term * h_term +
+            rotation * c_term * h_term
+        )
+
+let cases: (Lab, Lab, double)[] = [
+    ((73.0, 49.0, 39.4), (73.0, 49.0, 39.4), 0.0),
+    ((30.0, -41.0, -119.1), (30.0, -41.0, -119.0), 0.0134319631),
+    ((79.0, -117.0, -100.4), (79.5, -117.0, -100.0), 0.3572501235),
+    ((15.0, -55.0, 6.7), (14.0, -55.0, 7.0), 0.6731711696),
+    ((83.0, 98.0, -59.5), (85.2, 98.0, -59.5), 1.4597018301),
+    ((59.0, -11.0, -95.0), (56.3, -11.0, -95.0), 2.4566352112),
+    ((74.0, -1.0, 68.6), (81.0, -1.0, 69.0), 4.9755487499),
+    ((46.4, 125.0, 6.0), (40.0, 125.0, 6.0), 5.8974138376),
+    ((18.0, -5.0, 68.0), (20.0, 5.0, 82.0), 6.8542258013),
+    ((35.5, -99.0, 109.0), (25.0, -99.0, 109.0), 8.1462591143),
+    ((59.0, 77.0, 41.5), (63.3, 77.0, 12.4), 13.1325726695),
+    ((40.0, -92.0, 7.7), (58.0, -92.0, -8.0), 19.1411733022),
+    ((49.0, -9.0, -74.5), (51.1, 31.0, 16.0), 48.1082375109),
+    ((88.0, -124.0, 56.0), (97.0, 62.0, -28.0), 63.9449872676),
+    ((98.0, 75.7, 11.0), (3.0, -62.0, 11.0), 126.5088270078)
+]
+
+write_line(
+    "    L1     a1     b1     L2     a2     b2   Delta E 2000    Expected"
+)
+
+for (reference, sample, expected) in cases do
+    write_line(
+        "{reference.l,6:F1} {reference.a,6:F1} {reference.b,6:F1} "
+        "{sample.l,6:F1} {sample.a,6:F1} {sample.b,6:F1} "
+        "{delta_e_2000(reference, sample),14:F10} {expected,14:F10}"
+    )
+od

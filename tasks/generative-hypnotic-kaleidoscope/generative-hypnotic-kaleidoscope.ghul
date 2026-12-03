@@ -1,0 +1,50 @@
+use default
+use Raster.ANIMATION
+use Raster.COLOR_MAP
+use Raster.IMAGE
+
+let size = 160
+let frames = 30
+let mirrors = 6
+
+pattern(x: double, y: double, phase: double) -> double =>
+    0.5 +
+    (
+        sin(9.0 * x + phase) +
+        sin(7.0 * y - phase) +
+        sin(5.0 * (x + y) + 2.0 * phase)
+    ) / 6.0
+
+fold(x: double, y: double) -> (x: double, y: double) =>
+    let
+        wedge = 2.0 * pi / mirrors,
+        angle = abs(Ghul.Math.ieee_remainder(atan2(y, x), wedge)),
+        reach = sqrt(x * x + y * y)
+    in
+        (x = reach * cos(angle), y = reach * sin(angle))
+
+draw_frame(image: IMAGE, phase: double) is
+    for column in 0..size do
+        for row in 0..size do
+            let (x, y) = fold(
+                2.0 * column / size - 1.0,
+                1.0 - 2.0 * row / size
+            )
+
+            image.color(COLOR_MAP.hue(pattern(x, y, phase)))
+            image.set_pixel(column, row)
+        od
+    od
+si
+
+let image = IMAGE(size, size)
+let animation = ANIMATION(size, size)
+
+for frame in 0..frames do
+    draw_frame(image, 2.0 * pi * frame / frames)
+    animation.add(image, 60)
+od
+
+animation.write("kaleidoscope.png")
+
+animation.show("kaleidoscope.png")

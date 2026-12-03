@@ -1,0 +1,51 @@
+use default
+
+cell(
+    a: string,
+    b: string,
+    rows: int[][],
+    i: int,
+    j: int,
+    left: int
+) -> int is
+    let above = rows[i - 1]
+    let cost = if a[i - 1] == b[j - 1] then 0 else 1 fi
+    let before = a.substring(0, i - 1).last_index_of(b[j - 1]) + 1
+    let beside = b.substring(0, j - 1).last_index_of(a[i - 1]) + 1
+
+    let transposed =
+        if before > 0 /\ beside > 0 then
+            [rows[before - 1][beside - 1] + i + j - before - beside - 1]
+        else []
+        fi
+
+    [above[j - 1] + cost, left + 1, above[j] + 1] ++ transposed |> min()!
+si
+
+next_row(a: string, b: string, rows: int[][], i: int) -> int[] =>
+    1::b.length
+        |> scan(i, (left, j) => cell(a, b, rows, i, j, left))
+        |> list()
+
+distance(a: string, b: string) -> int =>
+    1::a.length
+        |> reduce(
+            [0::b.length |> list()],
+            (rows, i) => rows ++ [next_row(a, b, rows, i)] |> list()
+        )
+        |> last()!
+        |> last()!
+
+let tests = [
+    ("", ""),
+    ("", "abc"),
+    ("cat", "cat"),
+    ("form", "from"),
+    ("CA", "ABC"),
+    ("kitten", "sitting"),
+    ("ab", "ba")
+]
+
+for (a, b) in tests do
+    write_line("\"{a}\" \"{b}\" {distance(a, b)}")
+od

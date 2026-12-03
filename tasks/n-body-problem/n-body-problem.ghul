@@ -1,0 +1,109 @@
+use default
+
+struct Vector(x: double public, y: double public) is
+    +(other: Vector) -> Vector => Vector(x + other.x, y + other.y)
+
+    -(other: Vector) -> Vector => Vector(x - other.x, y - other.y)
+
+    *(scale: double) -> Vector => Vector(x * scale, y * scale)
+
+    length: double => sqrt(x * x + y * y)
+si
+
+struct Body(
+    mass: double public,
+    position: Vector public,
+    velocity: Vector public
+)
+
+let gravity = 1.0
+let time_step = 0.001
+let steps_per_report = 250
+let report_time = steps_per_report * time_step
+
+pull(on: Vector, from: Vector, mass: double) -> Vector =>
+    let offset = from - on in
+    offset *
+    (gravity * mass / (offset.length * offset.length * offset.length))
+
+accelerations(bodies: Body[]) -> Vector[] =>
+    0..bodies.count
+        |> map(i =>
+            0..bodies.count
+                |> filter(j => j != i)
+                |> map(j =>
+                    pull(
+                        bodies[i].position,
+                        bodies[j].position,
+                        bodies[j].mass
+                    )
+                )
+                |> reduce(Vector(0.0, 0.0), (total, a) => total + a)
+        )
+        |> list()
+
+kick(bodies: Body[], dt: double) -> Body[] =>
+    bodies
+        |> zip(accelerations(bodies))
+        |> map((body, a) =>
+            Body(body.mass, body.position, body.velocity + a * dt)
+        )
+        |> list()
+
+drift(bodies: Body[], dt: double) -> Body[] =>
+    bodies
+        |> map(body =>
+            Body(
+                body.mass,
+                body.position + body.velocity * dt,
+                body.velocity
+            )
+        )
+        |> list()
+
+advance(bodies: Body[]) -> Body[] =>
+    kick(drift(kick(bodies, time_step / 2.0), time_step), time_step / 2.0)
+
+report(bodies: Body[]) -> Body[] =>
+    1::steps_per_report |> reduce(bodies, (current, _) => advance(current))
+
+energy(bodies: Body[]) -> double =>
+    let
+        kinetic =
+            bodies
+                |> map(b =>
+                    0.5 * b.mass * b.velocity.length * b.velocity.length
+                )
+                |> sum(),
+        potential = [
+            -gravity * a.mass * b.mass / (a.position - b.position).length
+            for (i, a) in bodies |> index()
+            for b in bodies |> skip(i + 1)
+        ]
+            |> sum()
+    in
+        kinetic + potential
+
+let figure_eight = Vector(0.466203685, 0.43236573)
+
+let start = [
+    Body(1.0, Vector(-0.97000436, 0.24308753), figure_eight),
+    Body(1.0, Vector(0.97000436, -0.24308753), figure_eight),
+    Body(1.0, Vector(0.0, 0.0), figure_eight * -2.0)
+]
+
+describe(bodies: Body[]) -> string =>
+    let places = bodies |> map(body => describe(body.position)) in
+    "{places |> join(" ")}  E = {energy(bodies):F6}"
+
+describe(position: Vector) -> string =>
+    "({position.x,6:F3}, {position.y,6:F3})"
+
+write_line("Three equal masses, G = 1: time, positions, energy")
+
+iterate(start, report)
+    |> take(25)
+    |> index()
+    |> each((n, bodies) =>
+        write_line("t = {n * report_time,4:F2}  {describe(bodies)}")
+    )

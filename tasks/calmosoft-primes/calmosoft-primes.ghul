@@ -1,0 +1,42 @@
+use default
+use Ghul.NumberTheory.*
+
+use Run = (length: int, start: int, total: long)
+
+longest_calmosoft(below: int[]) -> Run =>
+    let prefix = below |> scan(0L, (total, p) => total + p) |> list() in
+    below.count
+        |> iterate(length => length - 1)
+        |> take_while(* >= 2)
+        |> find_map(length =>
+            let sum_at =
+                (start: int) => prefix[start + length] - prefix[start]
+            in
+            if let
+                start = 0..(below.count - length + 1)
+                    |> find(start => is_prime(sum_at(start)))
+            then
+                (length = length, start = start, total = sum_at(start))
+            else null
+            fi
+        )!
+
+report(limit: int) is
+    let below = primes() |> take_while(* < limit) |> list(),
+        (length, start, total) = longest_calmosoft(below),
+        sequence = below |> skip(start) |> take(length) |> list()
+
+    write_line("Longest CalmoSoft prime sequence of primes below {limit}:")
+    write_line("length {length}, total {total}")
+
+    if length > 24 then
+        write_line("{sequence |> take(6)} ... {sequence |> take_last(6)}")
+    else
+        write_line(sequence)
+    fi
+
+    write_line()
+si
+
+report(100)
+report(50_000_000)

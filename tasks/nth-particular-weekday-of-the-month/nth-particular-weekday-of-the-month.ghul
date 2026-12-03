@@ -1,0 +1,28 @@
+use default
+use Time
+
+nth_weekday(year: int, month: int, weekday: DayOfWeek, n: int) -> int? =>
+    1::DateTime.days_in_month(year, month)
+        |> filter(day => DateTime(year, month, day).day_of_week == weekday)
+        |> nth(n - 1)
+
+describe(year: int, month: int, weekday: DayOfWeek, n: int) -> string =>
+    if let day = nth_weekday(year, month, weekday, n) then
+        "{DateTime(year, month, day):MMM} {day,2}"
+    else
+        "none"
+    fi
+
+write_line("Thanksgiving Day:")
+write_line("Year  Canadian  American")
+
+for year in 2020::2029 do
+    let canadian = describe(year, 10, DayOfWeek.MONDAY, 2)
+    let american = describe(year, 11, DayOfWeek.THURSDAY, 4)
+
+    write_line("{year}    {canadian}    {american}")
+od
+
+let missing = describe(2026, 2, DayOfWeek.SUNDAY, 5)
+
+write_line("Fifth Sunday of February 2026: {missing}")

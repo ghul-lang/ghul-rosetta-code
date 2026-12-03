@@ -1,0 +1,64 @@
+use default
+
+use Point = (x: double, y: double)
+
+-(a: Point, b: Point) -> Point => (x = a.x - b.x, y = a.y - b.y)
+
+*(p: Point, k: double) -> Point => (x = p.x * k, y = p.y * k)
+
+length(p: Point) -> double => sqrt(p.x * p.x + p.y * p.y)
+
+f(p: Point) =>
+    (p.x - 1.0) * (p.x - 1.0) * exp(-p.y * p.y) +
+    p.y * (p.y + 2.0) * exp(-2.0 * p.x * p.x)
+
+gradient(p: Point) -> Point => (
+    x =
+        2.0 * (p.x - 1.0) * exp(-p.y * p.y) -
+        4.0 * p.x * exp(-2.0 * p.x * p.x) * p.y * (p.y + 2.0),
+    y =
+        -2.0 * (p.x - 1.0) * (p.x - 1.0) * p.y * exp(-p.y * p.y) +
+        exp(-2.0 * p.x * p.x) * (p.y + 2.0) +
+        exp(-2.0 * p.x * p.x) * p.y
+)
+
+struct Descent(
+    position: Point public,
+    slope: Point public,
+    scale: double public,
+    alpha: double public,
+    lowest: double public
+) is
+    next() -> Descent is
+        let moved = position - slope * scale
+        let moved_slope = gradient(moved)
+        let moved_scale = alpha / length(moved_slope)
+        let value = f(moved)
+
+        if value > lowest then
+            Descent(moved, moved_slope, moved_scale, alpha / 2.0, lowest)
+        else
+            Descent(moved, moved_slope, moved_scale, alpha, value)
+        fi
+    si
+si
+
+start(p: Point, alpha: double) -> Descent =>
+    let slope = gradient(p) in
+    Descent(p, slope, alpha / length(slope), alpha, f(p))
+
+let tolerance = 0.0000006
+
+let minimum =
+    iterate(start((x = 0.1, y = -1.0), 0.1), descent => descent.next())
+        |> find(descent => length(descent.slope) <= tolerance)
+
+if let found = minimum then
+    let (x, y) = found.position
+
+    write_line("Testing steepest descent method:")
+    write_line(
+        "The minimum is at x = {x:F6}, y = {y:F6} "
+        "for which f(x, y) = {f(found.position):F6}."
+    )
+fi

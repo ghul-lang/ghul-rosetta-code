@@ -1,0 +1,28 @@
+use default
+use Microsoft.Data.Sqlite.SqliteConnection
+
+let db = SqliteConnection("Data Source=:memory:")
+db.open()
+
+let use create = db.create_command()
+
+create.command_text =
+    "create table addresses ("
+    "    id integer primary key autoincrement,"
+    "    street text not null,"
+    "    city text not null,"
+    "    state char(2) not null,"
+    "    zip char(5) not null)"
+
+create.execute_non_query()
+
+let use columns = db.create_command()
+
+columns.command_text =
+    "select name, type from pragma_table_info('addresses')"
+
+let use reader = columns.execute_reader()
+
+while reader.read() do
+    write_line("{reader.get_string(0),-8}{reader.get_string(1)}")
+od

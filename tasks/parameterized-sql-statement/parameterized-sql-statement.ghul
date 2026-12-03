@@ -1,0 +1,54 @@
+use default
+use Microsoft.Data.Sqlite.SqliteConnection
+
+let db = SqliteConnection("Data Source=:memory:")
+db.open()
+
+let use create = db.create_command()
+
+create.command_text =
+    "create table players ("
+    "    jerseyNum integer primary key,"
+    "    name text not null,"
+    "    score integer not null,"
+    "    active boolean not null)"
+
+create.execute_non_query()
+
+let use insert = db.create_command()
+
+insert.command_text = "insert into players values (99, 'Jones, Jim', 7, 0)"
+
+insert.execute_non_query()
+
+show(label: string) is
+    let use select = db.create_command()
+
+    select.command_text = "select name, score, active from players"
+
+    let use reader = select.execute_reader()
+
+    while reader.read() do
+        write_line(
+            "{label}: {reader.get_string(0)}, {reader.get_int32(1)}, "
+            "{reader.get_boolean(2)}"
+        )
+    od
+si
+
+show("before")
+
+let use update = db.create_command()
+
+update.command_text =
+    "update players set name = $name, score = $score, active = $active "
+    "where jerseyNum = $number"
+
+update.parameters.add_with_value("$name", "Smith, Steve")
+update.parameters.add_with_value("$score", 42)
+update.parameters.add_with_value("$active", true)
+update.parameters.add_with_value("$number", 99)
+
+write_line("rows updated: {update.execute_non_query()}")
+
+show("after")

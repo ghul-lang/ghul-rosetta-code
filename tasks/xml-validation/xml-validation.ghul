@@ -1,0 +1,29 @@
+use default
+use System.Xml
+use System.Xml.Schema
+
+validate(schema_path: string, document_path: string) -> string? is
+    let settings = XmlReaderSettings()
+
+    settings.validation_type = ValidationType.SCHEMA
+    settings.schemas.add("", schema_path)
+
+    try
+        let reader = XmlReader.create(document_path, settings)
+
+        while reader.read() do
+        od
+
+        return null
+    catch error: XmlSchemaValidationException
+        return error.message
+    yrt
+si
+
+for document in ["shiporder.xml", "missing-city.xml", "bad-quantity.xml"] do
+    if let problem = validate("shiporder.xsd", document) then
+        write_line("{document} is invalid: {problem}")
+    else
+        write_line("{document} is valid")
+    fi
+od

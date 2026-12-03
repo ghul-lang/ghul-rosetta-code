@@ -1,0 +1,93 @@
+use default
+
+is_vowel(letter: char) -> bool => "AEIOU".contains(letter)
+
+let start_rules = [
+    ("MAC", "MCC"), ("KN", "N"), ("K", "C"), ("PH", "FF"), ("PF", "FF"),
+    ("SCH", "SSS")
+]
+
+let end_rules = [
+    ("EE", "Y"), ("IE", "Y"), ("DT", "D"), ("RT", "D"), ("RD", "D"),
+    ("NT", "D"), ("ND", "D")
+]
+
+rewrite_start(name: string, rules: (string, string)[]) -> string =>
+    if let
+        (old, replacement) = rules
+            |> find((old, _) => name.starts_with(old))
+    then
+        "{replacement}{name.substring(old.length)}"
+    else name
+    fi
+
+rewrite_end(name: string, rules: (string, string)[]) -> string =>
+    if let
+        (old, replacement) = rules |> find((old, _) => name.ends_with(old))
+    then
+        "{name.substring(0, name.length - old.length)}{replacement}"
+    else name
+    fi
+
+silent_h(before: char, after: char[]) -> bool =>
+    !is_vowel(before) \/ !(after |> take(1) |> any(is_vowel))
+
+translate(before: char, letter: char, after: char[]) -> (char, char[]) =>
+    case (letter, after)
+    when ('E', ['V', ..rest]) then ('A', ['F'] ++ rest |> list())
+    when ('S', ['C', 'H', ..rest]) then ('S', ['S', 'S'] ++ rest |> list())
+    when ('P', ['H', ..rest]) then ('F', ['F'] ++ rest |> list())
+    when ('K', ['N', ..rest]) then ('N', rest)
+    when ('K', _) then ('C', after)
+    when ('Q', _) then ('G', after)
+    when ('Z', _) then ('S', after)
+    when ('M', _) then ('N', after)
+    when ('H', _) /\ silent_h(before, after) then (before, after)
+    when ('W', _) /\ is_vowel(before) then ('A', after)
+    when (_, _) /\ is_vowel(letter) then ('A', after)
+    else (letter, after)
+    esac
+
+walk(before: char, rest: char[], key: string) -> string =>
+    case rest
+    when [] then key
+    when [letter, ..after] then
+        let (translated, remaining) = translate(before, letter, after) in
+        walk(
+            translated,
+            remaining,
+            if key.ends_with("{translated}") then key
+            else "{key}{translated}"
+            fi
+        )
+    esac
+
+nysiis(text: string) -> string is
+    let name =
+        text
+            |> filter(letter => letter.is_letter)
+            |> map(letter => letter.to_upper())
+            |> string()
+            |> rewrite_start(start_rules)
+            |> rewrite_end(end_rules)
+
+    let key = walk(name[0], name |> skip(1) |> list(), "{name[0]}")
+
+    key
+        |> rewrite_end([("S", "")])
+        |> rewrite_end([("AY", "Y")])
+        |> rewrite_end([("A", "")])
+si
+
+let names = [
+    "Bishop", "Carlson", "Carr", "Chapman", "Franklin", "Greene", "Harper",
+    "Jacobs", "Larson", "Lawrence", "Lawson", "Louis, XVI", "Lynch",
+    "Mackenzie", "Matthews", "McCormack", "McDaniel", "McDonald",
+    "Mclaughlin", "Morrison", "O'Banion", "O'Brien", "Richards", "Silva",
+    "Watkins", "Wheeler", "Willis", "brown, sr", "browne, III",
+    "browne, IV", "knight", "mitchell", "o'daniel"
+]
+
+for name in names do
+    write_line("{name,15}: {nysiis(name)}")
+od

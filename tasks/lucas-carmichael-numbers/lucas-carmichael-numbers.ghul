@@ -1,0 +1,82 @@
+use default
+use Ghul.NumberTheory.*
+
+extended_gcd(a: long, b: long) -> (g: long, x: long, y: long) =>
+    if b == 0L then (g = a, x = 1L, y = 0L)
+    else
+        let (g, x, y) = extended_gcd(b, a % b)
+
+        (g = g, x = y, y = x - a / b * y)
+    fi
+
+modular_inverse(a: long, n: long) -> long =>
+    let (_, x, _) = extended_gcd(a % n, n) in (x % n + n) % n
+
+integer_root(x: long, k: int) -> long =>
+    let settle =
+        (guess: long) rec =>
+            if bigint(guess + 1) ** k <= bigint(x) then rec(guess + 1)
+            elif bigint(guess) ** k > bigint(x) then rec(guess - 1)
+            else guess
+            fi
+    in
+    settle(long(double(x) ** (1.0 / k)))
+
+lucas_carmichael(low: long, high: long, k: int) -> long[] is
+    let largest_prime = isqrt(high) + 1
+
+    search(m: long, period: long, lo: long, k: int) -> long{} =>
+        if k == 1 then
+            let
+                start = max(lo, (low + m - 1) / m),
+                stop = min(high / m + 1, largest_prime),
+                offset = period - modular_inverse(m, period),
+                first_prime =
+                    if offset >= start then
+                        offset
+                    else
+                        offset +
+                        (start - offset + period - 1) / period * period
+                    fi
+            in
+                from(first_prime, period)
+                    |> take_while(* < stop)
+                    |> filter(p =>
+                        (m * p + 1) % (p + 1) == 0L /\ is_prime(p)
+                    )
+                    |> map(p => m * p)
+        else
+            primes(lo)
+                |> take_while(* < integer_root(high / m, k) + 1)
+                |> filter(p => gcd(m, p + 1) == 1L)
+                |> flat_map(p =>
+                    search(m * p, lcm(period, p + 1), p + 2, k - 1)
+                )
+        fi
+
+    search(1L, 1L, 3L, k) |> sort() |> list()
+si
+
+half_primorial(k: int) -> long =>
+    primes() |> take(k + 1) |> map(long) |> product() / 2L
+
+least_lucas_carmichael(k: int) -> long =>
+    half_primorial(k)
+        |> iterate(low => 2L * low + 1L)
+        |> find_map(low => lucas_carmichael(low, 2L * low, k) |> first())!
+
+count_below(high: long) -> int =>
+    3
+        |> iterate(k => k + 1)
+        |> take_while(k => half_primorial(k) <= high)
+        |> map(k => lucas_carmichael(1L, high, k).count)
+        |> sum()
+
+write_line("Least Lucas-Carmichael number with n prime factors:")
+
+3::12 |> each(n => write_line("{n,2}: {least_lucas_carmichael(n)}"))
+
+write_line()
+write_line("Number of Lucas-Carmichael numbers less than 10^n:")
+
+1::10 |> each(n => write_line("{n,2}: {count_below(10L ** n)}"))

@@ -1,0 +1,70 @@
+use default
+
+class PriceList(prices: int[]) is
+    _cumulative: int[]
+
+    init(..) is
+        let counts = prices |> frequencies()
+
+        _cumulative =
+            0::100_000
+                |> scan(0, (total, price) =>
+                    total +
+                    if counts.contains_key(price) then
+                        counts[price]
+                    else
+                        0
+                    fi
+                )
+                |> list()
+    si
+
+    get_max_price() -> int => prices |> max()!
+
+    get_prange_count(minimum: int, maximum: int) -> int =>
+        _cumulative[maximum + 1] - _cumulative[minimum]
+si
+
+let random = Ghul.Random(20261203)
+let limit = 5_000
+let api = PriceList(0..100_000 |> map(_ => random.next(100_001)) |> list())
+
+widest_range(low: int) -> int is
+    narrow(fits: int, upper: int) -> int =>
+        if fits == upper then fits
+        else
+            let middle = (fits + upper + 1) / 2
+
+            if api.get_prange_count(low, middle) <= limit then
+                narrow(middle, upper)
+            else
+                narrow(fits, middle - 1)
+            fi
+        fi
+
+    narrow(low, api.get_max_price())
+si
+
+ranges() -> (low: int, high: int){} is
+    let low mut = 0
+
+    while low <= api.get_max_price() do
+        let high = widest_range(low)
+
+        yield (low, high)
+        low = high + 1
+    od
+si
+
+let found = ranges() |> list()
+
+for (low, high) in found do
+    write_line(
+        "{low,6} to {high,6}: {api.get_prange_count(low, high),5} items"
+    )
+od
+
+let covered =
+    found |> map((low, high) => api.get_prange_count(low, high)) |> sum()
+
+write_line("{found.count} ranges cover {covered} items")
