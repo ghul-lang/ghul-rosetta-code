@@ -1,0 +1,26 @@
+use default
+use Ghul.NumberTheory.*
+
+has_one_odd_digit(n: int) -> bool =>
+    digits(n) |> count(d => d % 2 == 1) == 1
+
+let found =
+    primes() |> take_while(p => p < 1000000) |> filter(has_one_odd_digit)
+
+let below_thousand = found |> take_while(p => p < 1000) |> list()
+
+write_line("Primes under 1,000 which contain only one odd digit:")
+
+for row in below_thousand |> chunk(10) do
+    write_line(row |> map(p => "{p,4}") |> join(""))
+od
+
+write_line("")
+write_line("Found {below_thousand.count} such primes")
+write_line("")
+
+for limit in [10, 100, 1000, 10000, 100000, 1000000] do
+    let total = found |> take_while(p => p < limit) |> count()
+
+    write_line("There are {total,6:N0} such primes under {limit:N0}")
+od
