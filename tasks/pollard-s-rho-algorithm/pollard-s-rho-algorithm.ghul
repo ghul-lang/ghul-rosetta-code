@@ -1,0 +1,34 @@
+use default
+use Ghul.NumberTheory.*
+
+rho(n: bigint, constant: bigint) -> bigint? =>
+    let
+        step = (v: bigint) => (v * v + constant) % n,
+        divisor =
+            iterate((2n, 2n), (x, y) => (step(x), step(step(y))))
+                |> skip(1)
+                |> map(((x, y)) => gcd(x - y, n))
+                |> find(* != 1n)!
+    in
+        if divisor == n then null else divisor fi
+
+pollards_rho(n: bigint) -> bigint? =>
+    if n % 2n == 0n then 2n
+    else 1::20 |> find_map(constant => rho(n, bigint(constant)))
+    fi
+
+let tests = [
+    4294967213n,
+    9759463979n,
+    34225158206557151n,
+    763218146048580636353n,
+    13n
+]
+
+for n in tests do
+    if let divisor = pollards_rho(n) then
+        write_line("{n} = {divisor} * {n / divisor}")
+    else
+        write_line("{n}: no factor found")
+    fi
+od
