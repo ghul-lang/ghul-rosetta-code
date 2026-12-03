@@ -1,0 +1,22 @@
+use default
+use Ghul.NumberTheory.*
+
+successor(q: int) -> int? =>
+    from(1)
+        |> map(n => q + n * n)
+        |> take_while(p => p < 16000)
+        |> find(is_prime)
+
+quadrat_special_primes(q: int) -> int{} is
+    yield q
+
+    if let next = successor(q) then
+        yield in quadrat_special_primes(next)
+    fi
+si
+
+write_line("Quadrat special primes below 16,000:")
+
+for row in quadrat_special_primes(2) |> chunk(7) do
+    write_line(row |> map(q => "{q,6}") |> join(""))
+od
