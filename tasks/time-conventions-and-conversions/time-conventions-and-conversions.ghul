@@ -1,0 +1,235 @@
+use default
+
+enum Convention is
+    UTC,
+    UNIX,
+    NTP,
+    TAI,
+    GPS
+si
+
+let micros = 1000000L
+let ntp_to_unix = 2208988800L
+let tai_epoch = -378691200L
+let gps_epoch = 315964800L
+let gps_lag = 19L
+
+let leap_seconds = [
+    (2272060800L, 10L), (2287785600L, 11L), (2303683200L, 12L),
+    (2335219200L, 13L), (2366755200L, 14L), (2398291200L, 15L),
+    (2429913600L, 16L), (2461449600L, 17L), (2492985600L, 18L),
+    (2524521600L, 19L), (2571782400L, 20L), (2603318400L, 21L),
+    (2634854400L, 22L), (2698012800L, 23L), (2776982400L, 24L),
+    (2840140800L, 25L), (2871676800L, 26L), (2918937600L, 27L),
+    (2950473600L, 28L), (2982009600L, 29L), (3029443200L, 30L),
+    (3076704000L, 31L), (3124137600L, 32L), (3345062400L, 33L),
+    (3439756800L, 34L), (3550089600L, 35L), (3644697600L, 36L),
+    (3692217600L, 37L)
+]
+
+floor_divide(a: long, b: long) -> long =>
+    if a >= 0L then a / b else -((b - 1L - a) / b) fi
+
+days_from_civil(year: long, month: long, day: long) -> long =>
+    let
+        shifted = if month <= 2L then year - 1L else year fi,
+        era = floor_divide(shifted, 400L),
+        year_of_era = shifted - era * 400L,
+        month_index = (month + 9L) % 12L,
+        day_of_year = (153L * month_index + 2L) / 5L + day - 1L,
+        day_of_era =
+            year_of_era * 365L +
+            year_of_era / 4L -
+            year_of_era / 100L +
+            day_of_year
+    in
+        era * 146097L + day_of_era - 719468L
+
+civil_from_days(days: long) -> (long, long, long) =>
+    let
+        shifted = days + 719468L,
+        era = floor_divide(shifted, 146097L),
+        day_of_era = shifted - era * 146097L,
+        year_of_era =
+            (
+                day_of_era -
+                day_of_era / 1460L +
+                day_of_era / 36524L -
+                day_of_era / 146096L
+            ) / 365L,
+        day_of_year =
+            day_of_era -
+            (365L * year_of_era + year_of_era / 4L - year_of_era / 100L),
+        month_index = (5L * day_of_year + 2L) / 153L,
+        day = day_of_year - (153L * month_index + 2L) / 5L + 1L,
+        month =
+            if month_index < 10L then
+                month_index + 3L
+            else
+                month_index - 9L
+            fi,
+        year = year_of_era + era * 400L + if month <= 2L then 1L else 0L fi
+    in
+        (year, month, day)
+
+let iso_pattern = Text.Regex(
+    "^(-?\\d{{4,}})-(\\d\\d)-(\\d\\d)"
+    "T(\\d\\d):(\\d\\d):(\\d\\d)(?:\\.(\\d+))?$"
+)
+
+fraction_micros(digits: string) -> long =>
+    long.parse("{digits}000000".substring(0, 6))
+
+parse_utc(text: string) -> long =>
+    let found = iso_pattern.match(text) in
+    let
+        group = (i: int) => long.parse(found.groups[i].value),
+        seconds =
+            days_from_civil(group(1), group(2), group(3)) * 86400L +
+            group(4) * 3600L +
+            group(5) * 60L +
+            group(6),
+        fraction =
+            if found.groups[7].success then
+                fraction_micros(found.groups[7].value)
+            else
+                0L
+            fi
+    in
+        seconds * micros + fraction
+
+parse_number(text: string) -> long =>
+    let
+        negative = text.length > 0 /\ text[0] == '-',
+        body = if negative then text.substring(1) else text fi,
+        parts = body.split(['.']),
+        magnitude =
+            long.parse(parts[0]) * micros +
+            if parts.count > 1 then fraction_micros(parts[1]) else 0L fi
+    in
+        if negative then -magnitude else magnitude fi
+
+offset_at(unix_micros: long) -> long =>
+    let
+        ntp = floor_divide(unix_micros, micros) + ntp_to_unix,
+        latest =
+            leap_seconds
+                |> filter((since, _) => since <= ntp)
+                |> map((_, offset) => offset)
+                |> last()
+    in
+        latest ?? 0L
+
+tai_threshold(since: long, offset: long) -> long =>
+    (since - ntp_to_unix - tai_epoch + offset) * micros
+
+tai_offset_at(tai_micros: long) -> long =>
+    let latest =
+        leap_seconds
+            |> filter((since, offset) =>
+                tai_threshold(since, offset) <= tai_micros
+            )
+            |> map((_, offset) => offset)
+            |> last()
+    in
+    latest ?? 0L
+
+from_convention(convention: Convention, value: long) -> long =>
+    case convention
+    when Convention.UTC then value
+    when Convention.UNIX then value
+    when Convention.NTP then value - ntp_to_unix * micros
+    when Convention.TAI then
+        value + tai_epoch * micros - tai_offset_at(value) * micros
+    when Convention.GPS then
+        from_convention(
+            Convention.TAI,
+            value + (gps_epoch - tai_epoch + gps_lag) * micros
+        )
+    esac
+
+to_convention(convention: Convention, unix_micros: long) -> long =>
+    let offset = offset_at(unix_micros) in
+    case convention
+    when Convention.UTC then unix_micros
+    when Convention.UNIX then unix_micros
+    when Convention.NTP then unix_micros + ntp_to_unix * micros
+    when Convention.TAI then
+        unix_micros - tai_epoch * micros + offset * micros
+    when Convention.GPS then
+        unix_micros - gps_epoch * micros + (offset - gps_lag) * micros
+    esac
+
+number_text(value: long) -> string =>
+    let
+        magnitude = abs(value),
+        fraction = "{magnitude % micros}".pad_left(6, '0').trim_end('0'),
+        sign = if value < 0L then "-" else "" fi
+    in
+        if fraction.length == 0 then
+            "{sign}{magnitude / micros}"
+        else
+            "{sign}{magnitude / micros}.{fraction}"
+        fi
+
+utc_text(unix_micros: long) -> string is
+    let seconds = floor_divide(unix_micros, micros)
+    let fraction =
+        "{unix_micros - seconds * micros}".pad_left(6, '0').trim_end('0')
+    let days = floor_divide(seconds, 86400L)
+    let in_day = seconds - days * 86400L
+    let (year, month, day) = civil_from_days(days)
+    let date = "{year}".pad_left(4, '0')
+    let clock =
+        "{in_day / 3600L:00}:{(in_day / 60L) % 60L:00}:{in_day % 60L:00}"
+    let suffix = if fraction.length == 0 then "" else ".{fraction}" fi
+
+    return "{date}-{month:00}-{day:00}T{clock}{suffix}"
+si
+
+let rows = [
+    (Convention.UTC, "0000-12-31T00:00:00"),
+    (Convention.UTC, "1900-01-01T00:00:00"),
+    (Convention.UTC, "1958-01-01T00:00:00"),
+    (Convention.UTC, "1970-01-01T00:00:00"),
+    (Convention.UTC, "1980-01-06T00:00:00"),
+    (Convention.UTC, "1989-12-31T00:00:00"),
+    (Convention.UTC, "1990-01-01T00:00:00"),
+    (Convention.UTC, "2025-06-01T00:00:00"),
+    (Convention.UTC, "2050-01-01T00:00:00"),
+    (Convention.UNIX, "1810753809.806"),
+    (Convention.UNIX, "154956295.688"),
+    (Convention.UNIX, "780673454.121"),
+    (Convention.NTP, "2871676795"),
+    (Convention.NTP, "2335219189"),
+    (Convention.NTP, "3029443171"),
+    (Convention.TAI, "996796823"),
+    (Convention.TAI, "996796824"),
+    (Convention.TAI, "996796825"),
+    (Convention.TAI, "996796826"),
+    (Convention.GPS, "996796804.250"),
+    (Convention.GPS, "996796805.500"),
+    (Convention.GPS, "996796806.750"),
+    (Convention.GPS, "996796807.9999")
+]
+
+instant(convention: Convention, text: string) -> long =>
+    if convention == Convention.UTC then
+        parse_utc(text)
+    else
+        from_convention(convention, parse_number(text))
+    fi
+
+write_line("{"UTC",-24}{"Unix",18}{"NTP",18}{"TAI",18}{"GPS",18}")
+
+for (convention, text) in rows do
+    let unix_micros = instant(convention, text)
+
+    write_line(
+        "{utc_text(unix_micros),-24}"
+        "{number_text(to_convention(Convention.UNIX, unix_micros)),18}"
+        "{number_text(to_convention(Convention.NTP, unix_micros)),18}"
+        "{number_text(to_convention(Convention.TAI, unix_micros)),18}"
+        "{number_text(to_convention(Convention.GPS, unix_micros)),18}"
+    )
+od
