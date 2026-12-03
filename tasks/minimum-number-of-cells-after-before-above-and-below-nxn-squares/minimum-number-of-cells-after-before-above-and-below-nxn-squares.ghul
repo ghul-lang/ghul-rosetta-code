@@ -1,0 +1,16 @@
+use default
+
+let n = 10
+
+write_line(
+    "Minimum number of cells after, before, above and below {n} x {n} square:"
+)
+
+for row in 0..n do
+    0..n
+        |> map(column =>
+            [row, column, n - 1 - row, n - 1 - column] |> min()!
+        )
+        |> join(" ")
+        |> write_line()
+od
