@@ -39,7 +39,7 @@ normalised(radix: Radix, raw: int[], places: int) -> Real =>
     fi
 
 carried(radix: Radix, raw: int[]) -> (int[], int) is
-    let digits = LIST[int]()
+    let result = LIST[int]()
     let carry mut = 0
 
     for x in raw do
@@ -47,7 +47,7 @@ carried(radix: Radix, raw: int[]) -> (int[], int) is
         let digit =
             floor_mod(total - radix.lowest, radix.base) + radix.lowest
 
-        digits.add(digit)
+        result.add(digit)
         carry = (total - digit) / radix.base
     od
 
@@ -55,11 +55,11 @@ carried(radix: Radix, raw: int[]) -> (int[], int) is
         let digit =
             floor_mod(carry - radix.lowest, radix.base) + radix.lowest
 
-        digits.add(digit)
+        result.add(digit)
         carry = (carry - digit) / radix.base
     od
 
-    (digits, carry)
+    (result, carry)
 si
 
 trimmed(radix: Radix, digits: int[], places: int, negative: bool) -> Real =>
