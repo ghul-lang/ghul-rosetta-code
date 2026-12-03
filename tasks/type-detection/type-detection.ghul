@@ -1,0 +1,13 @@
+use default
+
+print_text(text: object) =>
+    case text
+    when line: string then write_line(line)
+    when lines: string[] then lines |> each(line => write_line(line))
+    when characters: char[] then write_line(characters |> string())
+    else throw Ghul.Exception("cannot print {text}")
+    esac
+
+print_text("one string")
+print_text(["a list", "of strings"])
+print_text(['c', 'h', 'a', 'r', 's'])
