@@ -1,0 +1,53 @@
+use default
+
+most_frequent(text: string, k: int) -> (char, int)[] =>
+    text
+        |> distinct()
+        |> index()
+        |> map((at, letter) => (letter, text |> count(* == letter), at))
+        |> sort_by_descending((_, frequency, at) =>
+            frequency * text.length - at
+        )
+        |> take(k)
+        |> map((letter, frequency, _) => (letter, frequency))
+        |> list()
+
+similarity(first_text: string, second_text: string, k: int) -> int =>
+    let second = most_frequent(second_text, k) in
+    most_frequent(first_text, k)
+        |> filter((letter, _) =>
+            second |> any((other, _) => other == letter)
+        )
+        |> map((letter, frequency) =>
+            frequency + (second_text |> count(* == letter))
+        )
+        |> sum()
+
+most_frequent_k_distance(
+    first_text: string,
+    second_text: string,
+    k: int,
+    n: int
+) -> int => n - similarity(first_text, second_text, k)
+
+let first_sequence =
+    "LCLYTHIGRNIYYGSYLYSETWNTGIMLLLITMATA"
+    "FMGYVLPWGQMSFWGATVITNLFSAIPYIGTNLV"
+
+let second_sequence =
+    "EWIWGGFSVDKATLNRFFAFHFILPFTMVALAGVHL"
+    "TFLHETGSNNPLGLTSDSDKIPFHPYYTIKDFLG"
+
+let tests = [
+    ("night", "nacht", 10),
+    ("my", "a", 10),
+    ("research", "research", 10),
+    ("significant", "capabilities", 10),
+    (first_sequence, second_sequence, 100)
+]
+
+for (first_text, second_text, n) in tests do
+    let distance = most_frequent_k_distance(first_text, second_text, 2, n)
+
+    write_line("{first_text}, {second_text}, k = 2, n = {n}: {distance}")
+od
