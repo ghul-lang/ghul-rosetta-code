@@ -1,0 +1,48 @@
+use default
+
+synthetic_division(work: double[], divisor: double[], steps: int) -> (
+    quotient: double[],
+    remainder: double[]
+) =>
+    if steps == 0 then
+        (quotient = [], remainder = work)
+    else
+        let
+            coefficient = work[0] / divisor[0],
+            reduced =
+                1..work.count
+                    |> map(k =>
+                        work[k] -
+                        if k < divisor.count then
+                            coefficient * divisor[k]
+                        else
+                            0.0
+                        fi
+                    )
+                    |> list(),
+            rest = synthetic_division(reduced, divisor, steps - 1)
+        in
+            (
+                quotient = [coefficient] |> cat(rest.quotient) |> list(),
+                remainder = rest.remainder
+            )
+    fi
+
+divide(dividend: double[], divisor: double[]) =>
+    synthetic_division(
+        dividend,
+        divisor,
+        dividend.count - divisor.count + 1
+    )
+
+for
+    (dividend, divisor) in [
+        ([1.0, -12.0, 0.0, -42.0], [1.0, -3.0]),
+        ([1.0, 0.0, 0.0, 0.0, -2.0], [1.0, 1.0, 1.0, 1.0]),
+        ([6.0, 5.0, -7.0, 4.0], [2.0, -1.0])
+    ]
+do
+    let (quotient, remainder) = divide(dividend, divisor)
+
+    write_line("{dividend} / {divisor} = {quotient} remainder {remainder}")
+od
