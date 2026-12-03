@@ -1,0 +1,25 @@
+use default
+
+arrangements[T](values: T[], size: int) -> T[]{} is
+    if size == 0 then
+        yield []
+    else
+        for prefix in arrangements(values, size - 1) do
+            for value in values do
+                yield prefix ++ [value] |> list()
+            od
+        od
+    fi
+si
+
+for arrangement in arrangements(['a', 'b', 'c'], 2) do
+    write_line(arrangement |> string())
+od
+
+let combination = [3, 1, 4]
+
+let position =
+    arrangements(0::9 |> list(), 3)
+        |> find_index(candidate => candidate =~ combination)!
+
+write_line("combination {combination} opened on attempt {position + 1}")
