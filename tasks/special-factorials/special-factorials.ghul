@@ -1,0 +1,54 @@
+use default
+use Ghul.NumberTheory.*
+
+superfactorial(n: int) -> bigint =>
+    1::n |> map(k => factorial(bigint(k))) |> product()
+
+hyperfactorial(n: int) -> bigint =>
+    1::n |> map(k => bigint(k) ** k) |> product()
+
+alternating_factorial(n: int) -> bigint =>
+    1::n
+        |> map(k =>
+            (if (n - k) % 2 == 0 then 1n else -1n fi) * factorial(bigint(k))
+        )
+        |> sum()
+
+exponential_factorial(n: int) -> bigint =>
+    if n < 2 then 1n else bigint(n) ** int(exponential_factorial(n - 1)) fi
+
+inverse_factorial(value: bigint) -> int? =>
+    if value =~ 1n then 0
+    else
+        let found = from(2) |> find(k => factorial(bigint(k)) >= value)!
+
+        if factorial(bigint(found)) =~ value then found else null fi
+    fi
+
+write_line(
+    "n  sf(n)                   H(n)                                  "
+    "af(n)   n$"
+)
+
+for n in 0::9 do
+    let exponential =
+            if n <= 4 then "{exponential_factorial(n)}" else "" fi,
+        sf = superfactorial(n),
+        hyper = hyperfactorial(n),
+        alternating = alternating_factorial(n)
+
+    write_line("{n,-3}{sf,-24}{hyper,-38}{alternating,-8}{exponential}")
+od
+
+write_line()
+write_line(
+    "The number of digits in 5$ is {"{exponential_factorial(5)}".length}"
+)
+
+write_line()
+write_line("n         rf(n)")
+
+[1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800, 119]
+    |> each(n =>
+        write_line("{n,-10}{inverse_factorial(bigint(n)) ?? "undefined"}")
+    )

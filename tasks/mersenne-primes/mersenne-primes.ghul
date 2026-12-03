@@ -1,0 +1,17 @@
+use default
+use Ghul.NumberTheory.*
+
+has_small_factor(p: int) -> bool =>
+    p > 40 /\ 1::500 |> any(k => mod_pow(2L, p, 2L * k * p + 1L) == 1L)
+
+is_mersenne_prime(p: int) -> bool =>
+    let m = 2n ** p - 1n in
+    p == 2 \/ (4n |> iterate(s => (s * s - 2n) % m) |> nth(p - 2)!) =~ 0n
+
+write_line("Mersenne primes 2^p - 1 for p up to 4423:")
+
+2::4423
+    |> filter(is_prime)
+    |> filter(p => !has_small_factor(p))
+    |> filter(is_mersenne_prime)
+    |> each(p => write_line("M{p}"))

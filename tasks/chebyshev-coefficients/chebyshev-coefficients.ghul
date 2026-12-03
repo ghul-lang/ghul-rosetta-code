@@ -1,0 +1,59 @@
+use default
+
+coefficients(
+    f: (double) -> double,
+    count: int,
+    low: double,
+    high: double
+) -> double[] =>
+    let
+        middle = (high + low) / 2,
+        radius = (high - low) / 2,
+        nodes =
+            0..count
+                |> map(k => pi * (k + 0.5) / count)
+                |> map(angle => (angle, f(middle + cos(angle) * radius)))
+                |> list()
+    in
+        0..count
+            |> map(j =>
+                nodes
+                    |> map(((angle, value)) =>
+                        2.0 / count * value * cos(j * angle)
+                    )
+                    |> sum()
+            )
+            |> list()
+
+approximate(
+    coefs: double[],
+    low: double,
+    high: double,
+    x: double
+) -> double =>
+    let
+        scaled = (2 * x - low - high) / (high - low),
+        (t, s) =
+            coefs
+                |> skip(1)
+                |> reverse()
+                |> reduce(
+                    (0.0, 0.0),
+                    ((t, s), c) => (2 * scaled * t - s + c, t)
+                )
+    in
+        scaled * t - s + coefs[0] / 2
+
+let coefs = coefficients(cos, 10, 0.0, 1.0)
+
+write_line("Coefficients:")
+coefs |> each(c => write_line("{c,19:F15}"))
+
+write_line()
+write_line("  x     computed  approximated")
+
+for x in 0::10 |> map(i => i / 10.0) do
+    let approx = approximate(coefs, 0.0, 1.0, x)
+
+    write_line("{x,3:F1}{cos(x),13:F8}{approx,14:F8}")
+od

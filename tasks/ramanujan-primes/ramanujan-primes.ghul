@@ -1,0 +1,32 @@
+use default
+use Ghul.NumberTheory.*
+
+let prime_counts =
+    1::625000
+        |> scan(0, (total, n) =>
+            if is_prime(n) then total + 1 else total fi
+        )
+        |> list()
+
+prime_count(n: int) -> int => prime_counts[n]
+
+ramanujan_prime(n: int) -> int =>
+    let
+        bound = int(ceiling(4.0 * n * log2(4.0 * n))),
+        scarce =
+            bound
+                |> iterate(i => i - 1)
+                |> find(i => prime_count(i) - prime_count(i / 2) < n)!
+    in
+        scarce + 1
+
+write_line("The first 100 Ramanujan primes:")
+
+1::100
+    |> map(ramanujan_prime)
+    |> chunk(20)
+    |> each(row => write_line(row |> map(p => "{p,5}") |> join("")))
+
+write_line()
+write_line("The 1,000th Ramanujan prime is {ramanujan_prime(1000)}")
+write_line("The 10,000th Ramanujan prime is {ramanujan_prime(10000)}")
