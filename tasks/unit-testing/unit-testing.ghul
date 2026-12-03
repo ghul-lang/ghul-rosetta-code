@@ -1,0 +1,48 @@
+@@rtti()
+// @test() is built into the compiler, which only marks the tests. Finding
+// and running them is done here, by an external runner built on reflection.
+use default
+use Ghul.Reflection
+
+mean(values: double[]) -> double => values |> sum() / values.count
+
+class MeanTests is
+    init() is si
+
+    @test()
+    the_mean_of_one_value_is_that_value() is
+        assert mean([4.0]) == 4.0
+    si
+
+    @test()
+    the_mean_lies_between_the_extremes() is
+        assert mean([1.0, 2.0, 6.0]) == 3.0
+    si
+
+    @test()
+    the_mean_of_one_and_two_is_rounded_up() is
+        assert mean([1.0, 2.0]) == 2.0
+    si
+si
+
+is_test(method: MethodInfo) -> bool =>
+    method.is_defined(typeof Ghul.TEST_ATTRIBUTE, false)
+
+let suite = typeof MeanTests
+let fixture = Activator.create_instance(suite)
+let flags = BindingFlags.PUBLIC | BindingFlags.INSTANCE
+let tests = suite.get_methods(flags) |> filter(is_test) |> list()
+let nothing: ARRAY[object?] = []
+let passed mut = 0
+
+for test in tests do
+    try
+        test.invoke(fixture, nothing)
+        passed = passed + 1
+        write_line("pass  {test.name}")
+    catch error: Ghul.Exception
+        write_line("FAIL  {test.name}")
+    yrt
+od
+
+write_line("{passed} of {tests.count} tests passed")
