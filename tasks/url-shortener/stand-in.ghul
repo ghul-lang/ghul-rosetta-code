@@ -39,9 +39,7 @@ test_entry() -> Concurrency.Future is
     handler.allow_auto_redirect = false
 
     let client = HttpClient(handler)
-    let long_url =
-        "https://www.cockroachlabs.com/docs/stable/"
-        "build-a-go-app-with-cockroachdb.html"
+    let long_url = "https://example.com/a/rather/long/path/to/a/page.html"
     let request = StringContent(
         "{{\"long\": \"{long_url}\"}}",
         Encoding.utf8,
