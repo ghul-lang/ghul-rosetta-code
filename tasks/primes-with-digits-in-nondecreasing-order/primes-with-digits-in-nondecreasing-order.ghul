@@ -2,7 +2,7 @@ use default
 use Ghul.NumberTheory.*
 
 is_nondecreasing(n: int) =>
-    digits(n) |> pairwise() |> all((left, right) => left <= right)
+    n |> digits() |> pairwise() |> all((left, right) => left <= right)
 
 let found =
     2..1000 |> filter(is_prime) |> filter(is_nondecreasing) |> list()
