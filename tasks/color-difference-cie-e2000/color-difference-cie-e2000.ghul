@@ -33,23 +33,26 @@ hue_difference(h1: double, h2: double) -> double =>
         difference
     fi
 
-delta_e_2000(first: Lab, second: Lab) -> double =>
+delta_e_2000(reference: Lab, sample: Lab) -> double =>
     let
         mean_c =
-            (length(first.a, first.b) + length(second.a, second.b)) / 2.0,
+            (
+                length(reference.a, reference.b) +
+                length(sample.a, sample.b)
+            ) / 2.0,
         g = 0.5 * (1.0 - chroma_factor(mean_c)),
-        a1 = (1.0 + g) * first.a,
-        a2 = (1.0 + g) * second.a,
-        c1 = length(a1, first.b),
-        c2 = length(a2, second.b),
-        h1 = hue(a1, first.b),
-        h2 = hue(a2, second.b),
+        a1 = (1.0 + g) * reference.a,
+        a2 = (1.0 + g) * sample.a,
+        c1 = length(a1, reference.b),
+        c2 = length(a2, sample.b),
+        h1 = hue(a1, reference.b),
+        h2 = hue(a2, sample.b),
         neutral = c1 * c2 == 0.0,
-        delta_l = second.l - first.l,
+        delta_l = sample.l - reference.l,
         delta_c = c2 - c1,
         delta_h_angle = if neutral then 0.0 else hue_difference(h1, h2) fi,
         delta_h = 2.0 * sqrt(c1 * c2) * sin(delta_h_angle / 2.0),
-        mean_l = (first.l + second.l) / 2.0,
+        mean_l = (reference.l + sample.l) / 2.0,
         mean_chroma = (c1 + c2) / 2.0,
         mean_h = if neutral then h1 + h2 else mean_hue(h1, h2) fi,
         t =
@@ -100,10 +103,10 @@ write_line(
     "    L1     a1     b1     L2     a2     b2   Delta E 2000    Expected"
 )
 
-for (first, second, expected) in cases do
+for (reference, sample, expected) in cases do
     write_line(
-        "{first.l,6:F1} {first.a,6:F1} {first.b,6:F1} "
-        "{second.l,6:F1} {second.a,6:F1} {second.b,6:F1} "
-        "{delta_e_2000(first, second),14:F10} {expected,14:F10}"
+        "{reference.l,6:F1} {reference.a,6:F1} {reference.b,6:F1} "
+        "{sample.l,6:F1} {sample.a,6:F1} {sample.b,6:F1} "
+        "{delta_e_2000(reference, sample),14:F10} {expected,14:F10}"
     )
 od
