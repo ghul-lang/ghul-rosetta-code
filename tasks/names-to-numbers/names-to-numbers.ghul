@@ -1,0 +1,94 @@
+use default
+
+let units = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+    "sixteen", "seventeen", "eighteen", "nineteen"
+]
+
+let tens = [
+    "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+    "ninety"
+]
+
+let scales = [
+    "thousand", "million", "billion", "trillion", "quadrillion",
+    "quintillion"
+]
+
+let values =
+    let
+        small = units |> index() |> map((at, word) => (word, bigint(at))),
+        decades =
+            tens
+                |> index()
+                |> map((at, word) => (word, bigint(at * 10 + 20))),
+        powers =
+            scales
+                |> index()
+                |> map((at, word) => (word, 1000n ** (at + 1))),
+        others = [
+            ("hundred", 100n),
+            ("a", 1n),
+            ("none", 0n),
+            ("nothing", 0n)
+        ]
+    in
+        small ++ decades ++ powers ++ others |> MAP()
+
+let ignored = ["minus", "and"] |> SET()
+
+at_least_one(amount: bigint) -> bigint =>
+    if amount == 0n then 1n else amount fi
+
+step(total: bigint, current: bigint, word: string) -> (bigint, bigint) =>
+    let value = values[word] in
+    if value < 100n then (total, current + value)
+    elif value == 100n then (total, at_least_one(current) * 100n)
+    else (total + at_least_one(current) * value, 0n)
+    fi
+
+to_number(name: string) -> bigint is
+    let words =
+        name.to_lower().split([' ', ',', '-'])
+            |> filter(word => word.length > 0)
+
+    let (total, current) =
+        words
+            |> filter(word => !(word ~ ignored))
+            |> reduce(
+                (0n, 0n),
+                ((total, current), word) => step(total, current, word)
+            )
+
+    if words |> any(* =~ "minus") then -(total + current)
+    else total + current
+    fi
+si
+
+let names = [
+    "none",
+    "one",
+    "twenty-five",
+    "minus one hundred and seventeen",
+    "hundred and fifty-six",
+    "minus two thousand two",
+    "nine thousand, seven hundred, one",
+    "minus six hundred and twenty six thousand, eight hundred and fourteen",
+    "four million, seven hundred thousand, three hundred and eighty-six",
+    "fifty-one billion, two hundred and fifty-two million, seventeen "
+    "thousand, one hundred eighty-four",
+    "two hundred and one billion, twenty-one million, two thousand and one",
+    "minus three hundred trillion, nine million, four hundred and one "
+    "thousand and thirty-one",
+    "seventeen quadrillion, one hundred thirty-seven",
+    "a quintillion, eight trillion and five",
+    "minus nine quintillion, two hundred and twenty-three quadrillion, "
+    "three hundred and seventy-two trillion, thirty-six billion, "
+    "eight hundred and fifty-four million, seven hundred and "
+    "seventy-five thousand, eight hundred and eight"
+]
+
+for name in names do
+    write_line("{to_number(name),20} = {name}")
+od
