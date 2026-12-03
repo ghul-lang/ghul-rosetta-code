@@ -1,7 +1,7 @@
 use default
 
 is_palindromic(n: int, base: int) -> bool =>
-    let places = digits(n, base) |> list() in
+    let places = n |> digits(base) |> list() in
     places |> zip(places |> reverse()) |> all((a, b) => a == b)
 
 let found =
