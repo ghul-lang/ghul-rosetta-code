@@ -1,0 +1,16 @@
+use default
+use Ghul.NumberTheory.*
+
+let found =
+    primes()
+        |> take_while(* < 5000)
+        |> filter(p => digit_sum(p) == 25)
+        |> list()
+
+write_line("Primes below 5000 whose digits sum to 25:")
+
+found
+    |> chunk(9)
+    |> each(row => write_line(row |> map(p => "{p,5}") |> join("")))
+
+write_line("{found.count} such primes found")
