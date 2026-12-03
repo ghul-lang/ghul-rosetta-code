@@ -23,22 +23,23 @@ crop(path: string, output: string) -> (before: int, after: int) is
         0..(bytes.count - 44) / frame_size
             |> map(frame_samples(bytes, frame_size, *))
             |> list()
-    let first = frames |> find_index(loud)!
-    let last = frames.count - 1 - (frames |> reverse() |> find_index(loud)!)
-    let kept = (last - first + 1) * frame_size
+    let opening = frames |> find_index(loud)!
+    let closing =
+        frames.count - 1 - (frames |> reverse() |> find_index(loud)!)
+    let kept = (closing - opening + 1) * frame_size
     let cropped = [
         bytes |> take(4),
         little_endian(36 + kept),
         bytes |> skip(8) |> take(32),
         little_endian(kept),
-        bytes |> skip(44 + first * frame_size) |> take(kept)
+        bytes |> skip(44 + opening * frame_size) |> take(kept)
     ]
         |> flatten()
         |> ARRAY()
 
     IO.File.write_all_bytes(output, cropped)
 
-    (before = frames.count, after = last - first + 1)
+    (before = frames.count, after = closing - opening + 1)
 si
 
 let (before, after) = crop("tone.wav", "cropped.wav")
