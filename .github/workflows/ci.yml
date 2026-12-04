@@ -70,17 +70,16 @@ jobs:
         echo "$EVENT: tasks to run: ${ANSWER:-none}"
 
 
-  # Every task is its own project, so the suite is a few hundred separate
-  # builds and grows with each batch of solutions. `--shard` divides it
-  # between runners, striped by discovery order so no shard collects a
-  # whole directory of like-cost tests. Each shard reports its share of the
-  # discovered tests, so the log shows none was dropped.
+  # The programs wasm cannot run, built and run for .NET: those
+  # wasm-exempt.txt and wasm-never.txt list, the playground-unsupported ones
+  # and any that reference a package only .NET supplies
+  # (`scripts/wasm-tasks.sh --others`). Every other program is built and run
+  # for wasm alone, below.
   #
   # This job is not the required status check - `build` below is, and its
-  # name is what branch protection lists. Changing the shard count is
-  # therefore a change to this file alone.
+  # name is what branch protection lists.
   task_shards:
-    name: Task shard
+    name: Tasks on .NET
 
     needs: changes
 
@@ -91,12 +90,6 @@ jobs:
       image: mcr.microsoft.com/dotnet/sdk:10.0
 
     timeout-minutes: 15
-
-    strategy:
-      # One shard failing says nothing about the others.
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
     steps:
     - uses: actions/checkout@v7
@@ -111,14 +104,14 @@ jobs:
       run: dotnet restore "$(ls tasks/*/*.ghulproj | head -n 1)"
 
     # Each task is built by its own test project.
-    - name: Run Integration Tests
-      run: dotnet ghul-test --shard ${{ matrix.shard }}/10 tasks
+    - name: Run the programs wasm cannot run
+      shell: bash
+      run: dotnet ghul-test $(scripts/wasm-tasks.sh --others)
 
 
-  # The other half of the pair: the tasks a pull request actually touched,
-  # in one job, because a handful of tasks does not want ten runners.
+  # The other half of the pair: the touched programs wasm cannot run.
   touched_tasks:
-    name: Touched tasks
+    name: Touched tasks on .NET
 
     needs: changes
 
@@ -153,16 +146,24 @@ jobs:
             exit 0
         fi
 
-        dotnet ghul-test $TASKS
+        PROGRAMS=$(scripts/wasm-tasks.sh --others $TASKS)
+
+        if [ -z "$PROGRAMS" ] ; then
+            echo "every touched program runs on wasm"
+            exit 0
+        fi
+
+        dotnet ghul-test $PROGRAMS
 
 
   # ghul.dev's playground runs most programs compiled to WebAssembly, so
   # each one it runs that way is built and run here for wasm too, against
   # the libraries' sources at the versions this repository pins: every
   # program the playground can run that neither wasm-exempt.txt nor
-  # wasm-never.txt lists. A
-  # wasm build compiles the core library from source, so a program costs
-  # several times its .NET build, and the shards are many.
+  # wasm-never.txt lists. The programs are built by the native compiler
+  # released as the version the tool manifest pins, from a fork server that
+  # compiles the libraries once, and run under Node; the runner is the
+  # Native AOT ghul-test release, so the job needs no .NET.
   wasm_shards:
     name: Wasm shard
 
@@ -171,30 +172,25 @@ jobs:
     if: needs.changes.outputs.full == 'true'
 
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/dotnet/sdk:10.0
 
     timeout-minutes: 15
 
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: [1, 2, 3, 4]
 
     steps:
     - uses: actions/checkout@v7
 
     - uses: ./.github/actions/wasm-libraries
 
-    - name: Restore .NET tools
-      run: dotnet tool restore
-
-    - name: Restore the runtime the tasks reference
-      run: dotnet restore "$(ls tasks/*/*.ghulproj | head -n 1)"
-
     - name: Build and run the programs for wasm
       shell: bash
-      run: dotnet ghul-test --config wasm --shard ${{ matrix.shard }}/12 $(scripts/wasm-tasks.sh)
+      run: |
+        set -euo pipefail
+        GHUL_TEST=$(scripts/native-tools.sh)
+        "$GHUL_TEST" --config ci-wasm --shard ${{ matrix.shard }}/4 $(scripts/wasm-tasks.sh)
 
 
   # The wasm half of the touched tasks.
@@ -206,8 +202,6 @@ jobs:
     if: needs.changes.outputs.full != 'true'
 
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/dotnet/sdk:10.0
 
     timeout-minutes: 15
 
@@ -215,12 +209,6 @@ jobs:
     - uses: actions/checkout@v7
 
     - uses: ./.github/actions/wasm-libraries
-
-    - name: Restore .NET tools
-      run: dotnet tool restore
-
-    - name: Restore the runtime the tasks reference
-      run: dotnet restore "$(ls tasks/*/*.ghulproj | head -n 1)"
 
     - name: Build and run the touched programs for wasm
       shell: bash
@@ -241,7 +229,8 @@ jobs:
             exit 0
         fi
 
-        dotnet ghul-test --config wasm $PROGRAMS
+        GHUL_TEST=$(scripts/native-tools.sh)
+        "$GHUL_TEST" --config ci-wasm $PROGRAMS
 
 
   # index.json is what ghul.dev's explorer reads. It is generated from the

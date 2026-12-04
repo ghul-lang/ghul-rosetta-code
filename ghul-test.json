@@ -104,10 +104,13 @@
         },
 
         // The wasm tasks built by a native compiler in hosts/llvm/ghul, each
-        // from a fork server that compiles the libraries once, as the
-        // compiler's CI builds them; the tasks wasm-tasks.sh leaves out are
-        // built for .NET instead:
-        //   dotnet ghul-test --config ci-wasm $(scripts/wasm-tasks.sh)
+        // from a fork server that compiles the libraries once, as this
+        // repository's CI and the compiler's build them; the tasks
+        // wasm-tasks.sh leaves out are built for .NET instead.
+        // scripts/native-tools.sh fetches the pinned native compiler and the
+        // Native AOT ghul-test, so neither run needs .NET:
+        //   GHUL_TEST=$(scripts/native-tools.sh)
+        //   "$GHUL_TEST" --config ci-wasm $(scripts/wasm-tasks.sh)
         //   dotnet ghul-test $(scripts/wasm-tasks.sh --others)
         "ci-wasm": {
             "extends": "wasm",

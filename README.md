@@ -355,6 +355,16 @@ dotnet ghul-test --config wasm $(scripts/wasm-tasks.sh)               # every on
 dotnet ghul-test --config wasm $(scripts/wasm-tasks.sh tasks/<slug>)  # one task's
 ```
 
+CI builds those parts with the native compiler the tool manifest's `ghul.compiler` version
+released, through the `ci-wasm` configuration, and runs them under Node; it builds and runs for .NET
+only the parts left out (`scripts/wasm-tasks.sh --others`). `scripts/native-tools.sh` fetches that
+compiler and the Native AOT `ghul-test`, so the same run needs no .NET:
+
+```sh
+GHUL_TEST=$(scripts/native-tools.sh)
+"$GHUL_TEST" --config ci-wasm $(scripts/wasm-tasks.sh)
+```
+
 `wasm-slow.txt` names the parts that run on wasm but take many times as long there as anything
 else. The index still marks them `wasm` and this repository's wasm shards still run them; the
 compiler's CI builds them for llvm at `-O2` instead (`--config ci-llvm`), picking them with
