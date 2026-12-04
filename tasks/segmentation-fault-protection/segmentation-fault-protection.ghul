@@ -1,0 +1,23 @@
+use default
+
+let numbers = [1, 2, 3, 4, 5, 6]
+
+try
+    let value = numbers[500]
+
+    write_line("read {value}")
+catch error: Ghul.Exception
+    write_line(
+        "numbers[500] was refused: the list has {numbers.count} elements"
+    )
+yrt
+
+let missing: string? = null
+
+try
+    write_line("{missing!.length}")
+catch error: Ghul.Exception
+    write_line("an absent value cannot be unwrapped")
+yrt
+
+write_line("the program is still running")

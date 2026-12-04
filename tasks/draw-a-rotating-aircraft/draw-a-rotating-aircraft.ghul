@@ -1,0 +1,155 @@
+use default
+use Raster.ANIMATION
+use Raster.IMAGE
+
+use Point = (x: double, y: double, z: double)
+use Face = (corners: Point[], color: (int, int, int))
+
+-(a: Point, b: Point) -> Point => (
+    x = a.x - b.x,
+    y = a.y - b.y,
+    z = a.z - b.z
+)
+
+×(a: Point, b: Point) -> Point => (
+    x = a.y * b.z - a.z * b.y,
+    y = a.z * b.x - a.x * b.z,
+    z = a.x * b.y - a.y * b.x
+)
+
+⋅(a: Point, b: Point) -> double => a.x * b.x + a.y * b.y + a.z * b.z
+
+let silver = (190, 195, 205)
+let blue = (70, 110, 180)
+let red = (190, 60, 50)
+let frames = 36
+let tilt = 0.4
+let light = (x = 0.3, y = -0.6, z = 0.7)
+
+fuselage(x: double) -> Point[] => [
+    (x = x, y = -0.5, z = -0.5),
+    (x = x, y = 0.5, z = -0.5),
+    (x = x, y = 0.5, z = 0.5),
+    (x = x, y = -0.5, z = 0.5)
+]
+
+mirrored(corners: Point[]) -> Point[] =>
+    corners |> map(p => (x = p.x, y = -p.y, z = p.z)) |> reverse() |> list()
+
+let back = fuselage(-3.0)
+let front = fuselage(3.0)
+let nose = (x = 5.0, y = 0.0, z = 0.0)
+let tail = (x = -4.5, y = 0.0, z = 0.4)
+
+let wing: Point[] = [
+    (x = 1.5, y = 0.5, z = 0.0),
+    (x = -0.5, y = 0.5, z = 0.0),
+    (x = -2.5, y = 4.5, z = 0.0),
+    (x = -1.2, y = 4.5, z = 0.0)
+]
+
+let tailplane: Point[] = [
+    (x = -3.0, y = 0.5, z = 0.3),
+    (x = -4.0, y = 0.5, z = 0.3),
+    (x = -4.6, y = 2.2, z = 0.3),
+    (x = -4.0, y = 2.2, z = 0.3)
+]
+
+let fin: Point[] = [
+    (x = -2.8, y = 0.0, z = 0.5),
+    (x = -4.2, y = 0.0, z = 0.5),
+    (x = -4.7, y = 0.0, z = 2.0),
+    (x = -4.0, y = 0.0, z = 2.0)
+]
+
+let sides: Face[] = [
+    (
+        corners = [
+            back[i],
+            back[(i + 1) % 4],
+            front[(i + 1) % 4],
+            front[i]
+        ],
+        color = silver
+    )
+    for i in 0..4
+]
+
+let noses: Face[] = [
+    (corners = [front[i], front[(i + 1) % 4], nose], color = silver)
+    for i in 0..4
+]
+
+let tails: Face[] = [
+    (corners = [back[(i + 1) % 4], back[i], tail], color = silver)
+    for i in 0..4
+]
+
+let surfaces: Face[] = [
+    (corners = wing, color = blue),
+    (corners = mirrored(wing), color = blue),
+    (corners = tailplane, color = blue),
+    (corners = mirrored(tailplane), color = blue),
+    (corners = fin, color = red)
+]
+
+let faces = sides ++ noses ++ tails ++ surfaces |> list()
+
+turned(p: Point, angle: double) -> Point => (
+    x = p.x * cos(angle) - p.y * sin(angle),
+    y = p.x * sin(angle) + p.y * cos(angle),
+    z = p.z
+)
+
+depth(p: Point) -> double => p.y * cos(tilt) - p.z * sin(tilt)
+
+draw(image: IMAGE, angle: double) is
+    let seen =
+        faces
+            |> map(face => (
+                corners = face.corners |> map(turned(*, angle)) |> list(),
+                color = face.color
+            ))
+            |> sort_by_descending(face =>
+                face.corners |> map(depth) |> sum()
+            )
+
+    image.clear(235ub, 240ub, 250ub)
+
+    for face in seen do
+        let normal =
+            (face.corners[1] - face.corners[0]) ×
+            (face.corners[2] - face.corners[0])
+        let length = sqrt(normal ⋅ normal)
+        let brightness = 0.35 + 0.65 * abs(normal ⋅ light) / length
+        let (red_part, green_part, blue_part) = face.color
+        let points =
+            face.corners
+                |> map(p => (
+                    x = p.x,
+                    y = p.z * cos(tilt) + p.y * sin(tilt)
+                ))
+                |> list()
+
+        image.color(
+            ubyte(red_part * brightness),
+            ubyte(green_part * brightness),
+            ubyte(blue_part * brightness)
+        )
+        image.fill(points)
+    od
+si
+
+let image = IMAGE(360, 270)
+let animation = ANIMATION(360, 270)
+
+image.view(-6.0, -4.5, 6.0, 4.5)
+
+for frame in 0..frames do
+    draw(image, 2.0 * pi * frame / frames)
+    animation.add(image, 60)
+od
+
+animation.write("aircraft.png")
+
+animation.show("aircraft.png")

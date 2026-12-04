@@ -1,0 +1,31 @@
+use default
+
+use Sample = (idle: long, total: long)
+
+sample() -> Sample is
+    let use lines = IO.File.read_lines("/proc/stat").iterator
+
+    let times =
+        lines |> next()!
+            |> words()
+            |> skip(1)
+            |> map(long.parse(*))
+            |> list()
+
+    (idle = times[3], total = times |> sum())
+si
+
+utilization(before: Sample, after: Sample) -> double =>
+    100.0 *
+    (1.0 - double(after.idle - before.idle) / (after.total - before.total))
+
+let boot = (idle = 0L, total = 0L)
+let first_sample = sample()
+
+write_line("Since boot: {utilization(boot, first_sample):F1}%")
+
+await Concurrency.sleep(1000)
+
+write_line(
+    "Over the last second: {utilization(first_sample, sample()):F1}%"
+)

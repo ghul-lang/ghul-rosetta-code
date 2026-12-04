@@ -1,0 +1,77 @@
+use default
+use Raster.ANIMATION
+use Raster.IMAGE
+
+use Node = (x: double, y: double, depth: double, strand: int)
+
+let width = 200
+let height = 380
+let frames = 36
+let rungs = 42
+let spacing = 8.4
+
+radius(rung: int, phase: double) -> double =>
+    45.0 * (1.0 + 0.3 * sin(0.4 * rung - 2.0 * phase))
+
+node(rung: int, strand: int, phase: double) -> Node =>
+    let
+        side = if strand == 0 then 1.0 else -1.0 fi,
+        angle = 0.35 * rung + phase
+    in
+        (
+            x = 100.0 + side * radius(rung, phase) * cos(angle),
+            y = 20.0 + spacing * rung,
+            depth = side * radius(rung, phase) * sin(angle),
+            strand = strand
+        )
+
+draw_helix(image: IMAGE, phase: double) is
+    let nodes = [
+        node(rung, strand, phase)
+        for rung in 0..rungs
+        for strand in 0..2
+    ]
+
+    image.stroke(2.0)
+
+    for rung in 0..rungs do
+        let left = node(rung, 0, phase)
+        let right = node(rung, 1, phase)
+
+        image.color(70ub, 110ub, 140ub)
+        image.line(left.x, left.y, right.x, right.y)
+    od
+
+    for item in nodes |> sort_by(n => n.depth) do
+        let light = 0.7 + 0.3 * item.depth / 60.0
+
+        if item.strand == 0 then
+            image.color(
+                ubyte(60.0 * light),
+                ubyte(220.0 * light),
+                ubyte(255.0 * light)
+            )
+        else
+            image.color(
+                ubyte(255.0 * light),
+                ubyte(70.0 * light),
+                ubyte(200.0 * light)
+            )
+        fi
+
+        image.dot(item.x, item.y, 4.0 + 2.0 * item.depth / 60.0)
+    od
+si
+
+let image = IMAGE(width, height)
+let animation = ANIMATION(width, height)
+
+for frame in 0..frames do
+    image.clear(8ub, 10ub, 24ub)
+    draw_helix(image, 2.0 * pi * frame / frames)
+    animation.add(image, 60)
+od
+
+animation.write("helix.png")
+
+animation.show("helix.png")

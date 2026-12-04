@@ -1,0 +1,81 @@
+use default
+use System.Net.HttpListener
+use System.Net.HttpListenerContext
+use System.Text.Json.JsonDocument
+use System.Text.Json.JsonDocumentOptions
+use Text.Encoding
+
+class Shortener is
+    _links: MAP[string, string]
+
+    init() is
+        _links = MAP()
+    si
+
+    handle(context: HttpListenerContext) is
+        let path = context.request.url!.absolute_path
+
+        if context.request.http_method =~ "POST" /\ path =~ "/" then
+            _shorten(context)
+        elif context.request.http_method =~ "GET" /\ path.length > 1 then
+            _follow(context, path.substring(1))
+        else
+            _reply(context, 400, "bad request")
+        fi
+    si
+
+    _code(serial: int) -> string =>
+        let
+            digits = ('0'::'9') ++ ('a'::'z') ++ ('A'::'Z') |> list(),
+            random = Ghul.Random(serial + 2026)
+        in
+            0..8 |> map(_ => digits[random.next(62)]) |> string()
+
+    _shorten(context: HttpListenerContext) is
+        let body =
+            IO.StreamReader(context.request.input_stream).read_to_end()
+        let document = JsonDocument.parse(body, _[JsonDocumentOptions])
+        let long_url =
+            document.root_element.get_property("long").get_string()!
+        let code = _code(_links.count)
+
+        _links[code] = long_url
+
+        _reply(
+            context,
+            200,
+            "http://{context.request.url!.authority}/{code}"
+        )
+    si
+
+    _follow(context: HttpListenerContext, code: string) is
+        if _links.contains_key(code) then
+            context.response.redirect(_links[code])
+            context.response.close()
+        else
+            _reply(context, 404, "no such short URL")
+        fi
+    si
+
+    _reply(context: HttpListenerContext, status: int, body: string) is
+        let bytes = Encoding.utf8.get_bytes(body)
+
+        context.response.status_code = status
+        context.response.output_stream.write(bytes, 0, bytes.count)
+        context.response.close()
+    si
+si
+
+serve(prefix: string) is
+    let listener = HttpListener()
+    let shortener = Shortener()
+
+    listener.prefixes.add(prefix)
+    listener.start()
+
+    while true do
+        shortener.handle(listener.get_context())
+    od
+si
+
+serve("http://localhost:8080/")

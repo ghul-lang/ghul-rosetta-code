@@ -1,0 +1,33 @@
+use default
+
+let random = Ghul.Random(20261203)
+let pulses = 1000
+let left_angles = [0.0, 45.0]
+let right_angles = [22.5, 67.5]
+
+radians(degrees: double) -> double => degrees * pi / 180.0
+
+detected(amplitude: double) -> int =>
+    if random.next_double() <= amplitude * amplitude then 1 else 0 fi
+
+write_line("{pulses}")
+
+for _ in 0..pulses do
+    let source = random.next(2)
+    let left = random.next(2)
+    let right = random.next(2)
+    let left_pulse = if source == 0 then 0.0 else 90.0 fi
+    let right_pulse = if source == 0 then 90.0 else 0.0 fi
+    let left_difference = radians(left_pulse - left_angles[left])
+    let right_difference = radians(right_pulse - right_angles[right])
+
+    let left_cosine = detected(cos(left_difference))
+    let left_sine = detected(abs(sin(left_difference)))
+    let right_cosine = detected(cos(right_difference))
+    let right_sine = detected(abs(sin(right_difference)))
+
+    write_line(
+        "{source} {left} {right} {left_cosine} {left_sine} "
+        "{right_cosine} {right_sine}"
+    )
+od
