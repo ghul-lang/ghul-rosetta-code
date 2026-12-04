@@ -848,9 +848,11 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   starts it on the loopback address, on a port the system picks, and calls the published
   function against it. The test runs that entry, so its output is the same on every run and
   needs no network.
-- The project sets `GhulGlobalNamespace` so the two files share names, and
-  `GhulNoWarn` to `top-level-statements-not-run`, since under the test the published file's
-  top-level statements are not the entry.
+- Neither file declares a namespace, so the two share names. A function the stand-in calls
+  writes out its parameter and return types: one whose signature is left to inference is
+  usable only from its own file. The project sets `GhulNoWarn` to
+  `top-level-statements-not-run`, since under the test the published file's top-level
+  statements are not the entry.
 - A TLS stand-in makes its certificate for the run and passes a handler that trusts that one
   certificate by thumbprint. Nothing accepts any certificate.
 - A stand-in for a web API answers from a recorded reply shipped with the task, whose first line
