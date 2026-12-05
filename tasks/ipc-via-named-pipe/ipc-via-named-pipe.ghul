@@ -22,7 +22,7 @@ od
 // Opening a FIFO waits for the other end to be opened, and a reader sees
 // the end of the data once every writer has closed it.
 consume() is
-    while true do
+    do
         tally.add(long(IO.File.read_all_bytes(pipe_in).count))
     od
 si
