@@ -279,8 +279,9 @@ namespace Rosetta is
 
         without_trailing_newlines(text: string) -> string => text.trim_end('\n')
 
-        // A package reference other than ghul.raster, which the playground
-        // cannot load, so no playground link goes up for the program.
+        // A package reference other than ghul.raster and ghul.testing, which
+        // the playground cannot load, so no playground link goes up for the
+        // program.
         needs_other_packages(directory: string, name: string) -> bool is
             let project = IO.Path.combine(directory, "{name}.ghulproj")
 
@@ -290,7 +291,9 @@ namespace Rosetta is
 
             return
                 Regex.matches(IO.File.read_all_text(project), "PackageReference Include=\"[^\"]*\"")
-                    |> any(m => m.value !~ "PackageReference Include=\"ghul.raster\"")
+                    |> any(m =>
+                        m.value !~ "PackageReference Include=\"ghul.raster\"" /\
+                        m.value !~ "PackageReference Include=\"ghul.testing\"")
         si
 
         // The output in <pre> blocks, with an image reference in place of each

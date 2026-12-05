@@ -144,8 +144,8 @@ The tests assert the program's output only. There are deliberately no IL snapsho
 with no `il.expected` has its IL ignored.
 
 The tasks `llvm-tasks.txt` lists also build and pass as native executables, compiled for the llvm
-target against the ghul-runtime library's sources and, for a task that draws, ghul-raster, each
-taken from `libraries/` or else checked out beside this repository, and linked with the
+target against the ghul-runtime library's sources and, for a task that draws, ghul-raster, and
+for one that runs its tests with ghul.testing, ghul-testing, each taken from `libraries/` or else checked out beside this repository, and linked with the
 `ghul-llvm` on the `PATH` or named by `GHUL_LLVM`:
 
 ```sh
@@ -342,8 +342,8 @@ the playground can run it (no `playground-unsupported` marker).
 `wasm` on each part is true when the playground runs that part compiled to WebAssembly: every part
 it can run at all (no `playground-unsupported` marker) unless `wasm-exempt.txt` or `wasm-never.txt`
 lists it. CI builds
-and runs each of those parts for wasm, against the compiler and the ghul-runtime and ghul-raster
-sources at the versions this repository pins, and under Node, so a part the index marks `wasm` has
+and runs each of those parts for wasm, against the compiler and the ghul-runtime, ghul-raster and
+ghul-testing sources at the versions this repository pins, and under Node, so a part the index marks `wasm` has
 passed there: its output matched `run.expected` and every image it wrote its `.png.expected`. An
 expectation only one target produces goes in a file named for it, such as `warn.wasm.expected`.
 Each of those two files names one part a line, by its `id` in the index, followed by why it can't
@@ -353,6 +353,16 @@ wasm once something is fixed or added, and `wasm-never.txt` the ones no browser 
 ```sh
 dotnet ghul-test --config wasm $(scripts/wasm-tasks.sh)               # every one
 dotnet ghul-test --config wasm $(scripts/wasm-tasks.sh tasks/<slug>)  # one task's
+```
+
+CI builds those parts with the native compiler the tool manifest's `ghul.compiler` version
+released, through the `ci-wasm` configuration, and runs them under Node; it builds and runs for .NET
+only the parts left out (`scripts/wasm-tasks.sh --others`). `scripts/native-tools.sh` fetches that
+compiler and the Native AOT `ghul-test`, so the same run needs no .NET:
+
+```sh
+GHUL_TEST=$(scripts/native-tools.sh)
+"$GHUL_TEST" --config ci-wasm $(scripts/wasm-tasks.sh)
 ```
 
 `wasm-slow.txt` names the parts that run on wasm but take many times as long there as anything

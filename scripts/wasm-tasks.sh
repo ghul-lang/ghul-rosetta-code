@@ -6,7 +6,9 @@
 # wasm-never.txt lists.
 #
 #   dotnet ghul-test --config wasm $(scripts/wasm-tasks.sh)
-#   scripts/wasm-tasks.sh --check    # every exemption names a program
+#   scripts/wasm-tasks.sh --check    # every exemption names a program, and
+#                                    # every program referencing a package
+#                                    # only .NET supplies is left out
 #   scripts/wasm-tasks.sh --others   # the programs left out instead
 #   scripts/wasm-tasks.sh --fast     # the programs to run, less wasm-slow.txt's
 #   scripts/wasm-tasks.sh --slow     # wasm-slow.txt's programs alone
@@ -45,6 +47,20 @@ programs() {
     done | sort -u
 }
 
+# Whether a program's project references a package other than ghul.runtime,
+# ghul.raster and ghul.testing, the three the wasm build has the sources of.
+references_dotnet_package() {
+    local project
+    for project in "$ROOT/$1"/*.ghulproj ; do
+        [ -f "$project" ] || continue
+        if grep -oE 'PackageReference Include="[^"]+"' "$project" \
+            | grep -vqE 'Include="(ghul\.runtime|ghul\.raster|ghul\.testing)"' ; then
+            return 0
+        fi
+    done
+    return 1
+}
+
 # Each program wasm-slow.txt lists, as its id.
 slow_ids() {
     [ -f "$ROOT/wasm-slow.txt" ] || return 0
@@ -78,6 +94,12 @@ if [ "${1:-}" = --check ] ; then
     for id in $(exempt_ids | sort | uniq -d) ; do
         echo "$id is listed more than once in $LISTS" >&2
         STATUS=1
+    done
+    for program in $("$0") ; do
+        if references_dotnet_package "$program" ; then
+            echo "${program#tasks/} references a package wasm has no sources for: mark it playground-unsupported or list it in wasm-never.txt" >&2
+            STATUS=1
+        fi
     done
     exit $STATUS
 fi

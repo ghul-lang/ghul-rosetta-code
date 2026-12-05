@@ -1,99 +1,74 @@
 use default
-use System.IO.Pipes
-use System.Threading.Thread
-use System.Threading.ThreadStart
 
-class Tally is
-    _total: long
+@extern("libc", "mkfifo")
+make_fifo(path: string, mode: uint) -> int
 
-    init() is si
+@extern("libc", "getpid")
+process_id() -> int
 
-    add(bytes: int) is
-        System.Threading.Interlocked.add(_total ref, long(bytes))
-    si
-
-    total: long => System.Threading.Interlocked.read(_total ref)
-si
-
-let tally = Tally()
-let id = System.Environment.process_id
+let tally = Concurrency.AtomicLong(0L)
+let serving = Concurrency.AtomicBool(true)
+let id = process_id()
 let pipe_in = "rosetta-in-{id}"
 let pipe_out = "rosetta-out-{id}"
 
+// read and write for the owner alone, 0600 in octal
+let mode = 0x180u
+
+for path in [pipe_in, pipe_out] do
+    assert make_fifo(path, mode) == 0 else "cannot make the pipe {path}"
+od
+
+// Opening a FIFO waits for the other end to be opened, and a reader sees
+// the end of the data once every writer has closed it.
 consume() is
-    let pipe = NamedPipeServerStream(pipe_in, PipeDirection.IN)
-    let buffer = repeat(0ub, 256) |> ARRAY()
-
     while true do
-        pipe.wait_for_connection()
-
-        do
-            let received = pipe.read(buffer, 0, buffer.count)
-
-            if received == 0 then break fi
-
-            tally.add(received)
-        od
-
-        pipe.disconnect()
+        tally.add(long(IO.File.read_all_bytes(pipe_in).count))
     od
 si
 
+// The out pipe is opened before the tally is read, so the reader gets the
+// count as it is once it has connected.
 report() is
-    let pipe = NamedPipeServerStream(pipe_out, PipeDirection.OUT)
+    do
+        let reply = IO.StreamWriter(pipe_out)
 
-    while true do
-        pipe.wait_for_connection()
+        reply.write("{tally.load()}")
+        reply.dispose()
 
-        let reply = Text.Encoding.utf8.get_bytes("{tally.total}")
-
-        pipe.write(reply, 0, reply.count)
-        pipe.flush()
-        pipe.disconnect()
+        if !serving.load() then break fi
     od
 si
 
-start(body: () -> void) is
-    let thread = Thread(ThreadStart(body))
+Concurrency.start(consume)
 
-    thread.is_background = true
-    thread.start()
-si
+let reporter = Concurrency.start(report)
 
-start(consume)
-start(report)
-
-send(text: string) is
-    let client = NamedPipeClientStream(".", pipe_in, PipeDirection.OUT)
-    let bytes = Text.Encoding.utf8.get_bytes(text)
-
-    client.connect()
-    client.write(bytes, 0, bytes.count)
-    client.dispose()
-si
-
-ask() -> string is
-    let client = NamedPipeClientStream(".", pipe_out, PipeDirection.IN)
-    let buffer = repeat(0ub, 32) |> ARRAY()
-
-    client.connect()
-
-    let received = client.read(buffer, 0, buffer.count)
-
-    client.dispose()
-
-    Text.Encoding.utf8.get_string(buffer, 0, received)
-si
+let sender = IO.StreamWriter(pipe_in)
 
 for text in ["hello", ", world", "!"] do
-    send(text)
+    sender.write(text)
+    sender.flush()
 
     write_line("sent {text.length} bytes")
 od
 
+sender.dispose()
+
 let expected = "hello, world!".length
 
-let answer =
-    from(0) |> map(_ => ask()) |> find(reply => reply =~ "{expected}")!
+// wait until the in pipe's server has counted everything sent
+do
+    if tally.load() >= expected then break fi
+od
+
+serving.store(false)
+
+let answer = IO.File.read_all_text(pipe_out)
+
+reporter.join()
 
 write_line("the out pipe reports {answer}")
+
+IO.File.delete(pipe_in)
+IO.File.delete(pipe_out)
