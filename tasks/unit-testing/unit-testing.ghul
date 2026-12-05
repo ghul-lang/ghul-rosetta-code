@@ -1,6 +1,7 @@
 @@rtti()
-// @test() is built into the compiler, which only marks the tests; the runner
-// from the ghul.testing library finds them, through reflection, and runs them
+// @test() is built into the compiler, which only marks the tests; the
+// runner from the ghul.testing library finds them, through reflection,
+// and runs them
 use default
 use Testing
 
@@ -25,6 +26,7 @@ class MeanTests is
     si
 si
 
-// the runner takes its arguments from the command line, such as --filter and
-// --format, and the exit status is 1 when any test fails
-entry(arguments: string[]) -> int => RUNNER.run(DISCOVERY.tests(), arguments)
+// the runner takes its arguments from the command line, such as --filter
+// and --format, and the exit status is 1 when any test fails
+entry(arguments: string[]) -> int =>
+    RUNNER.run(DISCOVERY.tests(), arguments)
