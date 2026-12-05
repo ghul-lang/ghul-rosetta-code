@@ -27,8 +27,8 @@ consume() is
     od
 si
 
-// The tally is read once a reader has opened the out pipe, so each reader
-// gets the count as it is then.
+// The out pipe is opened before the tally is read, so the reader gets the
+// count as it is once it has connected.
 report() is
     do
         let reply = IO.StreamWriter(pipe_out)
