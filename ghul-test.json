@@ -11,10 +11,11 @@
 
         // The same tasks built as native executables for the llvm target,
         // against the ghul-runtime library, its core and runtime sources, and,
-        // for a task that references ghul.raster, ghul-raster, each from the
-        // first checkout found under libraries/, beside this repository or
-        // beside its worktree's primary, and linked with the ghul-llvm on the
-        // PATH or named by GHUL_LLVM.
+        // for a task that references ghul.raster or ghul.testing, ghul-raster
+        // or ghul-testing, each from the first checkout found under
+        // libraries/, beside this repository or beside its worktree's
+        // primary, and linked with the ghul-llvm on the PATH or named by
+        // GHUL_LLVM.
         // Opt-in, and run over the tasks llvm-tasks.txt lists:
         //   dotnet ghul-test --config llvm $(cat llvm-tasks.txt)
         "llvm": {
@@ -32,6 +33,12 @@
                             "name": "ghul-raster",
                             "package": "ghul.raster",
                             "root": ["libraries/ghul-raster", "../ghul-raster", "../../../ghul-raster"],
+                            "sources": "src/**/*.ghul"
+                        },
+                        {
+                            "name": "ghul-testing",
+                            "package": "ghul.testing",
+                            "root": ["libraries/ghul-testing", "../ghul-testing", "../../../ghul-testing"],
                             "sources": "src/**/*.ghul"
                         }
                     ]
@@ -59,6 +66,12 @@
                             "name": "ghul-raster",
                             "package": "ghul.raster",
                             "root": ["libraries/ghul-raster", "../ghul-raster", "../../../ghul-raster"],
+                            "sources": "src/**/*.ghul"
+                        },
+                        {
+                            "name": "ghul-testing",
+                            "package": "ghul.testing",
+                            "root": ["libraries/ghul-testing", "../ghul-testing", "../../../ghul-testing"],
                             "sources": "src/**/*.ghul"
                         }
                     ]
@@ -96,6 +109,12 @@
                             "name": "ghul-raster",
                             "package": "ghul.raster",
                             "root": ["libraries/ghul-raster", "../ghul-raster", "../../../ghul-raster"],
+                            "sources": "src/**/*.ghul"
+                        },
+                        {
+                            "name": "ghul-testing",
+                            "package": "ghul.testing",
+                            "root": ["libraries/ghul-testing", "../ghul-testing", "../../../ghul-testing"],
                             "sources": "src/**/*.ghul"
                         }
                     ]

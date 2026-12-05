@@ -47,14 +47,14 @@ programs() {
     done | sort -u
 }
 
-# Whether a program's project references a package other than ghul.runtime
-# and ghul.raster, the two the wasm build has the sources of.
+# Whether a program's project references a package other than ghul.runtime,
+# ghul.raster and ghul.testing, the three the wasm build has the sources of.
 references_dotnet_package() {
     local project
     for project in "$ROOT/$1"/*.ghulproj ; do
         [ -f "$project" ] || continue
         if grep -oE 'PackageReference Include="[^"]+"' "$project" \
-            | grep -vqE 'Include="(ghul\.runtime|ghul\.raster)"' ; then
+            | grep -vqE 'Include="(ghul\.runtime|ghul\.raster|ghul\.testing)"' ; then
             return 0
         fi
     done

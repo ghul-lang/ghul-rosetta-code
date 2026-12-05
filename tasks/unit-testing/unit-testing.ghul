@@ -1,8 +1,8 @@
 @@rtti()
-// @test() is built into the compiler, which only marks the tests; finding
-// and running them is done here, by an external runner built on reflection
+// @test() is built into the compiler, which only marks the tests; the runner
+// from the ghul.testing library finds them, through reflection, and runs them
 use default
-use Ghul.Reflection
+use Testing
 
 mean(values: double[]) -> double => values |> sum() / values.count
 
@@ -25,24 +25,6 @@ class MeanTests is
     si
 si
 
-is_test(method: MethodInfo) -> bool =>
-    method.is_defined(typeof Ghul.TEST_ATTRIBUTE, false)
-
-let suite = typeof MeanTests
-let fixture = Activator.create_instance(suite)
-let flags = BindingFlags.PUBLIC | BindingFlags.INSTANCE
-let tests = suite.get_methods(flags) |> filter(is_test) |> list()
-let nothing: ARRAY[object?] = []
-let passed mut = 0
-
-for test in tests do
-    try
-        test.invoke(fixture, nothing)
-        passed = passed + 1
-        write_line("pass  {test.name}")
-    catch error: Ghul.Exception
-        write_line("FAIL  {test.name}")
-    yrt
-od
-
-write_line("{passed} of {tests.count} tests passed")
+// the runner takes its arguments from the command line, such as --filter and
+// --format, and the exit status is 1 when any test fails
+entry(arguments: string[]) -> int => RUNNER.run(DISCOVERY.tests(), arguments)
