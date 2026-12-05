@@ -11,9 +11,10 @@ on:
 
 jobs:
   # What a pull request has to run. A change confined to task directories
-  # needs only those tasks; anything else - a package version, the root
-  # project, a script, the workflow - can reach every task, so it runs the
-  # lot.
+  # needs only those tasks, one to documentation nothing builds needs none,
+  # and one to a program list needs the programs whose lines it changed;
+  # anything else - a package version, the root project, a script, this
+  # workflow - can reach every task, so it runs the lot.
   #
   # The test is "outside tasks/" rather than a list of shared paths, so a
   # shared input added later is covered without this job being taught about
@@ -54,7 +55,7 @@ jobs:
 
         if git show "$BASE:scripts/tasks-to-test.sh" > "$DECIDE/tasks-to-test.sh" 2>/dev/null \
             && git show "$BASE:scripts/ledger-only.sh" > "$DECIDE/ledger-only.sh" 2>/dev/null ; then
-            ANSWER=$(echo "$CHANGED" | bash "$DECIDE/tasks-to-test.sh")
+            ANSWER=$(echo "$CHANGED" | bash "$DECIDE/tasks-to-test.sh" "$BASE" "$HEAD")
         else
             ANSWER=full
         fi
