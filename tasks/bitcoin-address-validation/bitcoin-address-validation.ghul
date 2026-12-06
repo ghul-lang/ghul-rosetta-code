@@ -1,0 +1,53 @@
+use default
+
+let alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+from_base58(text: string) -> bigint? =>
+    if text |> all(c => alphabet.index_of(c) >= 0) then
+        text |> reduce(0n, (n, c) => n * 58n + alphabet.index_of(c))
+    else
+        null
+    fi
+
+sha256(bytes: ubyte{}) -> ARRAY[ubyte] => Crypto.SHA256.hash_data(bytes |> ARRAY())
+
+// 25 bytes: a version byte that must be zero, 20 bytes of digest, and the
+// first four bytes of the double SHA-256 of the 21 before them. Each zero
+// byte at the front is written as a leading 1.
+is_valid(address: string) -> bool is
+    let value = from_base58(address)
+
+    if !value? \/ value >= 256n ** 25 then
+        return false
+    fi
+
+    let bytes = [ubyte(int(value / 256n ** (24 - i) % 256n)) for i in 0::24]
+    let leading_zeros = (0::24 |> find(i => bytes[i] != 0ub)) ?? 25
+    let leading_ones = address.length - address.trim_start('1').length
+    let checksum = sha256(sha256(bytes |> take(21)))
+
+    return
+        bytes[0] == 0ub /\
+        leading_ones == leading_zeros /\
+        0::3 |> all(i => bytes[21 + i] == checksum[i])
+si
+
+let addresses = [
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62i",
+    "1Q1pE5vPGEEMqRcVRMbtBK842Y6Pzo6nK9",
+    "17NdbrSGoUotzeGCcMMCqnFkEvLymoou9j",
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62X",
+    "1ANNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62i",
+    "1A Na15ZQXAZUgFiqJ2i7Z2DPU2J6hW62i",
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62j",
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62!",
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62iz",
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62izz",
+    "BZbvjr",
+    "1Q1pE5vPGEEMqRcVRMbtBK842Y6Pzo6nJ9",
+    "1AGNa15ZQXAZUgFiqJ2i7Z2DPU2J6hW62I"
+]
+
+for address in addresses do
+    write_line("{address,-36} {if is_valid(address) then "valid" else "invalid" fi}")
+od
