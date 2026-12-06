@@ -423,6 +423,14 @@ image_file(root: string, slug: string, name: string) -> string is
         return captured
     fi
 
+    // a task whose image differs on every run, judged by run.check, keeps one
+    // run's image as a sample, which no test compares
+    let sample = task_file(root, slug, "{name}.sample")
+
+    if !IO.File.exists(written) /\ IO.File.exists(sample) then
+        return sample
+    fi
+
     if !name.ends_with(".gif") \/ IO.File.exists(written) then
         return written
     fi
