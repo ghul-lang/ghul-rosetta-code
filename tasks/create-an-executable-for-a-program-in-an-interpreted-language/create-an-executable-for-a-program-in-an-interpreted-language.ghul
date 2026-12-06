@@ -1,0 +1,38 @@
+use default
+use Concurrency.Future
+use IO.File
+use IO.Path
+
+// The interpreted program, a shell script, carried inside the executable.
+let script = [
+    "greeting='Hello, World!'",
+    "for times in 1 2 3; do",
+    "    echo \"$times: $greeting\"",
+    "done"
+] |> join("\n")
+
+// Runs a program with this one's standard output, answering its exit status.
+run(program: string, arguments: string[]) -> Future[int] is
+    let child = use await Process.start(Process.Command(program, arguments).sharing_output())!
+
+    return await child.exited
+si
+
+// As the task's C program does: the script goes in a temporary file, which
+// the interpreter runs and which is deleted afterwards.
+let path = Path.get_temp_file_name()
+
+File.write_all_text(path, script)
+
+write_line("run from a temporary file:")
+
+let from_file = await run("sh", [path])
+
+File.delete(path)
+
+// The interpreter also takes its program as a string, so no file is needed.
+write_line("run from a string:")
+
+let from_string = await run("sh", ["-c", script])
+
+write_line("exit statuses: {from_file} and {from_string}")
