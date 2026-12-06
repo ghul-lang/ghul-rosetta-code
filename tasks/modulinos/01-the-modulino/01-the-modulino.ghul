@@ -1,0 +1,13 @@
+// A program that starts at its own @entry is warned that these top-level
+// statements will not run. For a modulino that is the point, so the
+// warning is turned off.
+@@suppress("top-level-statements-not-run")
+
+use default
+
+meaning_of_life() -> int => 42
+
+// The statements at the top level of a file are its main: they run when
+// this file is built on its own, and not when it is built into a program
+// that starts at an @entry.
+write_line("Main: The meaning of life is {meaning_of_life()}")
