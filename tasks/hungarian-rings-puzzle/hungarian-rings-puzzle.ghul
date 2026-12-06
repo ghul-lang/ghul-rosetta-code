@@ -1,0 +1,85 @@
+use default
+
+// Two rings of 12 balls cross at positions 4 and 10 of each, so the ball in
+// either of those places belongs to both rings.
+let shared = [4, 10]
+
+class Rings is
+    first: LIST[char]
+    second: LIST[char]
+
+    init() is
+        first = "RRRRRRBBBBBB" |> LIST()
+        second = "GGGGRYYYYYBG" |> LIST()
+    si
+
+    solved: bool =>
+        string(first) =~ "RRRRRRBBBBBB" /\ string(second) =~ "GGGGRYYYYYBG"
+
+    // Every ball in the ring moves one place clockwise, and the balls that
+    // arrive at the crossings are now in the other ring too.
+    rotate(ring: int) is
+        let (moving, other) =
+            if ring == 1 then (first, second) else (second, first) fi
+        let last = moving[11]
+
+        moving.remove_at(11)
+        moving.insert(0, last)
+
+        for at in shared do
+            other[at] = moving[at]
+        od
+    si
+
+    // A ball at a crossing is shown in brackets.
+    shown(ring: LIST[char], at: int) -> string =>
+        if shared |> any(* == at) then "[{ring[at]}]" else " {ring[at]} " fi
+
+    show() is
+        for (name, ring) in [("ring 1", first), ("ring 2", second)] do
+            let balls = 0..12 |> map(at => shown(ring, at))
+
+            write_line("{name}: {balls |> string()}")
+        od
+    si
+si
+
+let rings mut = Rings()
+let random = Ghul.Random(1956)
+
+rings.show()
+
+while let line = IO.Std.read_line() do
+    let words = line.split(
+        [' '],
+        Text.StringSplitOptions.REMOVE_EMPTY_ENTRIES
+    )
+
+    write_line("> {line}")
+
+    case words[0]
+    when "1", "2" then
+        let times = if words.count > 1 then int.parse(words[1]) else 1 fi
+
+        for _ in 1::times do
+            rings.rotate(int.parse(words[0]))
+        od
+    when "shuffle" then
+        for _ in 1::20 do
+            rings.rotate(random.next(1, 3))
+        od
+    when "reset" then
+        rings = Rings()
+    when "quit" then
+        break
+    else
+        write_line("commands: 1 or 2 [times], shuffle, reset, quit")
+        continue
+    esac
+
+    rings.show()
+
+    if rings.solved then
+        write_line("solved")
+    fi
+od

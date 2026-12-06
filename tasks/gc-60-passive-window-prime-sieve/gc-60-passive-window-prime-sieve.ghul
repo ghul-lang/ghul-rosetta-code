@@ -1,0 +1,208 @@
+use default
+
+// The numbers coprime to 60 fall on 16 rails, one for each residue modulo
+// 60. Rail r holds r, 60 + r, 120 + r, ..., so the number at index k of
+// rail r is 60k + r.
+residues() -> long[] => [
+    1L, 7L, 11L, 13L, 17L, 19L, 23L, 29L, 31L, 37L, 41L, 43L, 47L, 49L,
+    53L, 59L
+]
+
+magnitude(text: string) -> ulong =>
+    case text.split(['^'])
+    when [b, e] then
+        repeat(ulong.parse(b), int.parse(e))
+            |> reduce(ulong(1), (product, factor) => product * factor)
+    else ulong.parse(text)
+    esac
+
+isqrt(n: ulong) -> long is
+    let root mut = long(sqrt(double(n)))
+
+    while ulong(root) * ulong(root) > n do
+        root = root - 1
+    od
+
+    while ulong(root + 1) * ulong(root + 1) <= n do
+        root = root + 1
+    od
+
+    root
+si
+
+inverse(n: long) -> long => 1L::59L |> find(i => n * i % 60L == 1L) ?? 0L
+
+// Phase A: the primes up to limit, other than 2, 3 and 5, which are not on
+// any rail.
+base_primes(limit: int) -> LIST[long] is
+    let composite = repeat(false, limit + 1) |> LIST()
+    let primes = LIST[long]()
+
+    for n in 2::limit do
+        if !composite[n] then
+            if n > 5 then
+                primes.add(n)
+            fi
+
+            let multiple mut = long(n) * long(n)
+
+            while multiple <= limit do
+                composite[int(multiple)] = true
+                multiple = multiple + n
+            od
+        fi
+    od
+
+    primes
+si
+
+// The window holds the odd numbers between A and M = A + W, counted down
+// from the largest, top: index i is the number top - 2i. A divisor p
+// strikes the window first at the index where top - 2i is a multiple of
+// p, which one remainder, top mod p, gives.
+first_strike(p: long, top: ulong) -> long is
+    let r = long(top % ulong(p))
+
+    if r % 2L == 0L then r / 2L else (r + p) / 2L fi
+si
+
+// The index on rail residue of the first multiple of p at p * p or above
+first_on_rail(p: long, residue: long) -> long is
+    let q mut = residue * inverse(p % 60L) % 60L
+
+    while q < p do
+        q = q + 60L
+    od
+
+    (p * q - residue) / 60L
+si
+
+// Phase B, for one rail: sieve the rail up to the square root of M, and
+// keep each prime that strikes the window, with the index it strikes
+// first.
+divisors(
+    residue: long,
+    primes: LIST[long],
+    limit: long,
+    top: ulong,
+    size: long
+) -> LIST[(p: long, index: long)] is
+    let found = LIST[(p: long, index: long)]()
+    let length = limit / 60L + 1L
+
+    // the first multiple of p on this rail, at p * p or above, as a rail
+    // index; after that every p-th index is a multiple of p
+    let next = primes |> map(p => first_on_rail(p, residue)) |> LIST()
+
+    // the rail is sieved a segment of this many indexes at a time
+    let segment = 262_144
+    let prime = repeat(true, segment) |> LIST()
+    let start mut = 0L
+
+    while start < length do
+        for i in 0..segment do prime[i] = true od
+
+        for j in 0..primes.count do
+            let k mut = next[j]
+
+            while k < start + segment do
+                prime[int(k - start)] = false
+                k = k + primes[j]
+            od
+
+            next[j] = k
+        od
+
+        for i in 0..segment do
+            let v = 60L * (start + i) + residue
+
+            if prime[i] /\ v >= 7L /\ v <= limit then
+                let index = first_strike(v, top)
+
+                if index < size then
+                    found.add((v, index))
+                fi
+            fi
+        od
+
+        start = start + segment
+    od
+
+    found
+si
+
+entry(arguments: string[]) -> Concurrency.Future is
+    // A and W come from the command line, as 10^19 or 10000000000000000000
+    let (a, w) =
+        case arguments
+        when [magnitude_text, window_text] then
+            (magnitude(magnitude_text), long(magnitude(window_text)))
+        else (magnitude("10^19"), 100_000_000L)
+        esac
+
+    let m = a + ulong(w)
+
+    // the largest odd number below M
+    let top = m - ulong(1) - m % ulong(2)
+    let size = long((top - a - ulong(1)) / ulong(2)) + 1L
+    let limit = isqrt(m)
+    let primes = base_primes(int(isqrt(ulong(limit))) + 1)
+
+    write_line("magnitude (A): {a:N0}")
+    write_line("margin (M):    {m:N0}")
+    write_line("window (W):    {w:N0}")
+    write_line("base divisors: {primes.count:N0}")
+
+    // Phase B: each rail is sieved on a thread of its own
+    let rails = [
+        Concurrency.Future.run(() => divisors(r, primes, limit, top, size))
+        for r in residues()
+    ]
+
+    let useful = LIST[(p: long, index: long)]()
+
+    for rail in rails do
+        useful.add_range(await rail)
+    od
+
+    write_line("useful divisors: {useful.count:N0}")
+
+    // Phase C: every divisor clears its multiples in the window by
+    // stepping, with no division; 3 and 5 are not on a rail, so they are
+    // added here
+    let composite = repeat(false, int(size)) |> LIST()
+
+    for
+        (p, index) in useful ++
+        [(3L, first_strike(3L, top)), (5L, first_strike(5L, top))]
+    do
+        let i mut = index
+
+        while i < size do
+            composite[int(i)] = true
+            i = i + p
+        od
+    od
+
+    // the largest index is the smallest number, so walking the indexes down
+    // gives the offsets from A in ascending order
+    let offsets =
+        0L..size
+            |> map(j => size - 1L - j)
+            |> filter(i => !composite[int(i)])
+            |> map(i => long(top - ulong(2L * i) - a))
+            |> LIST()
+
+    write_line("primes in the window: {offsets.count:N0}")
+
+    IO.File.write_all_lines(
+        "finestra_1.txt",
+        ["# A={a} W={w}"] ++ (offsets |> map(o => "{o}"))
+    )
+
+    write_line("offsets written to finestra_1.txt, which begins:")
+
+    IO.File.read_all_lines("finestra_1.txt")
+        |> take(6)
+        |> each(line => write_line("    {line}"))
+si

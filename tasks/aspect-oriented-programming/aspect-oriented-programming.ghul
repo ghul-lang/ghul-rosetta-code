@@ -1,0 +1,40 @@
+use default
+
+// The application code, which knows nothing of tracing.
+class Account(owner: string public) is
+    balance: int public
+
+    deposit(amount: int) -> int is
+        balance = balance + amount
+        balance
+    si
+si
+
+// The tracing aspect, kept apart from the code it traces. advise wraps a
+// function, so that code runs before the call, sees its argument, and runs
+// after it with the result.
+advise[A, R](name: string, function: (A) -> R) -> (A) -> R =>
+    argument => (
+        write_line("before {name}({argument})")
+        let result = function(argument)
+        write_line("after {name}({argument}) = {result}")
+        result
+    )
+
+trait Described is
+    describe() -> string
+si
+
+// impl adds a member and a trait to Account from here, without editing the
+// class itself.
+impl Described for Account is
+    describe() -> string => "{owner}'s account holds {balance}"
+si
+
+let account = Account("ada")
+let deposit = advise("deposit", account.deposit)
+
+deposit(10)
+deposit(5)
+
+write_line(account.describe())

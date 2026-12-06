@@ -1,0 +1,44 @@
+use default
+
+// The input record, as a COBOL copy book would declare it: a and b are
+// five characters each, c is four digits followed by a separate sign, and
+// d is five characters.
+struct InRecord(
+    a: string public,
+    b: string public,
+    c: int public,
+    d: string public
+)
+
+// The output record takes a and c from the input, and x is always XXXXX.
+struct OutRecord(a: string public, c: int public, x: string public)
+
+read_record(line: string) -> InRecord =>
+    InRecord(
+        line[0..5],
+        line[5..10],
+        int.parse("{line[14]}{line[10..14]}"),
+        line[15..20]
+    )
+
+copied(record: InRecord) -> OutRecord =>
+    OutRecord(record.a, record.c, "XXXXX")
+
+written(record: OutRecord) -> string => "{record.a}{record.c,5}{record.x}"
+
+let output = IO.Path.combine(
+    IO.Path.get_temp_path(),
+    "selective-file-copy.txt"
+)
+
+IO.File.write_all_lines(
+    output,
+    IO.File.read_all_lines("input.txt")
+        |> map(read_record)
+        |> map(copied)
+        |> map(written)
+)
+
+IO.File.read_all_lines(output) |> each(line => write_line(line))
+
+IO.File.delete(output)

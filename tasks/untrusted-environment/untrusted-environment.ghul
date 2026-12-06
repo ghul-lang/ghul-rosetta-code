@@ -1,0 +1,38 @@
+use default
+
+let menu = ["tea", "coffee", "water"]
+
+// Each line of input is untrusted, so it is parsed and range-checked before
+// it is used.
+choose(line: string) -> string is
+    let choice mut = 0
+
+    if !int.try_parse(line, choice ref) then
+        return "rejected '{line}': not a number"
+    fi
+
+    if choice < 1 \/ choice > menu.count then
+        return "rejected '{line}': there is no item {choice}"
+    fi
+
+    "item {choice} is {menu[choice - 1]}"
+si
+
+while let line = IO.Std.read_line() do
+    write_line(choose(line))
+od
+
+// An index that isn't checked still can't read past the end of the list:
+// the access throws.
+let unchecked = 7
+
+try
+    write_line(menu[unchecked])
+catch e: Ghul.Exception
+    write_line("index {unchecked} threw rather than reading past the list")
+yrt
+
+// Arithmetic isn't checked: an int that goes past its largest value wraps.
+let largest = int.max_value
+
+write_line("{largest} + 1 = {largest + 1}")
