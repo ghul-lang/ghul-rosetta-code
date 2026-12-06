@@ -1,0 +1,19 @@
+use default
+
+let document = "<greeting>one program, three targets</greeting>"
+
+// .NET's base class library reads XML. The core library that the
+// WebAssembly and native targets compile from source doesn't, so on those
+// targets the element's text is taken from between its tags.
+@IF.dotnet()
+text_of(element: string) -> string =>
+    System.Xml.Linq.XElement.parse(element).value
+
+@IF.not.dotnet()
+text_of(element: string) -> string =>
+    element.substring(
+        element.index_of('>') + 1,
+        element.last_index_of('<') - element.index_of('>') - 1
+    )
+
+write_line(text_of(document))
