@@ -1,0 +1,10 @@
+use default
+
+// The test's entry: wc -c in place of a JPEG converter, counting the PPM it
+// is sent. Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let counted = await convert(gradient(), Process.Command("wc", ["-c"]))
+
+    write_line("the converter read {counted.trim()} bytes")
+si
