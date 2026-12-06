@@ -1,0 +1,80 @@
+use default
+use Concurrency.Future
+
+use COLOR = (red: ubyte, green: ubyte, blue: ubyte)
+
+class BITMAP is
+    width: int
+    height: int
+
+    bytes: LIST[ubyte]
+
+    init(width: int, height: int) is
+        self.width = width
+        self.height = height
+
+        bytes = repeat(0ub, width * height * 3) |> LIST()
+    si
+
+    pixel(x: int, y: int) -> COLOR =>
+        let at = (y * width + x) * 3 in
+        (bytes[at], bytes[at + 1], bytes[at + 2])
+si
+
+read_ppm(data: ARRAY[ubyte]) -> BITMAP is
+    let at mut = 0
+
+    // The next number in the header, past any white space and comments.
+    header_number() -> int is
+        while char(int(data[at])).is_white_space \/ data[at] == ubyte(int('#')) do
+            if data[at] == ubyte(int('#')) then
+                while data[at] != 10ub do at = at + 1 od
+            fi
+
+            at = at + 1
+        od
+
+        let value mut = 0
+
+        while char(int(data[at])).is_digit do
+            value = value * 10 + int(data[at]) - int('0')
+            at = at + 1
+        od
+
+        return value
+    si
+
+    assert data[0] == ubyte(int('P')) /\ data[1] == ubyte(int('6')) else "not a binary PPM"
+    at = 2
+
+    let image = BITMAP(header_number(), header_number())
+
+    assert header_number() == 255 else "only 8-bit samples are read"
+
+    // one white space character separates the header from the samples
+    for i in 0..image.bytes.count do
+        image.bytes[i] = data[at + 1 + i]
+    od
+
+    return image
+si
+
+// Starts a program that writes an image as a PPM to its standard output, and
+// reads the image from it.
+read_through(converter: Process.Command) -> Future[BITMAP] is
+    let child = use await Process.start(converter)!
+
+    while await child.output.receive()! > 0 do od
+
+    let status = await child.exited
+
+    assert status == 0 else "{converter.program} exited with status {status}"
+
+    return read_ppm(child.output.input.take(child.output.input.count))
+si
+
+// ImageMagick's convert reads any image it knows and writes it to its
+// standard output as a PPM.
+let image = await read_through(Process.Command("convert", ["photo.jpg", "ppm:-"]))
+
+write_line("{image.width} x {image.height}, center pixel {image.pixel(image.width / 2, image.height / 2)}")
