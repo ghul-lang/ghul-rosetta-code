@@ -3,7 +3,7 @@ use default
 let alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 from_base58(text: string) -> bigint? =>
-    if text |> all(c => alphabet.index_of(c) >= 0) then
+    if text |> all(c => alphabet.contains(c)) then
         text |> reduce(0n, (n, c) => n * 58n + alphabet.index_of(c))
     else
         null
