@@ -1,4 +1,4 @@
-A ghūl string can't be changed, so a secret that becomes a string can't be erased: it stays in memory until the collector reuses the space. The program below keeps the card number out of strings. It reads standard input one character at a time, each as an `int`, into a list of characters that it creates at its full size before reading starts, so the list never copies itself to grow. It shows only the last four digits, and erases the list in a `finally`, so it overwrites the secret even if something fails part way through.
+A ghūl string can't be changed, so a secret that becomes a string can't be erased: it stays in memory until the collector reuses the space. The program below keeps the card number out of strings. It reads standard input one character at a time, each as an `int`, into a list of characters made at its full size before reading starts, so the list never copies itself to grow. It shows only the last four digits, and erases the list in a `finally`, so it overwrites the secret even if something fails part way through.
 
 What stays out of the program's reach:
 
