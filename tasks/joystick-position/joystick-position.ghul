@@ -1,0 +1,66 @@
+use default
+
+use Event = (kind: int, number: int, value: int)
+
+// The Linux joystick interface: each read of the device gives an 8-byte
+// event - a time stamp, a signed 16-bit value, a type and the number of the
+// axis or button. The type's top bit marks the state reported on opening.
+events(device: IO.Stream) -> Event{} is
+    let reader = IO.BinaryReader(device)
+
+    do
+        reader.read_u_int32()
+
+        let value = int(reader.read_int16())
+        let kind = int(reader.read_byte()) & 0x7F
+        let number = int(reader.read_byte())
+
+        yield (kind, number, value)
+    od
+si
+
+class Stick is
+    x: int public
+    y: int public
+    pressed: SET[int] public
+
+    init() is
+        pressed = SET[int]()
+    si
+
+    // Axis values run from -32767 to 32767; a digital stick reports only
+    // the ends, so it moves the crosshair to the edge.
+    apply(event: Event) is
+        if event.kind == 1 then
+            if event.value != 0 then
+                pressed.add(event.number)
+            else
+                pressed.remove(event.number)
+            fi
+        elif event.kind == 2 /\ event.number == 0 then
+            x = event.value
+        elif event.kind == 2 /\ event.number == 1 then
+            y = event.value
+        fi
+    si
+si
+
+// The crosshair as a plus, with the bottom line kept for the buttons held,
+// numbered from 1 in hexadecimal.
+render(stick: Stick, width: int, height: int) -> string is
+    let column = (stick.x + 32767) * (width - 1) / 65534
+    let row = (stick.y + 32767) * (height - 2) / 65534
+
+    let lines = [if r == row then "+".pad_left(column + 1) else "" fi for r in 0..height - 1]
+    let buttons = stick.pressed |> sort() |> map(b => "{b + 1:X}") |> join(" ")
+
+    return (lines ++ [buttons]) |> join("\n")
+si
+
+let stick = Stick()
+
+for event in events(IO.File.open_read("/dev/input/js0")) do
+    stick.apply(event)
+
+    IO.Std.write("\u001b[H\u001b[2J{render(stick, IO.Std.window_width, IO.Std.window_height)}")
+od

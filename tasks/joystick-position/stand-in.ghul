@@ -1,0 +1,47 @@
+use default
+
+// The test's entry: recorded events read from memory in place of the
+// joystick device, with the screen drawn after each group of them. Not part
+// of the published solution.
+@entry()
+test_entry() is
+    let recording = IO.MemoryStream()
+    let writer = IO.BinaryWriter(recording)
+
+    let groups = [
+        ("centred", [(0x82, 0, 0), (0x82, 1, 0)]),
+        ("fully forward", [(2, 1, -32767)]),
+        ("back and to the right", [(2, 0, 32767), (2, 1, 32767)]),
+        ("half left, buttons 1, 4 and 10 held", [(2, 0, -16384), (2, 1, 0), (1, 0, 1), (1, 3, 1), (1, 9, 1)]),
+        ("button 4 released", [(1, 3, 0)])
+    ]
+
+    for (_, group) in groups do
+        for (kind, number, value) in group do
+            writer.write(0u)
+            writer.write(short(value))
+            writer.write(ubyte(kind))
+            writer.write(ubyte(number))
+        od
+    od
+
+    recording.position = 0L
+
+    let stick = Stick()
+    let source = events(recording).iterator
+
+    for (name, group) in groups do
+        for _ in group do
+            stick.apply(source |> next()!)
+        od
+
+        write_line("{name}:")
+        write_line("+{"".pad_left(21, '-')}+")
+
+        for line in render(stick, 21, 9).split(['\n']) do
+            write_line("|{line,-21}|")
+        od
+
+        write_line("+{"".pad_left(21, '-')}+")
+    od
+si
