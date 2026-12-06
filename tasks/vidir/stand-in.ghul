@@ -1,0 +1,25 @@
+use default
+use Concurrency.Future
+
+// The test's entry: an editor that swaps two names, renames one file, moves
+// another into a directory and deletes the last. Not part of the published
+// solution.
+@entry()
+test_entry() -> Future is
+    let edited = "1\tbeta.txt\n2\talpha.txt\n3\tarchive/gamma.txt\n4\tREADME.md\n"
+
+    scripted(text: string) -> Future[string] is
+        write_line(text)
+        write_line("--- edited to ---")
+        write_line(edited)
+        return Future.from_result(edited)
+    si
+
+    await vidir(".", scripted)
+
+    write_line("")
+
+    for path in IO.Directory.get_files(".", "*", IO.SearchOption.ALL_DIRECTORIES) |> sort() do
+        write_line("{IO.Path.get_relative_path(".", path)}: {IO.File.read_all_text(path).trim()}")
+    od
+si
