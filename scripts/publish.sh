@@ -80,7 +80,7 @@ done
 # from the output its test asserts, before the markup that refers to the
 # picture is generated. The pictures are not committed.
 if [ -n "$SOLVED" ] ; then
-    CAPTURING=$(jq -r 'select(.state == "solved" and .slug != null) | .slug' ledger/*.json)
+    CAPTURING=$(jq -r 'select(.state == "solved" and .slug != null and .publish != false) | .slug' ledger/*.json)
 else
     CAPTURING="${SLUGS[*]}"
 fi
@@ -107,7 +107,7 @@ fi
 # to go out - the run this script is part of is already a deliberate, explicit act - but it is
 # worth saying before the edit is sent, not after.
 if [ -n "$SOLVED" ] ; then
-    PUBLISHING=$(jq -r 'select(.state == "solved" and .slug != null) | .slug' ledger/*.json)
+    PUBLISHING=$(jq -r 'select(.state == "solved" and .slug != null and .publish != false) | .slug' ledger/*.json)
 else
     PUBLISHING="${SLUGS[*]}"
 fi

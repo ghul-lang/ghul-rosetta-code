@@ -14,6 +14,9 @@ namespace Rosetta is
     //   rejected   will not be attempted, `reason` says why, never revisited
     //   blocked    cannot be written yet, `reason` names the issue, revisited when it closes
     //
+    // `publish: false` keeps a task off the wiki whatever its state: no publish run, explicit or
+    // `--solved`, posts it. Left out, the task is published as its state says.
+    //
     // `published_hash` is the digest of the section this repository last put on the wiki. It is
     // what tells an edit made here from an edit made there: if the section on the page still
     // hashes to this, nobody has touched it since, and replacing it loses nothing.
@@ -24,6 +27,7 @@ namespace Rosetta is
         reason: string? public
         note: string? public
         published_hash: string? public
+        publish: bool? public
 
         // The wiki's digest of each image this repository uploaded for the
         // task, by the name the solution wrote it under. What tells our own
@@ -34,6 +38,9 @@ namespace Rosetta is
             title = ""
             state = "queued"
         si
+
+        // Whether a publish run may post this task.
+        may_publish() -> bool => publish ?? true
     si
 
     // One file per entry under ledger/, so that work on different tasks never touches the same
