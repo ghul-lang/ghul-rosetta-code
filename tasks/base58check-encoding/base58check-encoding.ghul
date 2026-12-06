@@ -1,0 +1,27 @@
+use default
+
+let alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+base58(n: bigint) -> string =>
+    if n < 58n then
+        "{alphabet[int(n)]}"
+    else
+        "{base58(n / 58n)}{alphabet[int(n % 58n)]}"
+    fi
+
+from_hex(digits: string) -> bigint =>
+    digits |> reduce(0n, (n, c) => n * 16n + "0123456789abcdef".index_of(c))
+
+let decimal = "25420294593250030202636073700053352635053786165627414518"
+
+write_line("{decimal} -> {base58(bigint.parse(decimal))}")
+
+let hex = [
+    "61", "626262", "636363", "73696d706c792061206c6f6e6720737472696e67",
+    "516b6fcd0f", "bf4f89001e670274dd", "572e4794", "ecac89cad93923c02321",
+    "10c8511e"
+]
+
+for digits in hex do
+    write_line("{"0x{digits}",-56} -> {base58(from_hex(digits))}")
+od
