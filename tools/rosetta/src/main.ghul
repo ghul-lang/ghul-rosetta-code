@@ -805,6 +805,31 @@ self_test() is
         !notes("let s = \"a || b\"").contains("`stream(seed, step)`")
     )
 
+    let ledger_directory = IO.Path.combine(IO.Path.get_temp_path(), "rosetta-self-test-{System.Guid.new_guid()}")
+
+    IO.Directory.create_directory(ledger_directory)
+
+    try
+        IO.File.write_all_text(IO.Path.combine(ledger_directory, "open.json"), "{{\"title\": \"Open\", \"slug\": \"open\", \"state\": \"solved\"}}")
+        IO.File.write_all_text(IO.Path.combine(ledger_directory, "kept.json"), "{{\"title\": \"Kept\", \"slug\": \"kept\", \"state\": \"solved\", \"publish\": false}}")
+
+        let held = LEDGER(ledger_directory)
+        let slugs_of = (entries: LIST[TASK_ENTRY]) => entries |> map(e => e.slug ?? "") |> join(" ")
+
+        check_that("a run over the solved tasks leaves out one marked publish: false", slugs_of(to_publish(held, LIST[string]())) =~ "open")
+        check_that("a run naming a task marked publish: false leaves it out", slugs_of(to_publish(held, LIST[string](["kept", "open"]))) =~ "open")
+
+        held.save()
+
+        let kept_text = IO.File.read_all_text(IO.Path.combine(ledger_directory, "kept.json"))
+        let open_text = IO.File.read_all_text(IO.Path.combine(ledger_directory, "open.json"))
+
+        check_that("saving the ledger keeps publish: false", kept_text.contains("\"publish\": false"))
+        check_that("saving the ledger writes no publish field where there was none", !open_text.contains("publish"))
+    finally
+        IO.Directory.delete(ledger_directory, true)
+    yrt
+
     if failures > 0 then
         error.write_line("{failures} checks failed")
 
@@ -1075,6 +1100,30 @@ diff(root: string, slugs: LIST[string]) is
     od
 si
 
+// The entries a publish run posts: the named slugs, or every solved task when none is named,
+// less any entry marked `publish: false`, which is reported when it was named.
+to_publish(ledger: LEDGER, slugs: LIST[string]) -> LIST[TASK_ENTRY] is
+    let wanted = LIST[TASK_ENTRY]()
+
+    if slugs.count > 0 then
+        for entry in ledger.entries() do
+            if let slug = entry.slug /\ slugs.contains(slug) then
+                if entry.may_publish() then
+                    wanted.add(entry)
+                else
+                    error.write_line("{slug}: its ledger entry says publish: false - not published")
+                fi
+            fi
+        od
+    else
+        for entry in ledger.in_state("solved") |> filter(e => e.may_publish()) do
+            wanted.add(entry)
+        od
+    fi
+
+    return wanted
+si
+
 publish(root: string, slugs: LIST[string], dry_run: bool, target: string?, api: string?, rehearse: bool, replace: bool, note: string?, minor: bool) is
     let ledger = LEDGER(IO.Path.combine(root, "ledger"))
     let splice = SECTION_SPLICE()
@@ -1084,19 +1133,7 @@ publish(root: string, slugs: LIST[string], dry_run: bool, target: string?, api: 
     let wiki = WIKI(SITE.api)
     let destination = if api? then WIKI(api) else wiki fi
 
-    let wanted = LIST[TASK_ENTRY]()
-
-    if slugs.count > 0 then
-        for entry in ledger.entries() do
-            if let slug = entry.slug /\ slugs.contains(slug) then
-                wanted.add(entry)
-            fi
-        od
-    else
-        for entry in ledger.in_state("solved") do
-            wanted.add(entry)
-        od
-    fi
+    let wanted = to_publish(ledger, slugs)
 
     if wanted.count == 0 then
         error.write_line("nothing to publish")

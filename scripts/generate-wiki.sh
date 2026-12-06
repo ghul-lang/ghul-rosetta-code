@@ -37,10 +37,10 @@ rosetta() {
 
 # The slugs of every task the ledger holds in the given state. A rejected task carries no slug,
 # having no solution to name, so the state has to be matched on the same entry as the slug rather
-# than on whichever line happens to come next.
+# than on whichever line happens to come next. An entry marked `"publish": false` is left out.
 slugs_in_state() {
     jq -r --arg state "$1" \
-        'select(.state == $state and .slug != null) | .slug' \
+        'select(.state == $state and .slug != null and .publish != false) | .slug' \
         "$ROOT"/ledger/*.json
 }
 
