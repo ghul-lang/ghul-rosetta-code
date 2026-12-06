@@ -1,8 +1,8 @@
 use default
 
-// The test's entry: the page written out rather than shown in a browser.
-// Not part of the published solution.
+// The test's entry: cat in place of the browser, writing out the page it is
+// started on. Not part of the published solution.
 @entry()
-test_entry() is
-    write_line(page(addresses()))
+test_entry() -> Concurrency.Future is
+    await show(page(addresses()), "cat")
 si

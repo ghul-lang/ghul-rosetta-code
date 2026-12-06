@@ -46,14 +46,13 @@ page(addresses: string[]) -> string is
     return (head ++ rows ++ tail) |> join("\n")
 si
 
-// The page goes in a file, which xdg-open shows in the desktop's browser on
-// Linux; "open" does the same on macOS, and "explorer" on Windows.
-show(html: string) -> Concurrency.Future is
+// The page goes in a file, which the browser program is started on.
+show(html: string, browser: string) -> Concurrency.Future is
     let path = Path.combine(Path.get_temp_path(), "addresses.html")
 
-    File.write_all_text(path, html)
+    File.write_all_text(path, "{html}\n")
 
-    let opener = Process.Command("xdg-open", [path])
+    let opener = Process.Command(browser, [path]).sharing_output()
     let child = use await Process.start(opener)!
 
     await child.exited
@@ -95,4 +94,6 @@ addresses() -> string[] => [
     "Karl-Weysser-Str. 6"
 ]
 
-await show(page(addresses()))
+// xdg-open shows a file in the desktop's browser on Linux; "open" does the
+// same on macOS, and "explorer" on Windows.
+await show(page(addresses()), "xdg-open")
