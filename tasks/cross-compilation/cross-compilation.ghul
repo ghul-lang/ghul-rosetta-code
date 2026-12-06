@@ -5,6 +5,8 @@ let document = "<greeting>one program, three targets</greeting>"
 // .NET's base class library reads XML. The core library that the
 // WebAssembly and native targets compile from source doesn't, so on those
 // targets the element's text is taken from between its tags.
+// @IF.dotnet() compiles a definition only for .NET, and
+// @IF.not.dotnet() only for the other targets.
 @IF.dotnet()
 text_of(element: string) -> string =>
     System.Xml.Linq.XElement.parse(element).value
