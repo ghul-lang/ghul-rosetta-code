@@ -9,7 +9,8 @@ from_base58(text: string) -> bigint? =>
         null
     fi
 
-sha256(bytes: ubyte{}) -> ARRAY[ubyte] => Crypto.SHA256.hash_data(bytes |> ARRAY())
+sha256(bytes: ubyte{}) -> ARRAY[ubyte] =>
+    Crypto.SHA256.hash_data(bytes |> ARRAY())
 
 // 25 bytes: a version byte that must be zero, 20 bytes of digest, and the
 // first four bytes of the double SHA-256 of the 21 before them. Each zero
@@ -49,5 +50,7 @@ let addresses = [
 ]
 
 for address in addresses do
-    write_line("{address,-36} {if is_valid(address) then "valid" else "invalid" fi}")
+    let verdict = if is_valid(address) then "valid" else "invalid" fi
+
+    write_line("{address,-36} {verdict}")
 od

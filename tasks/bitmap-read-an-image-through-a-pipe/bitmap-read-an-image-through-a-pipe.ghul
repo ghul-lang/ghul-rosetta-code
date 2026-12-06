@@ -26,8 +26,10 @@ read_ppm(data: ARRAY[ubyte]) -> BITMAP is
 
     // The next header field, a number, past any white space and comments.
     `field() -> int is
-        while char(int(data[at])).is_white_space \/ data[at] == ubyte(int('#')) do
-            if data[at] == ubyte(int('#')) then
+        let hash = ubyte(int('#'))
+
+        while char(int(data[at])).is_white_space \/ data[at] == hash do
+            if data[at] == hash then
                 while data[at] != 10ub do at = at + 1 od
             fi
 
@@ -44,7 +46,9 @@ read_ppm(data: ARRAY[ubyte]) -> BITMAP is
         return value
     si
 
-    assert data[0] == ubyte(int('P')) /\ data[1] == ubyte(int('6')) else "not a binary PPM"
+    let magic = Text.Encoding.ascii.get_string(data, 0, 2)
+
+    assert magic =~ "P6" else "not a binary PPM"
     at = 2
 
     let image = BITMAP(`field(), `field())
@@ -59,7 +63,7 @@ read_ppm(data: ARRAY[ubyte]) -> BITMAP is
     return image
 si
 
-// Starts a program that writes an image as a PPM to its standard output, and
+// Runs a program that writes an image as a PPM to its standard output, and
 // reads the image from it.
 read_through(converter: Process.Command) -> Future[BITMAP] is
     let child = use await Process.start(converter)!
@@ -68,13 +72,16 @@ read_through(converter: Process.Command) -> Future[BITMAP] is
 
     let status = await child.exited
 
-    assert status == 0 else "{converter.program} exited with status {status}"
+    assert status == 0 else "{converter.program} exited with {status}"
 
     return read_ppm(child.output.input.take(child.output.input.count))
 si
 
 // ImageMagick's convert reads any image it knows and writes it to its
 // standard output as a PPM.
-let image = await read_through(Process.Command("convert", ["photo.jpg", "ppm:-"]))
+let converter = Process.Command("convert", ["photo.jpg", "ppm:-"])
+let image = await read_through(converter)
 
-write_line("{image.width} x {image.height}, center pixel {image.pixel(image.width / 2, image.height / 2)}")
+let center = image.pixel(image.width / 2, image.height / 2)
+
+write_line("{image.width} x {image.height}, center pixel {center}")

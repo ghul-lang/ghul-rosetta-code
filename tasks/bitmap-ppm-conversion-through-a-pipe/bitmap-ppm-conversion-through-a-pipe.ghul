@@ -26,7 +26,8 @@ class BITMAP is
 si
 
 ppm(image: BITMAP) -> ARRAY[ubyte] =>
-    Text.Encoding.ascii.get_bytes("P6\n{image.width} {image.height}\n255\n") ++ image.bytes |> ARRAY()
+    let header = "P6\n{image.width} {image.height}\n255\n" in
+    Text.Encoding.ascii.get_bytes(header) ++ image.bytes |> ARRAY()
 
 // Sends the image as a PPM to the standard input of a program that converts
 // it, and answers what that program writes to its standard output.
@@ -39,7 +40,7 @@ convert(image: BITMAP, converter: Process.Command) -> Future[string] is
     let said = await child.output.receive_all()!
     let status = await child.exited
 
-    assert status == 0 else "{converter.program} exited with status {status}"
+    assert status == 0 else "{converter.program} exited with {status}"
 
     return said
 si
@@ -49,14 +50,19 @@ gradient() -> BITMAP is
 
     for y in 0..image.height do
         for x in 0..image.width do
-            image.set_pixel(x, y, (ubyte(255 * x / image.width), ubyte(255 * y / image.height), 128ub))
+            let red = ubyte(255 * x / image.width)
+            let green = ubyte(255 * y / image.height)
+
+            image.set_pixel(x, y, (red, green, 128ub))
         od
     od
 
     return image
 si
 
-// ImageMagick's convert reads a PPM from its standard input and writes a JPEG.
-await convert(gradient(), Process.Command("convert", ["ppm:-", "gradient.jpg"]))
+// ImageMagick's convert reads a PPM on standard input and writes a JPEG.
+let converter = Process.Command("convert", ["ppm:-", "gradient.jpg"])
+
+await convert(gradient(), converter)
 
 write_line("gradient.jpg: {IO.FileInfo("gradient.jpg").length} bytes")

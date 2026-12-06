@@ -3,7 +3,6 @@ use Concurrency.Future
 use IO.Directory
 use IO.File
 use IO.Path
-use Text.StringSplitOptions
 
 // Linux and other systems where $EDITOR names an editor that takes a file.
 
@@ -12,7 +11,8 @@ use Text.StringSplitOptions
 listing(names: string[]) -> string =>
     names |> index() |> map(((i, name)) => "{i + 1}\t{name}") |> join("\n")
 
-// The name each number has after editing. A file whose line is gone has none.
+// Each file's name after editing, by number: a file whose line is gone has
+// none.
 renames(edited: string) -> MAP[int, string] =>
     edited.split(['\n'])
     |> filter(line => line.contains('\t'))
@@ -21,7 +21,8 @@ renames(edited: string) -> MAP[int, string] =>
     |> MAP()
 
 vidir(directory: string, edit: (string) -> Future[string]) -> Future is
-    let names = Directory.get_files(directory) |> map(path => Path.get_file_name(path)!) |> sort() |> ARRAY()
+    let names = Directory.get_files(directory)
+        |> map(path => Path.get_file_name(path)!) |> sort() |> ARRAY()
     let wanted = renames(await edit(listing(names)))
 
     // A renamed file moves aside first, so that two files can swap names.
@@ -53,12 +54,16 @@ si
 // The listing is edited as a file, with the command $EDITOR holds, or vi.
 in_editor(text: string) -> Future[string] is
     let path = Path.get_temp_file_name()
-    let editor = (System.Environment.get_environment_variable("EDITOR") ?? "vi").split(' ', StringSplitOptions.REMOVE_EMPTY_ENTRIES)
+    let setting = System.Environment.get_environment_variable("EDITOR")
+    let editor = (setting ?? "vi").split([' '])
+        |> filter(word => word.length > 0) |> ARRAY()
 
     File.write_all_text(path, "{text}\n")
 
-    let command = Process.Command(editor[0], editor |> skip(1) ++ [path]).sharing_input().sharing_output().sharing_error()
-    let child = use await Process.start(command)!
+    let arguments = (editor |> skip(1)) ++ [path]
+    let command = Process.Command(editor[0], arguments)
+    let shared = command.sharing_input().sharing_output().sharing_error()
+    let child = use await Process.start(shared)!
 
     await child.exited
 

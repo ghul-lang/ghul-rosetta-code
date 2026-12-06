@@ -51,8 +51,10 @@ render(stick: Stick, width: int, height: int) -> string is
     let column = (stick.x + 32767) * (width - 1) / 65534
     let row = (stick.y + 32767) * (height - 2) / 65534
 
-    let lines = [if r == row then "+".pad_left(column + 1) else "" fi for r in 0..height - 1]
-    let buttons = stick.pressed |> sort() |> map(b => "{b + 1:X}") |> join(" ")
+    let mark = "+".pad_left(column + 1)
+    let lines = [if r == row then mark else "" fi for r in 0..height - 1]
+    let buttons = stick.pressed |> sort()
+        |> map(b => "{b + 1:X}") |> join(" ")
 
     return (lines ++ [buttons]) |> join("\n")
 si
@@ -62,5 +64,7 @@ let stick = Stick()
 for event in events(IO.File.open_read("/dev/input/js0")) do
     stick.apply(event)
 
-    IO.Std.write("\u001b[H\u001b[2J{render(stick, IO.Std.window_width, IO.Std.window_height)}")
+    let frame = render(stick, IO.Std.window_width, IO.Std.window_height)
+
+    IO.Std.write("\u001b[H\u001b[2J{frame}")
 od

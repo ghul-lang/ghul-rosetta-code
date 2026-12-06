@@ -6,7 +6,10 @@ use Concurrency.Future
 // solution.
 @entry()
 test_entry() -> Future is
-    let edited = "1\tbeta.txt\n2\talpha.txt\n3\tarchive/gamma.txt\n4\tREADME.md\n"
+    let edited = [
+        "1\tbeta.txt", "2\talpha.txt",
+        "3\tarchive/gamma.txt", "4\tREADME.md"
+    ] |> join("\n")
 
     scripted(text: string) -> Future[string] is
         write_line(text)
@@ -19,7 +22,11 @@ test_entry() -> Future is
 
     write_line("")
 
-    for path in IO.Directory.get_files(".", "*", IO.SearchOption.ALL_DIRECTORIES) |> sort() do
-        write_line("{IO.Path.get_relative_path(".", path)}: {IO.File.read_all_text(path).trim()}")
+    let everywhere = IO.SearchOption.ALL_DIRECTORIES
+
+    for path in IO.Directory.get_files(".", "*", everywhere) |> sort() do
+        let text = IO.File.read_all_text(path).trim()
+
+        write_line("{IO.Path.get_relative_path(".", path)}: {text}")
     od
 si

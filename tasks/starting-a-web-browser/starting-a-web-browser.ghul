@@ -4,14 +4,18 @@ use IO.Path
 use Text.Regex
 
 split_address(address: string) -> (street: string, number: string) =>
-    let found = Regex.match(address, "(\\s\\d+[-/]\\d+)|(\\s(?!1940|1945)\\d+[a-zI. /]*\\d*)$") in
+    let range = "(\\s\\d+[-/]\\d+)" in
+    let suffixed = "(\\s(?!1940|1945)\\d+[a-zI. /]*\\d*)$" in
+    let found = Regex.match(address, "{range}|{suffixed}") in
     if found.success then
         (address.substring(0, found.index).trim(), found.value.trim())
     else (address, "")
     fi
 
-cell(text: string) -> string =>
-    "<td>{text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")}</td>"
+escaped(text: string) -> string =>
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+cell(text: string) -> string => "<td>{escaped(text)}</td>"
 
 row(address: string) -> string =>
     let (street, number) = split_address(address) in
@@ -47,7 +51,8 @@ show(html: string) -> Concurrency.Future is
 
     File.write_all_text(path, html)
 
-    let child = use await Process.start(Process.Command("xdg-open", [path]))!
+    let opener = Process.Command("xdg-open", [path])
+    let child = use await Process.start(opener)!
 
     await child.exited
 si
