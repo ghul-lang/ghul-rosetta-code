@@ -24,8 +24,8 @@ si
 read_ppm(data: ARRAY[ubyte]) -> BITMAP is
     let at mut = 0
 
-    // The next number in the header, past any white space and comments.
-    header_number() -> int is
+    // The next header field, a number, past any white space and comments.
+    `field() -> int is
         while char(int(data[at])).is_white_space \/ data[at] == ubyte(int('#')) do
             if data[at] == ubyte(int('#')) then
                 while data[at] != 10ub do at = at + 1 od
@@ -47,9 +47,9 @@ read_ppm(data: ARRAY[ubyte]) -> BITMAP is
     assert data[0] == ubyte(int('P')) /\ data[1] == ubyte(int('6')) else "not a binary PPM"
     at = 2
 
-    let image = BITMAP(header_number(), header_number())
+    let image = BITMAP(`field(), `field())
 
-    assert header_number() == 255 else "only 8-bit samples are read"
+    assert `field() == 255 else "only 8-bit samples are read"
 
     // one white space character separates the header from the samples
     for i in 0..image.bytes.count do
