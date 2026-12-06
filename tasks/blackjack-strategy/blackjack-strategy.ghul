@@ -1,0 +1,557 @@
+use default
+
+// One deck; the dealer stands on soft 17 and checks for blackjack when an
+// ace or a ten is showing; a blackjack pays 3 to 2; a pair splits once,
+// split aces take one card each, and there is no doubling after a split.
+
+// A card is its value: 1 is an ace and 10 any card worth ten. A deck is
+// held as one long, five bits for the count of each value, so taking a
+// card out is a subtraction and a deck can key a table of results.
+shift(card: int) -> int => 5 * (card - 1)
+
+count(deck: long, card: int) -> int => int((deck >> shift(card)) & 31L)
+
+size(deck: long) -> int => 1::10 |> map(card => count(deck, card)) |> sum()
+
+without(deck: long, card: int) -> long => deck - (1L << shift(card))
+
+full_deck() -> long =>
+    1::10
+        |> map(card => long(if card == 10 then 16 else 4 fi) << shift(card))
+        |> sum()
+
+// A hand is its total, counting one ace as 11 while that doesn't bust it,
+// and whether it is soft: whether an ace is being counted as 11.
+struct Hand(total: int public, soft: bool public)
+
+add_card(hand: Hand, card: int) -> Hand is
+    let eleven = card == 1 /\ hand.total <= 10
+    let total = hand.total + if eleven then 11 else card fi
+    let soft = hand.soft \/ eleven
+
+    if total > 21 /\ soft then
+        Hand(total - 10, false)
+    else
+        Hand(total, soft)
+    fi
+si
+
+start(card: int) -> Hand => add_card(Hand(0, false), card)
+
+// The column of a dealer's up card in the tables: 2 to 10, then the ace.
+column(up: int) -> int => if up == 1 then 9 else up - 2 fi
+
+let dealer_memo = MAP[long, double[]]()
+
+// The chances of the dealer ending on 17, 18, 19, 20 or 21, or busting,
+// drawing from deck with up showing, given that the dealer doesn't have
+// blackjack: a dealer blackjack ends the hand before the player acts.
+dealer_odds(up: int, deck: long) -> double[] is
+    let key = deck * 16L + long(up)
+
+    if dealer_memo.contains_key(key) then
+        return dealer_memo[key]
+    fi
+
+    let odds = repeat(0.0, 6) |> LIST()
+
+    deal(hand: Hand, deck: long, chance: double, hole: bool) is
+        if hand.total > 21 then
+            odds[5] = odds[5] + chance
+        elif hand.total >= 17 then
+            odds[hand.total - 17] = odds[hand.total - 17] + chance
+        else
+            // the hole card can't be the one that makes blackjack
+            let barred =
+                if !hole then 0
+                elif up == 1 then 10
+                elif up == 10 then 1
+                else 0
+                fi
+
+            let barred_count =
+                if barred > 0 then count(deck, barred) else 0 fi
+            let left = size(deck) - barred_count
+
+            for card in 1::10 do
+                let n = count(deck, card)
+
+                if n > 0 /\ card != barred then
+                    deal(
+                        add_card(hand, card),
+                        without(deck, card),
+                        chance * double(n) / double(left),
+                        false
+                    )
+                fi
+            od
+        fi
+    si
+
+    deal(start(up), deck, 1.0, true)
+
+    dealer_memo[key] = odds
+    odds
+si
+
+// What standing on total returns, for each unit bet, against the dealer's
+// odds.
+stand_value(total: int, odds: double[]) -> double is
+    if total > 21 then
+        return -1.0
+    fi
+
+    let busts = odds[5]
+    let lower = 17::20 |> filter(t => t < total) |> map(t => odds[t - 17])
+    let higher = 17::21 |> filter(t => t > total) |> map(t => odds[t - 17])
+
+    busts + (lower |> sum()) - (higher |> sum())
+si
+
+// The chance of drawing each card from deck, with the card.
+draws(deck: long) -> (card: int, chance: double){} =>
+    1::10
+        |> filter(card => count(deck, card) > 0)
+        |> map(card => (
+            card,
+            chance = double(count(deck, card)) / double(size(deck))
+        ))
+
+let play_memo = MAP[long, double]()
+
+// What a hand returns from here on, played by hitting while hitting
+// returns more than standing.
+play(hand: Hand, deck: long, up: int) -> double is
+    let softness = if hand.soft then 1 else 0 fi
+    let key =
+        (deck * 16L + long(up)) * 64L + long(hand.total * 2 + softness)
+
+    if play_memo.contains_key(key) then
+        return play_memo[key]
+    fi
+
+    let stand = stand_value(hand.total, dealer_odds(up, deck))
+
+    let value =
+        if hand.total >= 21 then stand
+        else Ghul.Math.max(stand, hit_value(hand, deck, up))
+        fi
+
+    play_memo[key] = value
+    value
+si
+
+// What taking one card and then playing on returns.
+hit_value(hand: Hand, deck: long, up: int) -> double =>
+    draws(deck)
+        |> map((card, chance) => chance * after_hit(hand, card, deck, up))
+        |> sum()
+
+after_hit(hand: Hand, card: int, deck: long, up: int) -> double is
+    let next = add_card(hand, card)
+
+    if next.total > 21 then -1.0 else play(next, without(deck, card), up) fi
+si
+
+// What doubling returns, for each unit of the original bet: one card,
+// then stand, with twice the stake.
+double_value(hand: Hand, deck: long, up: int) -> double =>
+    2.0 *
+    (
+        draws(deck)
+            |> map((card, chance) =>
+                chance * after_double(hand, card, deck, up)
+            )
+            |> sum()
+    )
+
+after_double(hand: Hand, card: int, deck: long, up: int) -> double =>
+    stand_value(
+        add_card(hand, card).total,
+        dealer_odds(up, without(deck, card))
+    )
+
+// What splitting a pair returns, for each unit of the original bet. Both
+// hands are taken to be worth what the first is.
+split_value(card: int, deck: long, up: int) -> double =>
+    2.0 *
+    (
+        draws(deck)
+            |> map((second, chance) =>
+                chance * split_hand(card, second, deck, up)
+            )
+            |> sum()
+    )
+
+split_hand(card: int, second: int, deck: long, up: int) -> double is
+    let hand = add_card(start(card), second)
+    let rest = without(deck, second)
+
+    if card == 1 then
+        stand_value(hand.total, dealer_odds(up, rest))
+    else
+        play(hand, rest, up)
+    fi
+si
+
+// The first two cards of a hand.
+struct Deal(first: int public, second: int public)
+
+// A row of a table: its label, and the deals it stands for.
+struct Row(label: string public, deals: Deal[] public)
+
+// A move, S, H, D or P, with what it returns for each unit bet.
+use Choice = (action: char, value: double)
+
+// The choices for a first decision, with what each returns, in the order
+// that breaks a tie.
+choices(first: int, second: int, up: int) -> Choice[] is
+    let deck = without(without(without(full_deck(), up), first), second)
+    let hand = add_card(start(first), second)
+
+    let options = LIST[Choice]()
+
+    options.add(('S', stand_value(hand.total, dealer_odds(up, deck))))
+    options.add(('H', hit_value(hand, deck, up)))
+    options.add(('D', double_value(hand, deck, up)))
+
+    if first == second then
+        options.add(('P', split_value(first, deck, up)))
+    fi
+
+    options
+si
+
+// The best choice for a row of the table: a hard total stands for every
+// pair of cards that makes it, weighted by the chance of being dealt it.
+best(deals: Deal[], up: int) -> Choice is
+    let deck = without(full_deck(), up)
+
+    let weights =
+        deals
+            |> map(d =>
+                double(
+                    count(deck, d.first) *
+                    count(without(deck, d.first), d.second)
+                )
+            )
+            |> LIST()
+
+    let total_weight = weights |> sum()
+    let values = repeat(0.0, 4) |> LIST()
+    let actions = LIST[char]()
+
+    for (deal, weight) in deals |> zip(weights) do
+        let options = choices(deal.first, deal.second, up)
+
+        for (i, (action, value)) in options |> index() do
+            if actions.count <= i then
+                actions.add(action)
+            fi
+
+            values[i] = values[i] + value * weight / total_weight
+        od
+    od
+
+    let chosen mut = 0
+
+    for i in 1..actions.count do
+        if values[i] > values[chosen] then
+            chosen = i
+        fi
+    od
+
+    (actions[chosen], values[chosen])
+si
+
+let ups = [2, 3, 4, 5, 6, 7, 8, 9, 10, 1]
+
+up_name(up: int) -> string => if up == 1 then "A" else "{up}" fi
+
+pair_label(card: int) -> string =>
+    if card == 1 then "AA" elif card == 10 then "TT" else "{card}{card}" fi
+
+show_table(title: string, rows: Row[]) -> LIST[LIST[char]] is
+    let table = LIST[LIST[char]]()
+
+    write_line()
+    write_line(
+        "{title}: the best first move, and what it returns per unit bet"
+    )
+    write_line("{"",7} {ups |> map(u => "{up_name(u),8}") |> join(" ")}")
+
+    for row in rows do
+        let cells = ups |> map(up => best(row.deals, up)) |> LIST()
+
+        table.add(cells |> map((action, _) => action) |> LIST())
+
+        let shown = cells |> map((action, value) => "{action}{value,7:F3}")
+
+        write_line("{row.label,7} {shown |> join(" ")}")
+    od
+
+    table
+si
+
+write_line("Dealer's final total, by up card, without a dealer blackjack")
+write_line("up       17      18      19      20      21     bust")
+
+for up in ups do
+    let odds = dealer_odds(up, without(full_deck(), up))
+    write_line(
+        "{up_name(up),2}  {odds |> map(p => "{p,8:F4}") |> join("")}"
+    )
+od
+
+// The deals of two different cards, neither an ace, that make total.
+hard_deals(total: int) -> Deal[] => [
+    Deal(a, total - a)
+    for a in 2::9
+    if total - a > a /\ total - a <= 10
+]
+
+let hard_rows = [Row("{total}", hard_deals(total)) for total in 5::19]
+
+let hard = show_table("Hard totals", hard_rows)
+
+let soft = show_table("Soft totals", [
+    Row("A{other}", [Deal(1, other)])
+    for other in 2::9
+])
+
+let pairs = show_table("Pairs", [
+    Row(pair_label(card), [Deal(card, card)])
+    for card in 1::10
+])
+
+// After the first move only hitting and standing are left. Whether to hit
+// a hand of several cards is decided from its total and softness, against
+// the deck with only the up card gone.
+should_hit(hand: Hand, up: int) -> bool is
+    let deck = without(full_deck(), up)
+
+    hand.total < 21 /\
+    hit_value(hand, deck, up) >
+    stand_value(hand.total, dealer_odds(up, deck))
+si
+
+let hit_hard = [
+    [should_hit(Hand(total, false), up) for up in ups]
+    for total in 4::21
+]
+
+let hit_soft = [
+    [should_hit(Hand(total, true), up) for up in ups]
+    for total in 12::21
+]
+
+write_line()
+write_line("After the first move: H to hit, S to stand")
+write_line("{"",7} {ups |> map(u => "{up_name(u),2}") |> join(" ")}")
+
+show_hits(label: string, hits: bool[]) is
+    let shown = hits |> map(h => if h then " H" else " S" fi)
+
+    write_line("{label,7} {shown |> join(" ")}")
+si
+
+for total in 12::17 do
+    show_hits("{total}", hit_hard[total - 4])
+od
+
+for total in 13::19 do
+    show_hits("soft {total}", hit_soft[total - 12])
+od
+
+// The simulation: a fresh deck is shuffled for every hand.
+let random = Ghul.Random(21)
+
+shuffled() -> LIST[int] is
+    let cards =
+        1::10
+            |> flat_map(card =>
+                repeat(card, if card == 10 then 16 else 4 fi)
+            )
+            |> LIST()
+
+    for k in 1..cards.count do
+        let i = cards.count - k
+        let j = random.next(i + 1)
+        let card = cards[i]
+        cards[i] = cards[j]
+        cards[j] = card
+    od
+
+    cards
+si
+
+// Plays one hand by the tables, answering what it won and what was staked.
+play_hand() -> (won: double, staked: double) is
+    let cards = shuffled()
+    let next mut = 0
+
+    draw() -> int is
+        next = next + 1
+        cards[next - 1]
+    si
+
+    let first = draw()
+    let up = draw()
+    let second = draw()
+    let hole = draw()
+    let dealer_blackjack = add_card(start(up), hole).total == 21
+    let player_blackjack = add_card(start(first), second).total == 21
+
+    if dealer_blackjack then
+        return (if player_blackjack then 0.0 else -1.0 fi, 1.0)
+    elif player_blackjack then
+        return (1.5, 1.0)
+    fi
+
+    let col = column(up)
+
+    hit_on(hand: Hand) -> Hand is
+        let current mut = hand
+
+        while
+            current.total < 21 /\
+            (
+                if current.soft then hit_soft[current.total - 12][col]
+                else hit_hard[current.total - 4][col]
+                fi
+            )
+        do
+            current = add_card(current, draw())
+        od
+
+        current
+    si
+
+    let hand = add_card(start(first), second)
+
+    let action =
+        if first == second then pairs[first - 1][col]
+        elif hand.soft then
+            soft[(if first == 1 then second else first fi) - 2][col]
+        else hard[hand.total - 5][col]
+        fi
+
+    let finals = LIST[(total: int, stake: double)]()
+
+    case action
+    when 'S' then finals.add((hand.total, 1.0))
+    when 'H' then finals.add((hit_on(add_card(hand, draw())).total, 1.0))
+    when 'D' then finals.add((add_card(hand, draw()).total, 2.0))
+    else
+        for _ in 1::2 do
+            let split = add_card(start(first), draw())
+
+            finals.add(
+                (
+                    (if first == 1 then split else hit_on(split) fi).total,
+                    1.0
+                )
+            )
+        od
+    esac
+
+    let dealer mut = add_card(start(up), hole)
+
+    while dealer.total < 17 do
+        dealer = add_card(dealer, draw())
+    od
+
+    let dealer_total = dealer.total
+
+    let won =
+        finals
+            |> map((total, stake) =>
+                stake *
+                if total > 21 then -1.0
+                elif dealer_total > 21 \/ total > dealer_total then 1.0
+                elif total < dealer_total then -1.0
+                else 0.0
+                fi
+            )
+            |> sum()
+
+    (won, finals |> map((_, stake) => stake) |> sum())
+si
+
+// A year of visits: a day's result is the sum of its hands, in units bet.
+struct Year(
+    winning: int public,
+    losing: int public,
+    even: int public,
+    biggest_win: double public,
+    biggest_loss: double public,
+    total: double public,
+    staked: double public
+)
+
+play_year(days: int, hands_a_day: int) -> Year is
+    let winning mut = 0
+    let losing mut = 0
+    let biggest_win mut = 0.0
+    let biggest_loss mut = 0.0
+    let total mut = 0.0
+    let staked mut = 0.0
+
+    for _ in 1::days do
+        let today mut = 0.0
+
+        for _ in 1::hands_a_day do
+            let (won, stake) = play_hand()
+            today = today + won
+            staked = staked + stake
+        od
+
+        if today > 0.0 then
+            winning = winning + 1
+        elif today < 0.0 then
+            losing = losing + 1
+        fi
+
+        biggest_win = Ghul.Math.max(biggest_win, today)
+        biggest_loss = Ghul.Math.max(biggest_loss, -today)
+        total = total + today
+    od
+
+    Year(
+        winning,
+        losing,
+        days - winning - losing,
+        biggest_win,
+        biggest_loss,
+        total,
+        staked
+    )
+si
+
+write_line()
+write_line("Ten years of 50 hands a day, played by the tables")
+write_line(
+    "year  winning  losing  even  biggest win  biggest loss   result"
+    "  of staked"
+)
+
+let all_won mut = 0.0
+let all_staked mut = 0.0
+
+for year in 1::10 do
+    let y = play_year(365, 50)
+
+    all_won = all_won + y.total
+    all_staked = all_staked + y.staked
+
+    write_line(
+        "{year,4}  {y.winning,7}  {y.losing,6}  {y.even,4}  "
+        "{y.biggest_win,11:F1}  {y.biggest_loss,12:F1}  "
+        "{y.total,7:F1}  {100.0 * y.total / y.staked,8:F2}%"
+    )
+od
+
+write_line(
+    "over all ten years: {all_won:F1} units of {all_staked:F0} staked, "
+    "{100.0 * all_won / all_staked:F2}%"
+)
