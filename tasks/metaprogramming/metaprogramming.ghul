@@ -1,5 +1,18 @@
 use default
 
+// A built-in type's name is an ordinary name, and a use can give it another
+// meaning for the rest of the file: here decimal is binary floating point.
+use decimal = double
+
+let price: decimal = 0.1 + 0.2
+write_line("0.1 + 0.2 as a decimal: {price}")
+
+// The functions use default brings in are ordinary declarations too, and one
+// declared here with the same signature takes the name's place in this file.
+sqrt(x: double) -> double => x / 2.0
+
+write_line("sqrt(16.0) = {sqrt(16.0)}")
+
 // Any run of operator characters is an operator, Unicode symbols included,
 // and a function named by one is called infix. Its precedence comes from its
 // first character, so ⊕ binds like + and × like *.
@@ -20,11 +33,16 @@ write_line("i ⊕ j × k = {i ⊕ j × k}")
 write_line("(i ⊕ j) ⋅ k = {(i ⊕ j) ⋅ k}")
 write_line("0.1 + 0.2 ≈ 0.3: {0.1 + 0.2 ≈ 0.3}")
 
+// Strings have no +, so a program that wants one declares it.
++(a: string, b: string) -> string => "{a}{b}"
+
+write_line("meta" + "programming")
+
 // The match operator ~ has no built-in meaning: it is whatever the ~
 // functions in scope say, which is what a pattern's ~ leaf tests with.
-~(n: int, divisor: Divisible) -> bool => n % divisor.by == 0
-
 struct Divisible(by: int public)
+
+~(n: int, divisor: Divisible) -> bool => n % divisor.by == 0
 
 fizz_buzz(n: int) -> string =>
     case n
