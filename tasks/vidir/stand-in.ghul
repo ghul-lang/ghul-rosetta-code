@@ -9,7 +9,8 @@ test_entry() -> Future is
     let edited = [
         "1\tbeta.txt", "2\talpha.txt",
         "3\tarchive/gamma.txt", "4\tREADME.md"
-    ] |> join("\n")
+    ]
+        |> join("\n")
 
     scripted(text: string) -> Future[string] is
         write_line(text)

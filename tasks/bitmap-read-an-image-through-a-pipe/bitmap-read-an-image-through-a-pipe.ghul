@@ -68,7 +68,7 @@ si
 read_through(converter: Process.Command) -> Future[BITMAP] is
     let child = use await Process.start(converter)!
 
-    while await child.output.receive()! > 0 do od
+    while await child.output.receive()! > 0 do  od
 
     let status = await child.exited
 

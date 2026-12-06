@@ -5,7 +5,8 @@ use default
 // and two empty blocks to end the archive. Numbers in the header are octal.
 octal(value: long, digits: int) -> string =>
     if digits == 0 then ""
-    else "{octal(value / 8L, digits - 1)}{value % 8L}" fi
+    else "{octal(value / 8L, digits - 1)}{value % 8L}"
+    fi
 
 tar(name: string, contents: ARRAY[ubyte]) -> ARRAY[ubyte] is
     let header = repeat(0ub, 512) |> LIST()

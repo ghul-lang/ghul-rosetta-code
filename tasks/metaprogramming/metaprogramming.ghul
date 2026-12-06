@@ -20,8 +20,11 @@ write_line("sqrt(16.0) = {sqrt(16.0)}")
 use Vector = (x: double, y: double, z: double)
 
 ⊕(a: Vector, b: Vector) -> Vector => (a.x + b.x, a.y + b.y, a.z + b.z)
-×(a: Vector, b: Vector) -> Vector =>
-    (a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+×(a: Vector, b: Vector) -> Vector => (
+    a.y * b.z - a.z * b.y,
+    a.z * b.x - a.x * b.z,
+    a.x * b.y - a.y * b.x
+)
 ⋅(a: Vector, b: Vector) -> double => a.x * b.x + a.y * b.y + a.z * b.z
 
 ≈(a: double, b: double) -> bool => abs(a - b) < 0.000_000_001
@@ -47,9 +50,9 @@ struct Divisible(by: int public)
 
 fizz_buzz(n: int) -> string =>
     case n
-    when ~Divisible(15) then "FizzBuzz"
-    when ~Divisible(3) then "Fizz"
-    when ~Divisible(5) then "Buzz"
+    when Divisible(15) then "FizzBuzz"
+    when Divisible(3) then "Fizz"
+    when Divisible(5) then "Buzz"
     else "{n}"
     esac
 
@@ -60,8 +63,7 @@ write_line(1::15 |> map(fizz_buzz) |> join(" "))
 // others, so these traces are compiled in only by a build given
 // --define tracing.
 trace(message: string) is
-    @IF.tracing()
-    write_line("trace: {message}")
+    @IF.tracing() write_line("trace: {message}")
 si
 
 trace("starting")

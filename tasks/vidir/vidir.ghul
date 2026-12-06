@@ -15,14 +15,17 @@ listing(names: string[]) -> string =>
 // none.
 renames(edited: string) -> MAP[int, string] =>
     edited.split(['\n'])
-    |> filter(line => line.contains('\t'))
-    |> map(line => line.split(['\t'], 2))
-    |> map(parts => (int.parse(parts[0].trim()), parts[1].trim()))
-    |> MAP()
+        |> filter(line => line.contains('\t'))
+        |> map(line => line.split(['\t'], 2))
+        |> map(parts => (int.parse(parts[0].trim()), parts[1].trim()))
+        |> MAP()
 
 vidir(directory: string, edit: (string) -> Future[string]) -> Future is
-    let names = Directory.get_files(directory)
-        |> map(path => Path.get_file_name(path)!) |> sort() |> ARRAY()
+    let names =
+        Directory.get_files(directory)
+            |> map(path => Path.get_file_name(path)!)
+            |> sort()
+            |> ARRAY()
     let wanted = renames(await edit(listing(names)))
 
     // A renamed file moves aside first, so that two files can swap names.
@@ -55,8 +58,10 @@ si
 in_editor(text: string) -> Future[string] is
     let path = Path.get_temp_file_name()
     let setting = System.Environment.get_environment_variable("EDITOR")
-    let editor = (setting ?? "vi").split([' '])
-        |> filter(word => word.length > 0) |> ARRAY()
+    let editor =
+        (setting ?? "vi").split([' '])
+            |> filter(word => word.length > 0)
+            |> ARRAY()
 
     File.write_all_text(path, "{text}\n")
 

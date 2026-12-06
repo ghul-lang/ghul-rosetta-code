@@ -53,8 +53,8 @@ render(stick: Stick, width: int, height: int) -> string is
 
     let mark = "+".pad_left(column + 1)
     let lines = [if r == row then mark else "" fi for r in 0..height - 1]
-    let buttons = stick.pressed |> sort()
-        |> map(b => "{b + 1:X}") |> join(" ")
+    let buttons =
+        stick.pressed |> sort() |> map(b => "{b + 1:X}") |> join(" ")
 
     return (lines ++ [buttons]) |> join("\n")
 si

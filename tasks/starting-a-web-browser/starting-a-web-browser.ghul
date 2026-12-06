@@ -21,8 +21,8 @@ row(address: string) -> string =>
     let (street, number) = split_address(address) in
     "<tr>{cell(address)}{cell(street)}{cell(number)}</tr>"
 
-page(addresses: string[]) -> string => (
-    [
+page(addresses: string[]) -> string is
+    let head = [
         "<!DOCTYPE html>",
         "<html>",
         "<head>",
@@ -39,10 +39,12 @@ page(addresses: string[]) -> string => (
         "<body>",
         "<table>",
         "<tr><th>Address</th><th>Street</th><th>House number</th></tr>"
-    ] ++
-    (addresses |> map(row)) ++
-    ["</table>", "</body>", "</html>"]
-) |> join("\n")
+    ]
+    let rows = addresses |> map(row)
+    let tail = ["</table>", "</body>", "</html>"]
+
+    return (head ++ rows ++ tail) |> join("\n")
+si
 
 // The page goes in a file, which xdg-open shows in the desktop's browser on
 // Linux; "open" does the same on macOS, and "explorer" on Windows.
