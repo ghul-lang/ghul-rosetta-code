@@ -1,0 +1,99 @@
+use default
+use IO.File
+use IO.Path
+use Text.Regex
+
+split_address(address: string) -> (street: string, number: string) =>
+    let range = "(\\s\\d+[-/]\\d+)" in
+    let suffixed = "(\\s(?!1940|1945)\\d+[a-zI. /]*\\d*)$" in
+    let found = Regex.match(address, "{range}|{suffixed}") in
+    if found.success then
+        (address.substring(0, found.index).trim(), found.value.trim())
+    else (address, "")
+    fi
+
+escaped(text: string) -> string =>
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+cell(text: string) -> string => "<td>{escaped(text)}</td>"
+
+row(address: string) -> string =>
+    let (street, number) = split_address(address) in
+    "<tr>{cell(address)}{cell(street)}{cell(number)}</tr>"
+
+page(addresses: string[]) -> string is
+    let head = [
+        "<!DOCTYPE html>",
+        "<html>",
+        "<head>",
+        "<meta charset=\"utf-8\">",
+        "<title>Street names and house numbers</title>",
+        "<style>",
+        "table {{ border-collapse: collapse; font-family: sans-serif; }}",
+        "th {{ background: #2f5d8a; color: white; padding: 4px 12px; }}",
+        "td {{ padding: 4px 12px; }}",
+        "tr:nth-child(even) td {{ background: #dde8f3; }}",
+        "td:last-child {{ color: #a33; font-weight: bold; }}",
+        "</style>",
+        "</head>",
+        "<body>",
+        "<table>",
+        "<tr><th>Address</th><th>Street</th><th>House number</th></tr>"
+    ]
+    let rows = addresses |> map(row)
+    let tail = ["</table>", "</body>", "</html>"]
+
+    return (head ++ rows ++ tail) |> join("\n")
+si
+
+// The page goes in a file, which the browser program is started on.
+show(html: string, browser: string) -> Concurrency.Future is
+    let path = Path.combine(Path.get_temp_path(), "addresses.html")
+
+    File.write_all_text(path, "{html}\n")
+
+    let opener = Process.Command(browser, [path]).sharing_output()
+    let child = use await Process.start(opener)!
+
+    await child.exited
+si
+
+addresses() -> string[] => [
+    "Plataanstraat 5",
+    "Straat 12",
+    "Straat 12 II",
+    "Dr. J. Straat   12",
+    "Dr. J. Straat 12 a",
+    "Dr. J. Straat 12-14",
+    "Laan 1940 – 1945 37",
+    "Plein 1940 2",
+    "1213-laan 11",
+    "16 april 1944 Pad 1",
+    "1e Kruisweg 36",
+    "Laan 1940-’45 66",
+    "Laan ’40-’45",
+    "Langeloërduinen 3 46",
+    "Marienwaerdt 2e Dreef 2",
+    "Provincialeweg N205 1",
+    "Rivium 2e Straat 59.",
+    "Nieuwe gracht 20rd",
+    "Nieuwe gracht 20rd 2",
+    "Nieuwe gracht 20zw /2",
+    "Nieuwe gracht 20zw/3",
+    "Nieuwe gracht 20 zw/4",
+    "Bahnhofstr. 4",
+    "Wertstr. 10",
+    "Lindenhof 1",
+    "Nordesch 20",
+    "Weilstr. 6",
+    "Harthauer Weg 2",
+    "Mainaustr. 49",
+    "August-Horch-Str. 3",
+    "Marktplatz 31",
+    "Schmidener Weg 3",
+    "Karl-Weysser-Str. 6"
+]
+
+// xdg-open shows a file in the desktop's browser on Linux; "open" does the
+// same on macOS, and "explorer" on Windows.
+await show(page(addresses()), "xdg-open")

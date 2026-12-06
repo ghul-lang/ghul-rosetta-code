@@ -765,7 +765,9 @@ as the xor operator, so write what the code spells.
 
 ## Tasks that are not solved
 
-Cryptocurrency tasks are not solved. Reject them.
+The three cryptocurrency tasks - Base58Check encoding, Bitcoin/address validation and
+Bitcoin/public point to address - are solved as ordinary tasks. Any other cryptocurrency task is
+asked about before it is taken on.
 
 ## Adding a task
 
@@ -824,6 +826,10 @@ and a program reading a stream by `run.in`. `needs-network` is narrower still: a
 talking to a service is solved against a stand-in for it, as below, and the reason is left for one
 where the live data or the particular machine is the whole of the answer.
 
+None of these reasons is for a task ghūl can do but the tests cannot run: one that needs a
+display, a sound device, a terminal, a piece of hardware or a live service. That task is solved,
+and tested as 'A task that cannot run where the tests do' describes.
+
 ### A task that reads or changes files
 
 A task that reads, writes, renames or deletes files does it in its working directory, by relative
@@ -864,6 +870,26 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
 - `dotnet run --project tasks/<slug>` runs the test's entry, the stand-in. To run the published
   file against the real service, compile that one file on its own, with no project, and run it.
 - The task carries `playground-unsupported`: the playground has no sockets.
+
+### A task that cannot run where the tests do
+
+A task whose program needs something CI does not have - a display, a sound device, a terminal, a
+joystick or tape drive, a browser, a live service with no stand-in - is not rejected for that. It
+is solved as the task asks, and its test holds it to as much as can be checked without the
+device:
+
+- Where the device can be handed in - a path, a stream, a command to run, an endpoint - the
+  published file takes it as a parameter, and a `stand-in.ghul` beside it runs the same code
+  against a fake, as for a service above. The test runs the stand-in's entry and asserts its
+  output, so the logic is checked on every run.
+- Where it cannot, the task's `test.json` is `{ "run": false }`: the program is built on every
+  target CI builds, so it still compiles and links, and is not run. Such a test carries no
+  `run.expected`, `run.check`, `run.in`, `run.args`, `run.session`, `run.err.expected` or
+  `run.exit.expected`, and fails if it does, since they describe a run that never happens.
+- Either way the task carries `playground-unsupported`, saying what the playground lacks.
+- A run by hand on a machine that has the device is recorded in `wiki-output.txt`, as for a
+  service. A built-only task without one has no output to show, so `scripts/generate-wiki.sh`
+  leaves it out.
 
 A rejection can also be reversed, when what made the task impossible stops being true. That is
 `reopen`, and it takes the reason for the reversal rather than being a bare undo:

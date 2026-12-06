@@ -1,0 +1,82 @@
+use default
+use Concurrency.Future
+use IO.Directory
+use IO.File
+use IO.Path
+
+// Linux and other systems where $EDITOR names an editor that takes a file.
+
+// The files in a directory, one to a line, each after the number that
+// identifies it however much its name is changed.
+listing(names: string[]) -> string =>
+    names |> index() |> map(((i, name)) => "{i + 1}\t{name}") |> join("\n")
+
+// Each file's name after editing, by number: a file whose line is gone has
+// none.
+renames(edited: string) -> MAP[int, string] =>
+    edited.split(['\n'])
+        |> filter(line => line.contains('\t'))
+        |> map(line => line.split(['\t'], 2))
+        |> map(parts => (int.parse(parts[0].trim()), parts[1].trim()))
+        |> MAP()
+
+vidir(directory: string, edit: (string) -> Future[string]) -> Future is
+    let names =
+        Directory.get_files(directory)
+            |> map(path => Path.get_file_name(path)!)
+            |> sort()
+            |> ARRAY()
+    let wanted = renames(await edit(listing(names)))
+
+    // A renamed file moves aside first, so that two files can swap names.
+    let moves = LIST[(aside: string, from: string, to: string)]()
+
+    for (i, name) in names |> index() do
+        let number = i + 1
+        let path = Path.combine(directory, name)
+
+        if !wanted.contains_key(number) then
+            File.delete(path)
+            write_line("removed '{name}'")
+        elif !(wanted[number] =~ name) then
+            let aside = Path.combine(directory, ".vidir-{number}")
+            File.move(path, aside)
+            moves.add((aside, name, wanted[number]))
+        fi
+    od
+
+    for (aside, from, to) in moves do
+        let target = Path.combine(directory, to)
+
+        Directory.create_directory(Path.get_directory_name(target)!)
+        File.move(aside, target)
+        write_line("'{from}' -> '{to}'")
+    od
+si
+
+// The listing is edited as a file, with the command $EDITOR holds, or vi.
+in_editor(text: string) -> Future[string] is
+    let path = Path.get_temp_file_name()
+    let setting = System.Environment.get_environment_variable("EDITOR")
+    let editor =
+        (setting ?? "vi").split([' '])
+            |> filter(word => word.length > 0)
+            |> ARRAY()
+
+    File.write_all_text(path, "{text}\n")
+
+    let arguments = (editor |> skip(1)) ++ [path]
+    let command = Process.Command(editor[0], arguments)
+    let shared = command.sharing_input().sharing_output().sharing_error()
+    let child = use await Process.start(shared)!
+
+    await child.exited
+
+    let edited = File.read_all_text(path)
+
+    File.delete(path)
+
+    return edited
+si
+
+await vidir(".", in_editor)

@@ -1,0 +1,14 @@
+use default
+
+// The test's entry: cat in place of a converter, passing on a PPM that
+// is already one. Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let image = await read_through(Process.Command("cat", ["image.ppm"]))
+
+    write_line("{image.width} x {image.height}")
+
+    for y in 0..image.height do
+        write_line([image.pixel(x, y) for x in 0..image.width] |> join(" "))
+    od
+si

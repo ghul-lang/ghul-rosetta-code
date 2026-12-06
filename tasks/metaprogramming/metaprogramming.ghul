@@ -1,0 +1,70 @@
+use default
+
+// A built-in type's name is an ordinary name, and a use can give it another
+// meaning for the rest of the file: here decimal is binary floating point.
+use decimal = double
+
+let price: decimal = 0.1 + 0.2
+write_line("0.1 + 0.2 as a decimal: {price}")
+
+// The functions use default brings in are ordinary declarations too, and
+// one declared here with the same signature takes the name's place in this
+// file.
+sqrt(x: double) -> double => x / 2.0
+
+write_line("sqrt(16.0) = {sqrt(16.0)}")
+
+// Any run of operator characters is an operator, Unicode symbols included,
+// and a function named by one is called infix. Its precedence comes from
+// its first character, so ⊕ binds like + and × like *.
+use Vector = (x: double, y: double, z: double)
+
+⊕(a: Vector, b: Vector) -> Vector => (a.x + b.x, a.y + b.y, a.z + b.z)
+×(a: Vector, b: Vector) -> Vector => (
+    a.y * b.z - a.z * b.y,
+    a.z * b.x - a.x * b.z,
+    a.x * b.y - a.y * b.x
+)
+⋅(a: Vector, b: Vector) -> double => a.x * b.x + a.y * b.y + a.z * b.z
+
+≈(a: double, b: double) -> bool => abs(a - b) < 0.000_000_001
+
+let i: Vector = (1.0, 0.0, 0.0)
+let j: Vector = (0.0, 1.0, 0.0)
+let k: Vector = (0.0, 0.0, 1.0)
+
+write_line("i ⊕ j × k = {i ⊕ j × k}")
+write_line("(i ⊕ j) ⋅ k = {(i ⊕ j) ⋅ k}")
+write_line("0.1 + 0.2 ≈ 0.3: {0.1 + 0.2 ≈ 0.3}")
+
+// Strings have no +, so a program that wants one declares it.
++(a: string, b: string) -> string => "{a}{b}"
+
+write_line("meta" + "programming")
+
+// The match operator ~ has no built-in meaning: it is whatever the ~
+// functions in scope say, which is what a pattern's ~ leaf tests with.
+struct Divisible(by: int public)
+
+~(n: int, divisor: Divisible) -> bool => n % divisor.by == 0
+
+fizz_buzz(n: int) -> string =>
+    case n
+    when Divisible(15) then "FizzBuzz"
+    when Divisible(3) then "Fizz"
+    when Divisible(5) then "Buzz"
+    else "{n}"
+    esac
+
+write_line(1::15 |> map(fizz_buzz) |> join(" "))
+
+// Conditional compilation keeps a declaration or a statement only when a
+// name is defined. Each target defines its own name, and --define adds
+// others, so these traces are compiled in only by a build given
+// --define tracing.
+trace(message: string) is
+    @IF.tracing() write_line("trace: {message}")
+si
+
+trace("starting")
+write_line("traces are compiled out")

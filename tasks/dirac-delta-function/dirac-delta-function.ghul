@@ -1,0 +1,8 @@
+use default
+
+δ(x: double) -> double =>
+    if x == 0.0 then double.positive_infinity else 0.0 fi
+
+for x in [-1.0, -0.5, 0.0, 0.5, 1.0, 13.0] do
+    write_line("δ({x}) = {δ(x)}")
+od
