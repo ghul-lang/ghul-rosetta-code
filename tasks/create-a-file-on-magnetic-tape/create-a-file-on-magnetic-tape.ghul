@@ -1,0 +1,40 @@
+use default
+
+// A tape holds no directory, so a named file goes on it as a tar archive:
+// a 512-byte header naming the file, its contents padded to whole blocks,
+// and two empty blocks to end the archive. Numbers in the header are octal.
+octal(value: long, digits: int) -> string =>
+    if digits == 0 then "" else "{octal(value / 8L, digits - 1)}{value % 8L}" fi
+
+tar(name: string, contents: ARRAY[ubyte]) -> ARRAY[ubyte] is
+    let header = repeat(0ub, 512) |> LIST()
+
+    put(offset: int, text: string) is
+        for (i, c) in text |> index() do
+            header[offset + i] = ubyte(int(c))
+        od
+    si
+
+    put(0, name)
+    put(100, octal(420L, 7))
+    put(108, octal(0L, 7))
+    put(116, octal(0L, 7))
+    put(124, octal(contents.count, 11))
+    put(136, octal(0L, 11))
+    put(148, "        ")
+    put(156, "0")
+    put(257, "ustar")
+    put(263, "00")
+
+    put(148, "{octal(header |> map(b => int(b)) |> sum(), 6)}\u0000 ")
+
+    let padding = (512 - contents.count % 512) % 512
+
+    return (header ++ contents ++ repeat(0ub, padding + 1024)) |> ARRAY()
+si
+
+write_tape(device: string, name: string, text: string) is
+    IO.File.write_all_bytes(device, tar(name, Text.Encoding.utf8.get_bytes(text)))
+si
+
+write_tape("/dev/tape", "TAPE.FILE", "Hello, tape!\n")

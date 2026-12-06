@@ -1,0 +1,28 @@
+use default
+
+// The test's entry: the archive written to an ordinary file in place of the
+// tape device, then read back. Not part of the published solution.
+@entry()
+test_entry() is
+    write_tape("tape", "TAPE.FILE", "Hello, tape!\n")
+
+    let tape = IO.File.read_all_bytes("tape")
+
+    text(offset: int, length: int) -> string =>
+        tape |> skip(offset) |> take(length) |> filter(* != 0ub) |> map(b => char(int(b))) |> string()
+
+    from_octal(digits: string) -> int =>
+        digits.trim() |> reduce(0, (n, c) => n * 8 + int(c) - int('0'))
+
+    let size = from_octal(text(124, 12))
+    let unsigned_sum = tape |> take(512) |> index() |> map(((i, b)) => if 148 <= i /\ i < 156 then 32 else int(b) fi) |> sum()
+
+    write_line("archive bytes: {tape.count}")
+    write_line("name:          {text(0, 100)}")
+    write_line("format:        {text(257, 6)}")
+    write_line("size:          {size}")
+    write_line("checksum:      {if from_octal(text(148, 8)) == unsigned_sum then "correct" else "wrong" fi}")
+    write_line("contents:      {text(512, size).trim_end()}")
+
+    IO.File.delete("tape")
+si
