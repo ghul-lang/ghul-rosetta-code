@@ -766,8 +766,9 @@ as the xor operator, so write what the code spells.
 ## Tasks that are not solved
 
 The three cryptocurrency tasks - Base58Check encoding, Bitcoin/address validation and
-Bitcoin/public point to address - are solved as ordinary tasks. Any other cryptocurrency task is
-asked about before it is taken on.
+Bitcoin/public point to address - are solved as ordinary tasks, and their ledger entries carry
+`"publish": false`, so no publish run posts or updates them. Any other cryptocurrency task is asked
+about before it is taken on.
 
 ## Adding a task
 

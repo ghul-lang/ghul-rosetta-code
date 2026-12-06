@@ -298,6 +298,11 @@ A rejection is a decision, not a note to self, so it carries one of a fixed set 
 `output-unbounded`, `no-equivalent`, `excluded`, `task-unclear`. The point of writing it down is
 that the same task is never assessed twice.
 
+No publish run posts an entry with `"publish": false`, whatever its state: `rosetta publish`, named
+or not, `scripts/publish.sh` and `scripts/generate-wiki.sh` all leave it out. An entry not yet on
+the wiki stays off it, and a section already there is left as it is, neither updated nor removed.
+It is set by hand in the entry's file, and `rosetta sync` keeps it.
+
 `rosetta reopen <title> <why>` reverses one, for when what made the task impossible stops being
 true. It records the verdict it overturned in the entry's note, so the reversal is readable rather
 than looking like a task nobody ever decided about.

@@ -1,0 +1,57 @@
+use default
+use Crypto.sha256
+use Crypto.ripemd160
+
+let alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+// secp256k1 is the curve y^2 = x^3 + 7, modulo this prime.
+let prime = 2n ** 256 - 2n ** 32 - 977n
+
+from_hex(digits: string) -> bigint =>
+    digits.to_lower()
+        |> reduce(0n, (n, c) => n * 16n + "0123456789abcdef".index_of(c))
+
+// The count low bytes of n, most significant first.
+to_bytes(n: bigint, count: int) -> ubyte{} => {
+    ubyte(int(n / 256n ** (count - 1 - i) % 256n))
+    for i in 0..count
+}
+
+on_curve(x: bigint, y: bigint) -> bool =>
+    x < prime /\ y < prime /\ (y * y - x * x * x - 7n) % prime =~ 0n
+
+base58(n: bigint) -> string =>
+    if n > 0n then "{base58(n / 58n)}{alphabet[int(n % 58n)]}" else "" fi
+
+// Each zero byte at the front is written as a leading 1.
+encode(bytes: ARRAY[ubyte]) -> string is
+    let zeros =
+        (0..bytes.count |> find(i => bytes[i] != 0ub)) ?? bytes.count
+    let n = bytes |> reduce(0n, (n, b) => n * 256n + int(b))
+
+    return "{string('1', zeros)}{base58(n)}"
+si
+
+address(x: bigint, y: bigint) -> string is
+    let point = [4ub] ++ to_bytes(x, 32) ++ to_bytes(y, 32) |> ARRAY()
+    let digest = [0ub] ++ ripemd160(sha256(point)) |> ARRAY()
+    let checksum = sha256(sha256(digest)) |> take(4)
+
+    return encode(digest ++ checksum |> ARRAY())
+si
+
+let x = from_hex(
+    "50863AD64A87AE8A2FE83C1AF1A8403CB53F53E486D8511DAD8A04887E5B2352"
+)
+
+let y = from_hex(
+    "2CD470243453A299FA9E77237716103ABC11A1DF38855ED6F2EE187E9C582BA6"
+)
+
+for (px, py) in [(x, y), (x, y + 1n)] do
+    if on_curve(px, py) then
+        write_line(address(px, py))
+    else
+        write_line("not a point on secp256k1")
+    fi
+od
