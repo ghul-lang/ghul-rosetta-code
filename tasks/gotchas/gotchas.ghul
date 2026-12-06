@@ -19,7 +19,7 @@ write_line("{colours.count} colours: {colours}")
 // byte is signed, ubyte unsigned
 write_line("byte {byte(200)}, ubyte {ubyte(200)}")
 
-// every read of a pipe starts from the beginning and runs its stages again
+// every read of a lazy sequence starts again and runs its stages again
 let evens = [1, 2, 3, 4, 5, 6] |> filter(x => x % 2 == 0)
 
 write_line("first even: {evens |> first()}")
