@@ -1,0 +1,136 @@
+use default
+
+struct Vector(x: double public, y: double public, z: double public) is
+    +(v: Vector) -> Vector => Vector(x + v.x, y + v.y, z + v.z)
+
+    *(s: double) -> Vector => Vector(x * s, y * s, z * s)
+
+    /(s: double) -> Vector => Vector(x / s, y / s, z / s)
+
+    ×(v: Vector) -> Vector =>
+        Vector(y * v.z - z * v.y, z * v.x - x * v.z, x * v.y - y * v.x)
+
+    norm: double => sqrt(x * x + y * y + z * z)
+
+    to_string() -> string => "({x:F2}, {y:F2}, {z:F2})"
+si
+
+// A quaternion with its scalar part last, as rigid geometric algebra
+// writes it.
+struct Quaternion(
+    x: double public,
+    y: double public,
+    z: double public,
+    w: double public
+) is
+    init(v: Vector, w: double) is
+        init(v.x, v.y, v.z, w)
+    si
+
+    vector: Vector => Vector(x, y, z)
+
+    conjugate: Quaternion => Quaternion(-x, -y, -z, w)
+
+    +(q: Quaternion) -> Quaternion =>
+        Quaternion(x + q.x, y + q.y, z + q.z, w + q.w)
+
+    *(q: Quaternion) -> Quaternion =>
+        Quaternion(
+            w * q.x + x * q.w + y * q.z - z * q.y,
+            w * q.y - x * q.z + y * q.w + z * q.x,
+            w * q.z + x * q.y - y * q.x + z * q.w,
+            w * q.w - x * q.x - y * q.y - z * q.z
+        )
+
+    to_string() -> string => "({x:F2}, {y:F2}, {z:F2}, {w:F2})"
+si
+
+// A rigid motion: the rotor turns, and the screw, with the rotor,
+// carries the displacement.
+struct Motor(rotor: Quaternion public, screw: Quaternion public) is
+    // The motion this one makes after `m`.
+    *(m: Motor) -> Motor =>
+        Motor(rotor * m.rotor, rotor * m.screw + screw * m.rotor)
+
+    reverse: Motor => Motor(rotor.conjugate, screw.conjugate)
+
+    move(point: Vector) -> Vector is
+        let turned = rotor * Quaternion(point, 0.0) * rotor.conjugate
+        let displacement = screw * rotor.conjugate
+
+        turned.vector + displacement.vector * 2.0
+    si
+
+    to_string() -> string => "rotor {rotor}, screw {screw}"
+si
+
+// A turn by `angle` about the line through `point` along `axis`, with a
+// slide of `distance` along it.
+screw_motion(
+    angle: double,
+    axis: Vector,
+    point: Vector,
+    distance: double
+) -> Motor is
+    let u = axis / axis.norm
+    let moment = point × u
+    let s = sin(angle / 2.0)
+    let c = cos(angle / 2.0)
+    let h = distance / 2.0
+
+    Motor(
+        Quaternion(u * s, c),
+        Quaternion(moment * s + u * (h * c), -h * s)
+    )
+si
+
+let origin = Vector(0.0, 0.0, 0.0)
+
+rotation(angle: double, axis: Vector) -> Motor =>
+    screw_motion(angle, axis, origin, 0.0)
+
+translation(by: Vector) -> Motor =>
+    Motor(Quaternion(origin, 1.0), Quaternion(by / 2.0, 0.0))
+
+show(title: string, motor: Motor, point: Vector) is
+    write_line(title)
+    write_line("motor {motor}")
+    write_line("moves {point} to {motor.move(point)}")
+    write_line()
+si
+
+let x = Vector(1.0, 0.0, 0.0)
+let z = Vector(0.0, 0.0, 1.0)
+
+let quarter = rotation(pi / 2.0, z)
+let shift = translation(Vector(1.0, 2.0, 3.0))
+
+show("A quarter turn about the z-axis:", quarter, x)
+show("A translation by (1, 2, 3):", shift, x)
+show("Turn, then translation:", shift * quarter, x)
+show("Translation, then turn:", quarter * shift, x)
+
+show(
+    "A quarter turn about z through (1, 1, 0):",
+    screw_motion(pi / 2.0, z, Vector(1.0, 1.0, 0.0), 0.0),
+    Vector(2.0, 1.0, 0.0)
+)
+
+show(
+    "A half turn about the z-axis, sliding 4:",
+    screw_motion(pi, z, origin, 4.0),
+    x
+)
+
+let general = screw_motion(pi / 2.0, Vector(1.0, 1.0, 1.0), x, 3.0)
+let moved = general.move(Vector(0.5, -2.0, 7.0))
+
+show("A general screw motion:", general, Vector(0.5, -2.0, 7.0))
+show("Its reverse, which moves the point back:", general.reverse, moved)
+
+let m1 = Motor(Quaternion(1.0, 2.0, 3.0, 4.0), Quaternion(origin, 0.0))
+let m2 = Motor(Quaternion(5.0, 6.0, 7.0, 8.0), Quaternion(origin, 0.0))
+
+write_line("m1: {m1}")
+write_line("m2: {m2}")
+write_line("m1 x m2 = {Quaternion(m1.rotor.vector × m2.rotor.vector, 0.0)}")

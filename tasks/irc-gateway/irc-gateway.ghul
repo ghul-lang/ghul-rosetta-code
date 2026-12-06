@@ -1,0 +1,323 @@
+use default
+use Net
+
+// An IRC message: who sent it, if the server says, the command, and its
+// parameters, the last of which can hold spaces when written after `:`.
+struct Message(
+    source: string public,
+    command: string public,
+    parameters: LIST[string] public
+) is
+    // The nickname in a source written `nick!user@host`.
+    sender: string =>
+        if source.index_of('!') >= 0 then
+            source.substring(0, source.index_of('!'))
+        else
+            source
+        fi
+si
+
+parse(line: string) -> Message is
+    let rest mut = line
+    let source mut = ""
+
+    if rest.starts_with(":") then
+        let space = rest.index_of(' ')
+        source = rest.substring(1, space - 1)
+        rest = rest.substring(space + 1)
+    fi
+
+    let parameters = LIST[string]()
+    let trailing = rest.index_of(" :")
+
+    let head =
+        if trailing >= 0 then rest.substring(0, trailing) else rest fi
+
+    let words = head.split([' ']) |> filter(w => w.length > 0) |> list()
+
+    words |> skip(1) |> each(w => parameters.add(w))
+
+    if trailing >= 0 then
+        parameters.add(rest.substring(trailing + 2))
+    fi
+
+    Message(source, words[0], parameters)
+si
+
+// The next line from connection, or null once the other end stops
+// sending or the connection fails.
+next_line(connection: Tcp.Connection) -> Concurrency.Future[string?] is
+    let received = await connection.receive_line()
+
+    return if received? then received! else null fi
+si
+
+// One end of a connection to an IRC server, as a user or a bot sees it.
+class Client(nickname: string public, connection: Tcp.Connection) is
+    heard: LIST[string] public
+
+    init(..) is
+        heard = LIST()
+    si
+
+    send(line: string) -> Concurrency.Future is
+        await connection.send_line(line)!
+    si
+
+    // The next line from the server, or null once it stops sending.
+    receive() -> Concurrency.Future[string?] => next_line(connection)
+
+    // Signs on, answering the server's PING, and waits for its welcome.
+    register() -> Concurrency.Future is
+        await send("NICK {nickname}")
+        await send("USER {nickname} 0 * :{nickname}")
+
+        while let line = await receive() do
+            let message = parse(line)
+
+            if message.command =~ "PING" then
+                await send("PONG :{message.parameters[0]}")
+            elif message.command =~ "001" then
+                return
+            fi
+        od
+    si
+
+    // Joins channel, and waits for the server to say so.
+    join(channel: string) -> Concurrency.Future is
+        await send("JOIN {channel}")
+
+        while let line = await receive() do
+            let message = parse(line)
+
+            if message.command =~ "JOIN" /\ message.sender =~ nickname then
+                return
+            fi
+        od
+    si
+
+    say(channel: string, text: string) -> Concurrency.Future is
+        await send("PRIVMSG {channel} :{text}")
+    si
+
+    listen() -> Concurrency.Future is
+        if let line = await receive() then
+            heard.add(line)
+        fi
+    si
+
+    leave() is
+        connection.close()
+    si
+si
+
+sign_on(
+    port: int,
+    nickname: string,
+    channel: string
+) -> Concurrency.Future[Client] is
+    let client = Client(
+        nickname,
+        await Tcp.connect(Endpoint(Address.LOOPBACK, port))!
+    )
+
+    await client.register()
+    await client.join(channel)
+
+    return client
+si
+
+// Passes what is said in the channel on one server to the same channel
+// on the other, naming who said it.
+relay(from: Client, to: Client, channel: string) -> Concurrency.Future is
+    while let line = await from.receive() do
+        let message = parse(line)
+
+        if message.command =~ "PING" then
+            await from.send("PONG :{message.parameters[0]}")
+        elif
+            message.command =~ "PRIVMSG" /\ message.parameters[0] =~ channel
+        then
+            let text = message.parameters[1]
+
+            await to.say(channel, "<{message.sender}> {text}")
+        fi
+    od
+si
+
+// One client on each of the two servers, both in the same channel.
+class Gateway(east: Client, west: Client, channel: string) is
+    // Relays both ways until both servers stop.
+    run() -> Concurrency.Future is
+        let east_to_west = relay(east, west, channel)
+        let west_to_east = relay(west, east, channel)
+
+        await east_to_west
+        await west_to_east
+    si
+si
+
+open_gateway(
+    east_port: int,
+    west_port: int,
+    channel: string
+) -> Concurrency.Future[Gateway] is
+    let east = await sign_on(east_port, "gateway", channel)
+    let west = await sign_on(west_port, "gateway", channel)
+
+    return Gateway(east, west, channel)
+si
+
+// Two servers to connect, each the least of IRC that the gateway uses:
+// signing on, one channel, messages to it, PING and PONG.
+class Member(nickname: string public, connection: Tcp.Connection public) is
+    channels: LIST[string] public
+
+    init(..) is
+        channels = LIST()
+    si
+si
+
+class Server(name: string public, listener: Tcp.Listener) is
+    members: LIST[Member]
+
+    init(..) is
+        members = LIST()
+    si
+
+    port: int => listener.endpoint.port
+
+    start() is
+        Concurrency.detach(_door())
+    si
+
+    stop() is
+        listener.close()
+
+        for member in members |> list() do
+            member.connection.close()
+        od
+    si
+
+    _door() -> Concurrency.Future is
+        do
+            let accepted = await listener.accept()
+
+            if !accepted? then
+                return
+            fi
+
+            Concurrency.detach(_attend(accepted!))
+        od
+    si
+
+    _send(to: Member, line: string) -> Concurrency.Future is
+        // a member that has gone is dropped when its own read fails
+        let _ = await to.connection.send_line(line)
+    si
+
+    _attend(connection: Tcp.Connection) -> Concurrency.Future is
+        let nickname mut = ""
+        let named mut = false
+
+        while !named do
+            if let line = await next_line(connection) then
+                let message = parse(line)
+
+                if message.command =~ "NICK" then
+                    nickname = message.parameters[0]
+                elif message.command =~ "USER" then
+                    named = true
+                fi
+            else
+                return
+            fi
+        od
+
+        let member = Member(nickname, connection)
+
+        await _send(member, "PING :{name}")
+
+        if let pong = await next_line(connection) then
+            if !(parse(pong).command =~ "PONG") then
+                return
+            fi
+        fi
+
+        members.add(member)
+
+        await _send(member, ":{name} 001 {nickname} :welcome to {name}")
+
+        while let line = await next_line(connection) do
+            let message = parse(line)
+            let from = "{nickname}!{nickname}@{name}"
+
+            if message.command =~ "JOIN" then
+                let channel = message.parameters[0]
+
+                member.channels.add(channel)
+
+                for other in _in(channel) do
+                    await _send(other, ":{from} JOIN {channel}")
+                od
+            elif message.command =~ "PRIVMSG" then
+                let channel = message.parameters[0]
+                let text = message.parameters[1]
+
+                for other in _in(channel) |> filter(m => m != member) do
+                    await _send(other, ":{from} PRIVMSG {channel} :{text}")
+                od
+            elif message.command =~ "PING" then
+                await _send(member, "PONG :{message.parameters[0]}")
+            fi
+        od
+
+        members.remove(member)
+    si
+
+    // A copy: members can come and go at any await.
+    _in(channel: string) -> LIST[Member] =>
+        members |> filter(m => m.channels.contains(channel)) |> LIST()
+si
+
+open_server(name: string) -> Concurrency.Future[Server] is
+    let server = Server(
+        name,
+        await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
+    )
+
+    server.start()
+
+    return server
+si
+
+let channel = "#rosetta"
+
+let east = await open_server("east.example")
+let west = await open_server("west.example")
+
+let gateway = await open_gateway(east.port, west.port, channel)
+let relaying = gateway.run()
+
+let alice = await sign_on(east.port, "alice", channel)
+let bob = await sign_on(west.port, "bob", channel)
+
+await alice.say(channel, "hello from the east")
+await bob.listen()
+
+await bob.say(channel, "hello from the west")
+await alice.listen()
+
+alice.leave()
+bob.leave()
+
+east.stop()
+west.stop()
+
+await relaying
+
+for client in [alice, bob] do
+    write_line("{client.nickname} heard:")
+
+    client.heard |> each(line => write_line("  {line}"))
+od
