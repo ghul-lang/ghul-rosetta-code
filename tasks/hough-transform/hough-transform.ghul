@@ -31,7 +31,7 @@ let source = IMAGE.read("pentagon.png")
 let diagonal = sqrt(2.0) * size / 2.0
 let distances = int(2.0 * diagonal) + 1
 
-let votes = repeat(0, angles * distances) |> LIST()
+let votes = repeat(0) |> MATRIX(distances, angles)
 
 for y in 0..size do
     for x in 0..size do
@@ -44,34 +44,33 @@ for y in 0..size do
                 let rho = dx * cos(theta) + dy * sin(theta)
                 let r = int(round(rho + diagonal))
 
-                votes[r * angles + t] = votes[r * angles + t] + 1
+                votes[r, t] = votes[r, t] + 1
             od
         fi
     od
 od
 
-let most = votes |> reduce(0, int.max)
+let most = votes.elements |> reduce(0, int.max)
 
 let peaks = LIST[(theta: int, rho: int, votes: int)]()
-let remaining = LIST(votes)
+let remaining = votes.elements |> MATRIX(distances, angles)
 
 for _ in 0..5 do
-    let best =
-        0..remaining.count
-            |> reduce(0, (b, i) =>
-                if remaining[i] > remaining[b] then i else b fi
+    let (r, t) =
+        0..distances * angles
+            |> map(i => (r = i / angles, t = i % angles))
+            |> reduce((r = 0, t = 0), (b, c) =>
+                if remaining[c.r, c.t] > remaining[b.r, b.t] then c else b fi
             )
 
-    let r = best / angles, t = best % angles
-
-    peaks.add((t / 2, r - int(round(diagonal)), remaining[best]))
+    peaks.add((t / 2, r - int(round(diagonal)), remaining[r, t]))
 
     for dr in -12::12 do
         for dt in -12::12 do
             let rr = r + dr, tt = (t + dt + angles) % angles
 
             if rr >= 0 /\ rr < distances then
-                remaining[rr * angles + tt] = 0
+                remaining[rr, tt] = 0
             fi
         od
     od
@@ -88,7 +87,7 @@ let space = IMAGE(angles, distances)
 
 for r in 0..distances do
     for t in 0..angles do
-        let level = votes[r * angles + t] / double(most)
+        let level = votes[r, t] / double(most)
         let shade = ubyte(255.0 * sqrt(level))
 
         space.set_pixel(t, distances - 1 - r, shade, shade, shade)

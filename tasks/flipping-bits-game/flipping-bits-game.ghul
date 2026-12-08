@@ -6,24 +6,22 @@ let size = 3
 
 let source = Ghul.Random(20260909)
 
-fresh() -> LIST[int] => 0..size * size |> map(_ => source.next(2)) |> LIST()
+fresh() -> MATRIX_2[int] =>
+    0..size * size |> map(_ => source.next(2)) |> MATRIX(size, size)
 
-flip_row(board: LIST[int], row: int) is
+flip_row(board: MATRIX_2[int], row: int) is
     for column in 0..size do
-        board[row * size + column] = 1 - board[row * size + column]
+        board[row, column] = 1 - board[row, column]
     od
 si
 
-flip_column(board: LIST[int], column: int) is
+flip_column(board: MATRIX_2[int], column: int) is
     for row in 0..size do
-        board[row * size + column] = 1 - board[row * size + column]
+        board[row, column] = 1 - board[row, column]
     od
 si
 
-same(left: int[], right: int[]) -> bool =>
-    0..size * size |> all(cell => left[cell] == right[cell])
-
-show(caption: string, board: int[]) is
+show(caption: string, board: int[,]) is
     write_line(caption)
 
     let letters = 0..size |> map(c => "{char(int('a') + c)}")
@@ -31,7 +29,7 @@ show(caption: string, board: int[]) is
     write_line("   {letters |> join(" ")}")
 
     for row in 0..size do
-        let cells = 0..size |> map(column => "{board[row * size + column]}")
+        let cells = 0..size |> map(column => "{board[row, column]}")
 
         write_line("{row + 1}  {cells |> join(" ")}")
     od
@@ -43,7 +41,7 @@ let target = fresh()
 
 let board = fresh()
 
-while same(board, target) do
+while board =~ target do
     flip_row(board, source.next(size))
 od
 
@@ -51,7 +49,7 @@ show("target", target)
 
 let moves mut = 0
 
-while !same(board, target) do
+while board !~ target do
     show("board after {moves} moves", board)
 
     write("move: ")
@@ -80,6 +78,6 @@ od
 
 show("board after {moves} moves", board)
 
-if same(board, target) then
+if board =~ target then
     write_line("solved in {moves} moves")
 fi

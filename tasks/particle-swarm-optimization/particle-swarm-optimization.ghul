@@ -95,20 +95,16 @@ draw(problem: PROBLEM, found: (best: V2, particles: PARTICLE[])) is
             problem.high.y - span.y * (row + 0.5) / size
         )
 
-    let values = LIST()
+    let values =
+        {problem.f(at(column, row)) for row in 0..size for column in 0..size}
+            |> MATRIX(size, size)
+
+    let low = values.elements |> reduce(values[0, 0], (a, b) => min(a, b))
+    let high = values.elements |> reduce(values[0, 0], (a, b) => max(a, b))
 
     for row in 0..size do
         for column in 0..size do
-            values.add(problem.f(at(column, row)))
-        od
-    od
-
-    let low = values |> reduce(values[0], (a, b) => min(a, b))
-    let high = values |> reduce(values[0], (a, b) => max(a, b))
-
-    for row in 0..size do
-        for column in 0..size do
-            let t = (values[row * size + column] - low) / (high - low)
+            let t = (values[row, column] - low) / (high - low)
             let s = sqrt(t)
 
             image.set_pixel(

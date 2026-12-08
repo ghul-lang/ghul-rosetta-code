@@ -32,7 +32,7 @@ around_x(p: Vector, angle: double) -> Vector => (
 seen(p: Vector, turn: double) -> Vector => around_x(around_y(p, turn), tilt)
 
 draw_ring(image: IMAGE, turn: double) is
-    let nearest = repeat(-9.0) |> VECTOR(width * height)
+    let nearest = repeat(-9.0) |> MATRIX(height, width)
 
     for frame in 0..720 do
         for around in 0..160 do
@@ -54,11 +54,11 @@ draw_ring(image: IMAGE, turn: double) is
             let column = int(width / 2.0 + scale * point.x)
             let row = int(110.0 - scale * point.y)
 
-            if point.z > nearest[row * width + column] then
+            if point.z > nearest[row, column] then
                 let body = 0.2 + 0.8 * max(0.0, normal ⋅ light)
                 let shine = max(0.0, normal ⋅ highlight) ** 24.0 * 255.0
 
-                nearest[row * width + column] = point.z
+                nearest[row, column] = point.z
 
                 image.color(
                     ubyte(min(255.0, 255.0 * body + shine)),

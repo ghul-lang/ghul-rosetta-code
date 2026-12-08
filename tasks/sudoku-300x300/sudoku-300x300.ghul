@@ -34,24 +34,24 @@ let puzzle =
 
 solve(clues: int[]) -> int[] is
     let grid = clues |> LIST()
-    let in_row = repeat(false) |> VECTOR(size * size)
-    let in_column = repeat(false) |> VECTOR(size * size)
-    let in_box = repeat(false) |> VECTOR(size * size)
+    let in_row = repeat(false) |> MATRIX(size, size)
+    let in_column = repeat(false) |> MATRIX(size, size)
+    let in_box = repeat(false) |> MATRIX(size, size)
 
     place(at: int, value: int) is
         grid[at] = value
-        in_row[at / size * size + value - 1] = true
-        in_column[at % size * size + value - 1] = true
-        in_box[box_of(at / size, at % size) * size + value - 1] = true
+        in_row[at / size, value - 1] = true
+        in_column[at % size, value - 1] = true
+        in_box[box_of(at / size, at % size), value - 1] = true
     si
 
     fill_single(at: int) -> bool is
         let options =
             1::size
                 |> filter(value =>
-                    !in_row[at / size * size + value - 1] /\
-                    !in_column[at % size * size + value - 1] /\
-                    !in_box[box_of(at / size, at % size) * size + value - 1]
+                    !in_row[at / size, value - 1] /\
+                    !in_column[at % size, value - 1] /\
+                    !in_box[box_of(at / size, at % size), value - 1]
                 )
                 |> list()
 

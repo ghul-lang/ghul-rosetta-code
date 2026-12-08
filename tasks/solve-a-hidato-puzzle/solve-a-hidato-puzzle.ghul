@@ -29,15 +29,15 @@ let board =
             else int.parse(cell)
             fi
         )
-        |> LIST()
+        |> MATRIX(rows, columns)
 
-let given = SET(board |> filter(* > 0))
+let given = SET(board.elements |> filter(* > 0))
 let last = given |> reduce(0, (a, b) => max(a, b))
 
 at(row: int, column: int) -> int =>
     if row < 0 \/ row >= rows \/ column < 0 \/ column >= columns then
         hole
-    else board[row * columns + column]
+    else board[row, column]
     fi
 
 place(row: int, column: int, n: int) -> bool is
@@ -53,11 +53,11 @@ place(row: int, column: int, n: int) -> bool is
     fi
 
     if n == last then
-        board[row * columns + column] = n
+        board[row, column] = n
         return true
     fi
 
-    board[row * columns + column] = n
+    board[row, column] = n
 
     for dr in -1::1 do
         for dc in -1::1 do
@@ -69,7 +69,7 @@ place(row: int, column: int, n: int) -> bool is
         od
     od
 
-    board[row * columns + column] = square
+    board[row, column] = square
     false
 si
 
@@ -93,7 +93,7 @@ si
 show()
 write_line()
 
-let start = board |> find_index(* == 1)!
+let start = board.elements |> find_index(* == 1)!
 
 if place(start / columns, start % columns, 1) then
     show()
