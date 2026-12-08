@@ -1,1 +1,0 @@
-The ghūl compiler is written in ghūl (https://github.com/ghul-lang/ghul), and each release compiles the next. The program below is a compiler in miniature: it compiles arithmetic to stack-machine code and runs it.
