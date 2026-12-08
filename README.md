@@ -144,9 +144,10 @@ The tests assert the program's output only. There are deliberately no IL snapsho
 with no `il.expected` has its IL ignored.
 
 Every program also builds and passes as a native executable unless `llvm-exempt.txt` lists it,
-with what it needs. Native builds are compiled for the llvm target against the ghul-runtime library's sources and, for a task that draws, ghul-raster, and
-for one that runs its tests with ghul.testing, ghul-testing, each taken from `libraries/` or else checked out beside this repository, and linked with the
-`ghul-llvm` on the `PATH` or named by `GHUL_LLVM`:
+with what it needs. Native builds are compiled for the llvm target against the ghul-runtime
+library's sources and, for a task that draws, ghul-raster, and for one that runs its tests with
+ghul.testing, ghul-testing, each taken from `libraries/` or else checked out beside this
+repository, and linked with the `ghul-llvm` on the `PATH` or named by `GHUL_LLVM`:
 
 ```sh
 dotnet ghul-test --config llvm $(scripts/llvm-tasks.sh)
