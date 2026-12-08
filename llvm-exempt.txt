@@ -1,0 +1,88 @@
+# Programs that don't build or pass as native executables for the llvm
+# target, one a line: the program's id in the index, then what it needs.
+# Every other program is native: the index marks it so, and
+# scripts/llvm-tasks.sh lists it for `dotnet ghul-test --config llvm`.
+# A new program needs no line here.
+#
+# Remove a line when its program passes on llvm.
+
+# The core library does not have the .NET API the solution uses.
+call-a-foreign-language-function       DllImport, Marshal
+call-a-function-in-a-shared-library    NativeLibrary
+date-manipulation                      TimeZoneInfo
+determine-if-only-one-instance-is-running  FileMode, FileShare
+execute-a-system-command               ProcessStartInfo
+file-modification-time                 File.get_last_write_time_utc
+find-limit-of-recursion                RuntimeHelpers
+fork                                   Process
+get-system-command-output              Process
+handle-a-signal                        PosixSignalRegistration
+holidays-related-to-easter             JulianCalendar
+hostname                               Dns.get_host_name
+introspection                          System.Reflection
+joystick-position                      BinaryReader
+make-a-backup-file                     File.create_symbolic_link
+memory-allocation                      Marshal
+memory-layout-of-a-data-structure      Marshal
+multiton                               Monitor, Tasks.Parallel
+natural-sorting                        string normalization
+object-serialization                   System.Text.Json
+parallel-brute-force                   Tasks.Parallel
+parse-an-ip-address                    System.Net.IPAddress
+program-name                           Environment.get_command_line_args
+secure-temporary-file                  FileStream
+stack-traces                           System.Diagnostics.StackTrace
+szymanskis-algorithm                   Interlocked, Thread
+time-a-function                        Process.get_current_process
+unicode-strings                        string normalization
+vidir                                  Path.get_temp_file_name
+
+# System.Net's clients and listeners, which the core library does not
+# have: it has Net instead.
+distributed-programming                HttpListener, HttpClient
+ftp                                    TcpListener
+hello-world-web-server/02-a-socket-server  TcpListener, TcpClient
+http                                   HttpClient, HttpListener
+https                                  HttpClient
+https-authenticated                    HttpClient
+https-client-authenticated             HttpClient
+mac-vendor-lookup                      HttpClient
+retrieve-and-search-chat-history       HttpListener
+rosetta-code-count-examples            HttpClient, System.Text.Json
+rosetta-code-find-unimplemented-tasks  HttpClient, System.Text.Json
+rosetta-code-rank-languages-by-number-of-users  HttpListener
+rosetta-code-rank-languages-by-popularity  HttpListener
+send-email                             System.Net.Mail
+soap                                   HttpListener
+url-shortener                          HttpListener, System.Text.Json
+web-scraping                           HttpClient, HttpListener
+
+# System.Xml, which the core library does not have.
+process-smil-directives-in-xml-data    System.Xml.Linq
+xml-dom-serialization                  System.Xml
+xml-input                              System.Xml.Linq
+xml-output                             System.Xml.Linq
+xml-validation                         System.Xml.Schema
+xml-xpath                              System.Xml.Linq
+
+# decimal, which the llvm target does not represent.
+calculating-the-value-of-e             a decimal field
+hickerson-series-of-almost-integers    decimal(int)
+literals-floating-point                decimal literals
+test-integerness                       decimal.truncate
+variable-size-get                      size_of[decimal]
+variable-size-set                      decimal.min_value
+
+# Reflection over a class, which an llvm build gives only with --rtti.
+reflection-list-methods                --rtti
+
+# A project the llvm build does not take.
+executable-library/02-a-program-using-it  AdditionalProperties on ProjectReference
+hello-world-web-server/01-an-asp-net-service  Sdk Microsoft.NET.Sdk.Web
+parameterized-sql-statement            Microsoft.Data.Sqlite
+sql-based-authentication               Microsoft.Data.Sqlite
+table-creation-postal-addresses        Microsoft.Data.Sqlite
+
+# Output that differs on llvm.
+show-the-epoch                         DateTimeKind prints UTC, not Utc
+thiele-s-interpolation-formula         core trig differs from glibc by 1 ulp

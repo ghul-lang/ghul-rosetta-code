@@ -67,7 +67,7 @@ namespace Rosetta is
         _section: SECTION
         _published: MAP[string, string]
         _wasm_exempt: SET[string]
-        _native: SET[string]
+        _native_exempt: SET[string]
         _commit: string?
 
         problems: LIST[string] => _problems
@@ -84,7 +84,7 @@ namespace Rosetta is
             _section = SECTION(root)
             _published = MAP[string, string]()
             _wasm_exempt = wasm_exempt(root)
-            _native = native_passing(root)
+            _native_exempt = native_exempt(root)
 
             for entry in LEDGER(IO.Path.combine(root, "ledger")).entries() do
                 if let slug = entry.slug, hash = entry.published_hash then
@@ -270,7 +270,7 @@ namespace Rosetta is
                 writer.write_string_value("wasm")
             fi
 
-            if parts |> any(p => _native.contains(p.id)) then
+            if parts |> any(p => !_native_exempt.contains(p.id)) then
                 writer.write_string_value("native")
             fi
 
@@ -308,7 +308,7 @@ namespace Rosetta is
                 writer.write_boolean("input", part.input)
                 write_strings(writer, "images", part.images)
                 writer.write_boolean("wasm", runs_on_wasm(part))
-                writer.write_boolean("native", _native.contains(part.id))
+                writer.write_boolean("native", !_native_exempt.contains(part.id))
 
                 writer.write_start_array("files")
 
@@ -349,13 +349,20 @@ namespace Rosetta is
         runs_on_wasm(part: INDEX_PART) -> bool => part.playground /\ !_wasm_exempt.contains(part.id)
 
         // The programs wasm-exempt.txt and wasm-never.txt list as not
-        // running correctly when compiled for WebAssembly, by part id: the
-        // first word of each line, with anything after a # ignored. A
-        // missing file lists none.
-        wasm_exempt(root: string) -> SET[string] is
-            let exempt = SET[string]()
+        // running correctly when compiled for WebAssembly, by part id.
+        wasm_exempt(root: string) -> SET[string] =>
+            listed(root, ["wasm-exempt.txt", "wasm-never.txt"])
 
-            for list in ["wasm-exempt.txt", "wasm-never.txt"] do
+        // The programs llvm-exempt.txt lists as not building or passing as
+        // native executables, by part id. Every other program does.
+        native_exempt(root: string) -> SET[string] => listed(root, ["llvm-exempt.txt"])
+
+        // The part ids the given lists name: the first word of each line,
+        // with anything after a # ignored. A missing file lists none.
+        listed(root: string, lists: string[]) -> SET[string] is
+            let ids = SET[string]()
+
+            for list in lists do
                 let file = IO.Path.combine(root, list)
 
                 if IO.File.exists(file) then
@@ -365,33 +372,13 @@ namespace Rosetta is
                         let words = text.split([' ', '\t'], Text.StringSplitOptions.REMOVE_EMPTY_ENTRIES)
 
                         if words.count > 0 then
-                            exempt.add(words[0])
+                            ids.add(words[0])
                         fi
                     od
                 fi
             od
 
-            return exempt
-        si
-
-        // The programs llvm-tasks.txt lists as building and passing as native
-        // executables, by part id: the file names each by its path, which is
-        // the id under tasks/. None when there is no such file.
-        native_passing(root: string) -> SET[string] is
-            let passing = SET[string]()
-            let file = IO.Path.combine(root, "llvm-tasks.txt")
-
-            if IO.File.exists(file) then
-                for line in IO.File.read_all_lines(file) do
-                    let path = line.trim()
-
-                    if path.starts_with("tasks/") then
-                        passing.add(path.substring("tasks/".length))
-                    fi
-                od
-            fi
-
-            return passing
+            return ids
         si
 
         write_strings(writer: Utf8JsonWriter, name: string, values: LIST[string]) is
