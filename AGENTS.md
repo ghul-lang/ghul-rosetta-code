@@ -305,8 +305,10 @@ so a fold over numbers takes a function literal, or `sum()`.
 A rectangular grid of values is a `T[,]`, not a list of lists and not a flat list indexed
 `row * width + column`. `m[row, column]` reads a cell; iterating `m` gives its rows, `m.columns` its
 columns, `m.transpose` the transpose (a view, not a copy) and `m.elements` every cell in row order.
-`write_line(m)` prints its elements. A literal needs its type written,
-`let m: double[,] = [[1.0, 2.0], [3.0, 4.0]]`, unless it is passed straight to a `T[,]` parameter.
+`write_line(m)` prints its elements. Write a matrix as a matrix literal, where `;` ends a row:
+`let m = [1.0, 2.0; 3.0, 4.0]` is a `double[,]` with no annotation. One written over several lines
+puts one row on each. A nested literal of rows, `[[1.0, 2.0], [3.0, 4.0]]`, is a list of lists
+unless a `T[,]` is expected of it, so don't use it for a matrix.
 `repeat(x) |> MATRIX(rows, columns)` makes one to fill in, `cells |> MATRIX(rows, columns)` one
 from a sequence in row order, and `rows |> MATRIX()` one from a pipe of rows. `T[,]` has no assigning
 indexer, so a grid that is written to is a `MATRIX_2[T]`; a function that only reads one takes
