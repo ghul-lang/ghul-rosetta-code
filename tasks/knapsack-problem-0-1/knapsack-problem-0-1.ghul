@@ -2,22 +2,21 @@ use default
 
 use ITEM = (name: string, weight: int, value: int)
 
-best_value(items: ITEM[], limit: int) -> int[][] is
-    let table =
-        0::items.count |> map(_ => repeat(0, limit + 1) |> LIST()) |> list()
+best_value(items: ITEM[], limit: int) -> int[,] is
+    let table = repeat(0) |> MATRIX(items.count + 1, limit + 1)
 
     for at in 0..items.count do
         let item = items[at]
 
         for capacity in 0::limit do
-            let without = table[at][capacity]
+            let without = table[at, capacity]
 
-            table[at + 1][capacity] =
+            table[at + 1, capacity] =
                 if item.weight > capacity then
                     without
                 else
                     let taken =
-                        table[at][capacity - item.weight] + item.value
+                        table[at, capacity - item.weight] + item.value
 
                     if taken > without then
                         taken
@@ -39,7 +38,7 @@ packed(items: ITEM[], limit: int) -> ITEM{} is
     let capacity mut = limit
 
     while at > 0 do
-        if table[at][capacity] != table[at - 1][capacity] then
+        if table[at, capacity] != table[at - 1, capacity] then
             let item = items[at - 1]
 
             chosen.add(item)

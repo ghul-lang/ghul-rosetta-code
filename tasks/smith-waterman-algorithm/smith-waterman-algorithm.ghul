@@ -11,19 +11,16 @@ highest(values: int[]) -> int =>
             if value > best then value else best fi
         )
 
-matrix(first: string, second: string) -> int[][] is
-    let scores =
-        0::first.length
-            |> map(_ => repeat(0, second.length + 1) |> LIST())
-            |> list()
+matrix(first: string, second: string) -> int[,] is
+    let scores = repeat(0) |> MATRIX(first.length + 1, second.length + 1)
 
     for i in 1::first.length do
         for j in 1::second.length do
-            scores[i][j] = highest([
+            scores[i, j] = highest([
                 0,
-                scores[i - 1][j - 1] + score(first[i - 1], second[j - 1]),
-                scores[i - 1][j] + gap(),
-                scores[i][j - 1] + gap()
+                scores[i - 1, j - 1] + score(first[i - 1], second[j - 1]),
+                scores[i - 1, j] + gap(),
+                scores[i, j - 1] + gap()
             ])
         od
     od
@@ -31,13 +28,13 @@ matrix(first: string, second: string) -> int[][] is
     return scores
 si
 
-best_cell(scores: int[][]) -> (row: int, column: int) is
+best_cell(scores: int[,]) -> (row: int, column: int) is
     let row mut = 0
     let column mut = 0
 
     for i in 0..scores.count do
         for j in 0..scores[i].count do
-            if scores[i][j] > scores[row][column] then
+            if scores[i, j] > scores[row, column] then
                 row = i
                 column = j
             fi
@@ -47,7 +44,7 @@ best_cell(scores: int[][]) -> (row: int, column: int) is
     return (row, column)
 si
 
-trace(first: string, second: string, scores: int[][]) -> (
+trace(first: string, second: string, scores: int[,]) -> (
     a_aligned: string,
     b_aligned: string,
     path: string
@@ -61,19 +58,19 @@ trace(first: string, second: string, scores: int[][]) -> (
     let bottom = LIST()
     let cells = LIST()
 
-    while i > 0 /\ j > 0 /\ scores[i][j] > 0 do
+    while i > 0 /\ j > 0 /\ scores[i, j] > 0 do
         cells.add("({i},{j})")
 
         let diagonal =
-            scores[i - 1][j - 1] + score(first[i - 1], second[j - 1])
+            scores[i - 1, j - 1] + score(first[i - 1], second[j - 1])
 
-        if scores[i][j] == diagonal then
+        if scores[i, j] == diagonal then
             top.add(first[i - 1])
             bottom.add(second[j - 1])
 
             i = i - 1
             j = j - 1
-        elif scores[i][j] == scores[i - 1][j] + gap() then
+        elif scores[i, j] == scores[i - 1, j] + gap() then
             top.add(first[i - 1])
             bottom.add('-')
 
@@ -103,7 +100,7 @@ show(first: string, second: string) is
     let (a_aligned, b_aligned, path) = trace(first, second, scores)
 
     write_line("sequences: {first} and {second}")
-    write_line("highest score: {scores[row][column]}")
+    write_line("highest score: {scores[row, column]}")
     write_line("aligned: {a_aligned}")
     write_line("         {b_aligned}")
     write_line("path: {path}")

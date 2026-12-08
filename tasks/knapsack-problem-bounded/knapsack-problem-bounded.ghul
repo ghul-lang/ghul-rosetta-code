@@ -28,18 +28,17 @@ let capacity = 400
 
 let copies = items |> flat_map(item => repeat(item, item.pieces)) |> list()
 
-let best =
-    0::copies.count |> map(_ => repeat(0, capacity + 1) |> LIST()) |> list()
+let best = repeat(0) |> MATRIX(copies.count + 1, capacity + 1)
 
 for at in 0..copies.count do
     let copy = copies[at]
 
     for room in 0::capacity do
-        let without = best[at][room]
+        let without = best[at, room]
 
-        best[at + 1][room] =
+        best[at + 1, room] =
             if room >= copy.weight then
-                max(without, best[at][room - copy.weight] + copy.value)
+                max(without, best[at, room - copy.weight] + copy.value)
             else
                 without
             fi
@@ -53,7 +52,7 @@ for back in 0..copies.count do
     let at = copies.count - 1 - back
     let copy = copies[at]
 
-    if best[at + 1][room] != best[at][room] then
+    if best[at + 1, room] != best[at, room] then
         let already =
             if counts.contains_key(copy.name) then
                 counts[copy.name]
@@ -74,6 +73,6 @@ for entry in packed do
 od
 
 let total_weight = capacity - room
-let total_value = best[copies.count][capacity]
+let total_value = best[copies.count, capacity]
 
 write_line("Total weight: {total_weight} Value: {total_value}")

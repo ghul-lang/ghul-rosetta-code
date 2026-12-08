@@ -2,8 +2,8 @@ use default
 
 optimal_order(dims: long[]) -> (cost: long, order: string) is
     let n = dims.count - 1
-    let cost = 0..n |> map(_ => repeat(0L, n) |> LIST()) |> list()
-    let split = 0..n |> map(_ => repeat(0, n) |> LIST()) |> list()
+    let cost = repeat(0L) |> MATRIX(n, n)
+    let split = repeat(0) |> MATRIX(n, n)
 
     for length in 2::n do
         for i in 0::n - length do
@@ -13,12 +13,12 @@ optimal_order(dims: long[]) -> (cost: long, order: string) is
                 i..j
                     |> map(k =>
                         let product = dims[i] * dims[k + 1] * dims[j + 1] in
-                        (cost[i][k] + cost[k + 1][j] + product, k)
+                        (cost[i, k] + cost[k + 1, j] + product, k)
                     )
                     |> min_by((c, _) => c)!
 
-            cost[i][j] = best
-            split[i][j] = at
+            cost[i, j] = best
+            split[i, j] = at
         od
     od
 
@@ -26,10 +26,10 @@ optimal_order(dims: long[]) -> (cost: long, order: string) is
         if i == j then
             "A{i + 1}"
         else
-            "({order(i, split[i][j])}{order(split[i][j] + 1, j)})"
+            "({order(i, split[i, j])}{order(split[i, j] + 1, j)})"
         fi
 
-    (cost[0][n - 1], order(0, n - 1))
+    (cost[0, n - 1], order(0, n - 1))
 si
 
 let lists = [

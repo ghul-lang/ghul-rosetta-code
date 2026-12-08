@@ -1,18 +1,18 @@
 use default
 
-cholesky(a: double[][]) -> double[][] is
+cholesky(a: double[,]) -> double[,] is
     let size = a.count
-    let l = 0..size |> map(_ => repeat(0.0, size) |> LIST()) |> list()
+    let l = repeat(0.0) |> MATRIX(size, size)
 
     for i in 0..size do
         for k in 0::i do
-            let overlap = 0..k |> sum_by(j => l[i][j] * l[k][j])
+            let overlap = 0..k |> sum_by(j => l[i, j] * l[k, j])
 
-            l[i][k] =
+            l[i, k] =
                 if i == k then
-                    sqrt(a[i][i] - overlap)
+                    sqrt(a[i, i] - overlap)
                 else
-                    (a[i][k] - overlap) / l[k][k]
+                    (a[i, k] - overlap) / l[k, k]
                 fi
         od
     od
@@ -20,7 +20,7 @@ cholesky(a: double[][]) -> double[][] is
     return l
 si
 
-show(a: double[][]) is
+show(a: double[,]) is
     for row in a do
         write_line(row |> map(value => "{value,10:F5}") |> join(""))
     od

@@ -1,4 +1,5 @@
 use default
+use Ghul.LinearAlgebra
 
 use Node = (row: int, col: int)
 
@@ -11,45 +12,10 @@ neighbours(node: Node) -> Node{} =>
 
 index_of(node: Node) -> int => node.row * size + node.col
 
-solve(matrix: LIST[LIST[double]], rhs: LIST[double]) -> double[] is
-    let n = rhs.count
-
-    for column in 0..n do
-        let pivot = (column..n) |> max_by(row => abs(matrix[row][column]))!
-
-        (matrix[column], matrix[pivot]) = (matrix[pivot], matrix[column])
-        (rhs[column], rhs[pivot]) = (rhs[pivot], rhs[column])
-
-        for row in column + 1..n do
-            let factor = matrix[row][column] / matrix[column][column]
-
-            if factor != 0.0 then
-                for k in column..n do
-                    matrix[row][k] =
-                        matrix[row][k] - factor * matrix[column][k]
-                od
-
-                rhs[row] = rhs[row] - factor * rhs[column]
-            fi
-        od
-    od
-
-    let result = repeat(0.0, n) |> LIST()
-
-    for row in (0..n) |> reverse() do
-        let known = (row + 1..n) |> sum_by(k => matrix[row][k] * result[k])
-
-        result[row] = (rhs[row] - known) / matrix[row][row]
-    od
-
-    return result
-si
-
 resistance(a: Node, b: Node) -> double is
     let count = size * size
-    let matrix =
-        (0..count) |> map(_ => repeat(0.0, count) |> LIST()) |> LIST()
-    let current = repeat(0.0, count) |> LIST()
+    let matrix = repeat(0.0) |> MATRIX(count, count)
+    let current = repeat(0.0) |> VECTOR(count)
 
     for row in 0..size do
         for col in 0..size do
@@ -57,11 +23,11 @@ resistance(a: Node, b: Node) -> double is
             let i = index_of(node)
 
             if node =~ b then
-                matrix[i][i] = 1.0
+                matrix[i, i] = 1.0
             else
                 for other in neighbours(node) do
-                    matrix[i][i] = matrix[i][i] + 1.0
-                    matrix[i][index_of(other)] = -1.0
+                    matrix[i, i] = matrix[i, i] + 1.0
+                    matrix[i, index_of(other)] = -1.0
                 od
             fi
         od

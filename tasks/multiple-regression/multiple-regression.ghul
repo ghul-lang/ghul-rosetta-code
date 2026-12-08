@@ -1,55 +1,8 @@
 use default
+use Ghul.LinearAlgebra
 
-use Matrix = double[][]
-
-transpose(m: Matrix) -> Matrix =>
-    0..m[0].count
-        |> map(c => 0..m.count |> map(r => m[r][c]) |> list())
-        |> list()
-
-*(a: Matrix, b: Matrix) -> Matrix =>
-    0..a.count
-        |> map(r =>
-            0..b[0].count
-                |> map(c => 0..b.count |> sum_by(k => a[r][k] * b[k][c]))
-                |> list()
-        )
-        |> list()
-
-solve(a: Matrix, b: double[]) -> double{} is
-    let n = b.count
-
-    let rows = 0..n |> map(i => a[i] ++ [b[i]] |> LIST()) |> LIST()
-
-    for k in 0..n do
-        let pivot = k..n |> max_by(i => abs(rows[i][k]))!
-        (rows[k], rows[pivot]) = (rows[pivot], rows[k])
-
-        for i in k + 1..n do
-            let factor = rows[i][k] / rows[k][k]
-
-            for j in k::n do
-                rows[i][j] = rows[i][j] - factor * rows[k][j]
-            od
-        od
-    od
-
-    let x = repeat(0.0, n) |> LIST()
-
-    for k in 0..n |> reverse() do
-        let known = k + 1..n |> sum_by(j => rows[k][j] * x[j])
-        x[k] = (rows[k][n] - known) / rows[k][k]
-    od
-
-    x
-si
-
-regress(y: double[], x: Matrix) -> double{} =>
-    let
-        xt = transpose(x),
-        xty = xt * (y |> map(v => [v]) |> list())
-    in
-        solve(xt * x, xty |> map(row => row[0]) |> list())
+regress(y: double[], x: double[,]) -> double[] =>
+    let xt = x.transpose in solve(xt * x, xt * y)
 
 let heights = [
     1.47, 1.50, 1.52, 1.55, 1.57, 1.60, 1.63, 1.65, 1.68,
@@ -61,7 +14,7 @@ let weights = [
     63.11, 64.47, 66.28, 68.10, 69.92, 72.19, 74.46
 ]
 
-let x = heights |> map(h => [1.0, h, h * h]) |> list()
+let x = heights |> map(h => [1.0, h, h * h]) |> MATRIX()
 
 let beta = regress(weights, x)
 

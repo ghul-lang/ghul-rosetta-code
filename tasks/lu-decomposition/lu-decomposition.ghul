@@ -1,18 +1,7 @@
 use default
+use Ghul.LinearAlgebra
 
 use Matrix = double[,]
-
-*(a: Matrix, b: Matrix) -> Matrix =>
-    let
-        (rows, inner) = a.lengths,
-        (_, columns) = b.lengths
-    in
-        0..rows
-            |> flat_map(i =>
-                0..columns
-                    |> map(j => 0..inner |> sum_by(k => a[i, k] * b[k, j]))
-            )
-            |> ARRAY_2(rows, columns)
 
 square(n: int, cell: (int, int) -> double) -> MATRIX_2[double] =>
     0..n |> flat_map(i => 0..n |> map(cell(i, *))) |> MATRIX(n, n)

@@ -1,18 +1,11 @@
 use default
+use Ghul.LinearAlgebra
 
-characteristic_polynomial(m: double[][]) -> double[] =>
-    let
-        trace = m[0][0] + m[1][1] + m[2][2],
-        minors =
-            (m[0][0] * m[1][1] - m[0][1] * m[1][0]) +
-            (m[0][0] * m[2][2] - m[0][2] * m[2][0]) +
-            (m[1][1] * m[2][2] - m[1][2] * m[2][1]),
-        determinant =
-            m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
-            m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
-            m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
-    in
-        [1.0, 0.0 - trace, minors, 0.0 - determinant]
+// The coefficients of det(λI - m) for a 3 × 3 matrix: the middle one is
+// the sum of the principal 2 × 2 minors, (tr(m)² - tr(m²)) / 2.
+characteristic_polynomial(m: double[,]) -> double[] =>
+    let t = trace(m) in
+    [1.0, 0.0 - t, (t * t - trace(m * m)) / 2.0, 0.0 - determinant(m)]
 
 evaluate(coefficients: double[], x: complex) -> complex =>
     coefficients |> reduce(complex.zero, (total, c) => total * x + c)
@@ -62,7 +55,7 @@ show(z: complex) -> string =>
 
 let r = 1.0 / sqrt(2.0)
 
-let matrices = [
+let matrices: double[,][] = [
     [[1.0, -1.0, 0.0], [0.0, 1.0, 1.0], [0.0, 0.0, 1.0]],
     [[-2.0, -4.0, 2.0], [-2.0, 1.0, 2.0], [4.0, 2.0, 5.0]],
     [[1.0, -1.0, 0.0], [0.0, 1.0, -1.0], [0.0, 0.0, 1.0]],

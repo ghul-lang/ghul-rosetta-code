@@ -1,50 +1,17 @@
 use default
+use Ghul.LinearAlgebra
 
-power_sum(xs: double[], k: int) -> double => xs |> sum_by(pow(*, cast(k)))
-
-moment(xs: double[], ys: double[], k: int) -> double =>
-    zip(xs, ys) |> sum_by((x, y) => y * pow(x, cast(k)))
-
-solve(a: LIST[LIST[double]], b: LIST[double]) -> double{} is
-    let n = b.count
-
-    for column in 0..n do
-        let pivot = (column..n) |> max_by(row => abs(a[row][column]))!
-
-        (a[column], a[pivot]) = (a[pivot], a[column])
-        (b[column], b[pivot]) = (b[pivot], b[column])
-
-        for row in column + 1..n do
-            let factor = a[row][column] / a[column][column]
-
-            for k in column..n do
-                a[row][k] = a[row][k] - factor * a[column][k]
-            od
-
-            b[row] = b[row] - factor * b[column]
-        od
-    od
-
-    let solution = repeat(0.0, n) |> LIST()
-
-    for row in (0..n) |> reverse() do
-        let known = (row + 1..n) |> sum_by(k => a[row][k] * solution[k])
-
-        solution[row] = (b[row] - known) / a[row][row]
-    od
-
-    return solution |> list()
-si
-
-fit(xs: double[], ys: double[], degree: int) -> double{} =>
-    solve(
-        (0::degree)
-            |> map(i =>
-                (0::degree) |> map(j => power_sum(xs, i + j)) |> LIST()
-            )
-            |> LIST(),
-        (0::degree) |> map(moment(xs, ys, *)) |> LIST()
-    )
+// Least squares through the normal equations: with one row of powers of x
+// per point, the coefficients c solve (Xᵀ X) c = Xᵀ y.
+fit(xs: double[], ys: double[], degree: int) -> double[] =>
+    let
+        powers =
+            xs
+                |> map(x => 0::degree |> map(k => pow(x, k)) |> list())
+                |> MATRIX(),
+        transposed = powers.transpose
+    in
+        solve(transposed * powers, transposed * ys)
 
 let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]
 let y = [

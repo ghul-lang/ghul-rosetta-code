@@ -5,9 +5,8 @@ let headings = [
     (down = 0, across = -1), (down = -1, across = 0)
 ]
 
-spiral(size: int) -> int[]{} is
-    let grid =
-        0..size |> map(_ => LIST(0..size |> map(column => -1))) |> list()
+spiral(size: int) -> int[,] is
+    let grid = repeat(-1) |> MATRIX(size, size)
 
     let free =
         (row, column) =>
@@ -15,14 +14,14 @@ spiral(size: int) -> int[]{} is
             row < size /\
             column >= 0 /\
             column < size /\
-            grid[row][column] < 0
+            grid[row, column] < 0
 
     let row mut = 0
     let column mut = 0
     let heading mut = 0
 
     for n in 0..size * size do
-        grid[row][column] = n
+        grid[row, column] = n
 
         let ahead = headings[heading]
 
