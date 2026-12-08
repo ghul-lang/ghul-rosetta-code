@@ -32,7 +32,9 @@ onward(square: Square) -> Square{} =>
             file = square.file + leap.file,
             rank = square.rank + leap.rank
         ))
-        |> filter(next => inside(next) /\ visit_order[next.rank, next.file] == 0)
+        |> filter(next =>
+            inside(next) /\ visit_order[next.rank, next.file] == 0
+        )
 
 let tour = LIST([start])
 
@@ -60,11 +62,7 @@ for row in 0..size do
     let rank = size - 1 - row
 
     write_line(
-        (0..size)
-            |> map(file =>
-                "{visit_order[rank, file],3}"
-            )
-            |> join("")
+        (0..size) |> map(file => "{visit_order[rank, file],3}") |> join("")
     )
 od
 

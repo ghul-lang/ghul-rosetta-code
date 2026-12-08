@@ -6,7 +6,11 @@ let columns = 8
 use Grid = int[,]
 
 parse(lines: string[]) -> Grid =>
-    MATRIX(lines |> map(line => line |> map(c => int(c - '0')) |> list()) |> list())
+    MATRIX(
+        lines
+            |> map(line => line |> map(c => int(c - '0')) |> list())
+            |> list()
+    )
 
 solve(grid: Grid) -> int[]? is
     let partner = repeat(-1, rows * columns) |> LIST()

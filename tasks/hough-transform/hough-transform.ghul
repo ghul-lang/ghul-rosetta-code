@@ -59,8 +59,14 @@ for _ in 0..5 do
     let (r, t) =
         0..distances * angles
             |> map(i => (r = i / angles, t = i % angles))
-            |> reduce((r = 0, t = 0), (b, c) =>
-                if remaining[c.r, c.t] > remaining[b.r, b.t] then c else b fi
+            |> reduce(
+                (r = 0, t = 0),
+                (b, c) =>
+                    if remaining[c.r, c.t] > remaining[b.r, b.t] then
+                        c
+                    else
+                        b
+                    fi
             )
 
     peaks.add((t / 2, r - int(round(diagonal)), remaining[r, t]))

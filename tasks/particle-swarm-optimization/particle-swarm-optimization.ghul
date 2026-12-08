@@ -95,9 +95,12 @@ draw(problem: PROBLEM, found: (best: V2, particles: PARTICLE[])) is
             problem.high.y - span.y * (row + 0.5) / size
         )
 
-    let values =
-        {problem.f(at(column, row)) for row in 0..size for column in 0..size}
-            |> MATRIX(size, size)
+    let values = {
+        problem.f(at(column, row))
+        for row in 0..size
+        for column in 0..size
+    }
+        |> MATRIX(size, size)
 
     let low = values.elements |> reduce(values[0, 0], (a, b) => min(a, b))
     let high = values.elements |> reduce(values[0, 0], (a, b) => max(a, b))

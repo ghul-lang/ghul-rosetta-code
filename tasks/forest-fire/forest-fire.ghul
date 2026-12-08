@@ -86,9 +86,12 @@ draw(image: IMAGE, forest: Forest) is
     od
 si
 
-let forest mut =
-    {seed(row, column) for row in 0..rows for column in 0..columns}
-        |> MATRIX(rows, columns)
+let forest mut = {
+    seed(row, column)
+    for row in 0..rows
+    for column in 0..columns
+}
+    |> MATRIX(rows, columns)
 
 let image = IMAGE(columns * cell, rows * cell)
 let animation = ANIMATION(columns * cell, rows * cell)
