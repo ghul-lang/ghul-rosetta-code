@@ -7,8 +7,8 @@ use default
 let limit = 33
 let bonds = 4
 
-let rooted = repeat(0L, limit + 1) |> LIST()
-let unrooted = repeat(0L, limit + 1) |> LIST()
+let rooted = repeat(0L) |> VECTOR(limit + 1)
+let unrooted = repeat(0L) |> VECTOR(limit + 1)
 
 rooted[0] = 1L
 rooted[1] = 1L

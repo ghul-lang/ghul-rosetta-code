@@ -39,7 +39,7 @@ for n in [99999, 499999, 999999] do
     write_line("radical[{n}] = {radical[n]}")
 od
 
-let distribution = repeat(0, 8) |> LIST()
+let distribution = repeat(0) |> VECTOR(8)
 
 for n in 1..(limit + 1) do
     let count = factor_counts[n]

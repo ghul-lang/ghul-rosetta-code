@@ -59,8 +59,8 @@ hommel() -> double[] is
     let sorted = ascending |> map(i => p_values[i]) |> list()
     let smallest =
         0..n |> map(i => n * sorted[i] / double(i + 1)) |> min() ?? 1.0
-    let q = repeat(smallest, n) |> LIST()
-    let floor = repeat(smallest, n) |> LIST()
+    let q = repeat(smallest) |> VECTOR(n)
+    let floor = repeat(smallest) |> VECTOR(n)
 
     for m in (2::n - 1) |> reverse() do
         let tail = n - m + 1

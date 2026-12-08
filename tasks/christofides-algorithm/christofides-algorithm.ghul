@@ -61,7 +61,7 @@ perfect_matching(vertices: int[]) -> Edge{} =>
 
 eulerian_circuit(n: int, edges: Edge[]) -> int{} is
     let unused = 0..n |> map(_ => LIST()) |> list()
-    let used = repeat(false, edges.count) |> LIST()
+    let used = repeat(false) |> VECTOR(edges.count)
 
     for (edge, (from, to)) in edges |> index() do
         unused[from].add((edge, other = to))

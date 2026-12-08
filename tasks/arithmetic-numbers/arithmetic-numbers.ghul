@@ -2,8 +2,8 @@ use default
 
 let limit = 1_400_000
 
-let divisor_sum = repeat(0, limit + 1) |> LIST()
-let divisor_count = repeat(0, limit + 1) |> LIST()
+let divisor_sum = repeat(0) |> VECTOR(limit + 1)
+let divisor_count = repeat(0) |> VECTOR(limit + 1)
 
 for divisor in 1::limit do
     let multiple mut = divisor

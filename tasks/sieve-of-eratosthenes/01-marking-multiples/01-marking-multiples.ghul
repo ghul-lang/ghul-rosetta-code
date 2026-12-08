@@ -1,7 +1,7 @@
 use default
 
 sieve(limit: int) -> int{} is
-    let composite = repeat(false, limit + 1) |> LIST()
+    let composite = repeat(false) |> VECTOR(limit + 1)
 
     for prime in 2::limit do
         if !composite[prime] then

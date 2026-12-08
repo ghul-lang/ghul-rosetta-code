@@ -8,9 +8,9 @@ let margin = 5
 
 let random = Ghul.Random(20260918)
 
-let visited = repeat(false, columns * rows) |> LIST()
-let right_open = repeat(false, columns * rows) |> LIST()
-let down_open = repeat(false, columns * rows) |> LIST()
+let visited = repeat(false) |> VECTOR(columns * rows)
+let right_open = repeat(false) |> VECTOR(columns * rows)
+let down_open = repeat(false) |> VECTOR(columns * rows)
 
 at(column: int, row: int) -> int => row * columns + column
 

@@ -1,8 +1,8 @@
 use default
 
 let limit = 10_000_000
-let distinct_factors = repeat(0, limit + 3) |> LIST()
-let square_free = repeat(true, limit + 3) |> LIST()
+let distinct_factors = repeat(0) |> VECTOR(limit + 3)
+let square_free = repeat(true) |> VECTOR(limit + 3)
 
 for p in 2..limit + 3 do
     if distinct_factors[p] == 0 then

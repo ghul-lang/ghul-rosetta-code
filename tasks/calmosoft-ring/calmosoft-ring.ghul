@@ -32,7 +32,7 @@ around_x(p: Vector, angle: double) -> Vector => (
 seen(p: Vector, turn: double) -> Vector => around_x(around_y(p, turn), tilt)
 
 draw_ring(image: IMAGE, turn: double) is
-    let nearest = repeat(-9.0, width * height) |> LIST()
+    let nearest = repeat(-9.0) |> VECTOR(width * height)
 
     for frame in 0..720 do
         for around in 0..160 do

@@ -15,7 +15,7 @@ chains(start: int, n: int) -> int[]{} =>
 factor_perfect_numbers(limit: int) -> int{} is
     yield 0
 
-    let counts = repeat(0L, limit + 1) |> LIST()
+    let counts = repeat(0L) |> VECTOR(limit + 1)
 
     counts[1] = 1L
 

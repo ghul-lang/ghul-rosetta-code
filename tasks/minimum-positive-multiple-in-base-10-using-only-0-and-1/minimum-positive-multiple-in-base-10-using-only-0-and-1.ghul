@@ -1,8 +1,8 @@
 use default
 
 b10(n) is
-    let parent = repeat(-1, n) |> LIST()
-    let digit = repeat('0', n) |> LIST()
+    let parent = repeat(-1) |> VECTOR(n)
+    let digit = repeat('0') |> VECTOR(n)
     let queue = QUEUE()
 
     let start = 1 % n

@@ -23,7 +23,7 @@ let ball_size = 4.0
 
 let random = Ghul.Random(12)
 
-let bins = repeat(0, rows + 1) |> LIST()
+let bins = repeat(0) |> VECTOR(rows + 1)
 let falling = LIST()
 
 x_of(row: int, slot: int) -> double =>

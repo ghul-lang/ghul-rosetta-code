@@ -34,9 +34,9 @@ let puzzle =
 
 solve(clues: int[]) -> int[] is
     let grid = clues |> LIST()
-    let in_row = repeat(false, size * size) |> LIST()
-    let in_column = repeat(false, size * size) |> LIST()
-    let in_box = repeat(false, size * size) |> LIST()
+    let in_row = repeat(false) |> VECTOR(size * size)
+    let in_column = repeat(false) |> VECTOR(size * size)
+    let in_box = repeat(false) |> VECTOR(size * size)
 
     place(at: int, value: int) is
         grid[at] = value

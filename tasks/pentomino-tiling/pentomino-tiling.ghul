@@ -71,8 +71,8 @@ si
 
 let shapes =
     pieces |> map((name, cells) => (name, orientations(cells))) |> list()
-let board = repeat('.', size * size) |> LIST()
-let used = repeat(false, pieces.count) |> LIST()
+let board = repeat('.') |> VECTOR(size * size)
+let used = repeat(false) |> VECTOR(pieces.count)
 
 fits(shape: Shape, at: Cell) -> bool =>
     shape

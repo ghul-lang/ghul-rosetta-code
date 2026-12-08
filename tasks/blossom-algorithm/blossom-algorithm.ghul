@@ -41,7 +41,7 @@ class GRAPH(order: int public) is
     _base_of(v: int) -> int => _base[v]
 
     _lca(left: int, right: int) -> int is
-        let reached = repeat(false, order) |> LIST()
+        let reached = repeat(false) |> VECTOR(order)
         let a mut = left
 
         do

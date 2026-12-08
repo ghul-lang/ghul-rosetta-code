@@ -1,7 +1,7 @@
 use default
 
 let limit = 1000000
-let sieve = repeat(true, limit + 1) |> LIST()
+let sieve = repeat(true) |> VECTOR(limit + 1)
 (sieve[0], sieve[1]) = (false, false)
 mark(m) is sieve[m] = false si
 

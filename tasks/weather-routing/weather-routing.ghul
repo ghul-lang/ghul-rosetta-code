@@ -99,8 +99,8 @@ arrival(path: Node[]) -> double =>
         )
 
 fastest() -> Node[] is
-    let earliest = repeat(impossible, side * side) |> LIST()
-    let previous = repeat(-1, side * side) |> LIST()
+    let earliest = repeat(impossible) |> VECTOR(side * side)
+    let previous = repeat(-1) |> VECTOR(side * side)
     let queue = PriorityQueue[int, double]()
 
     earliest[start.y * side + start.x] = 0.0

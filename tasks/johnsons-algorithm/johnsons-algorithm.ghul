@@ -73,11 +73,11 @@ shortest_from(
     source: int
 ) -> double?[] is
     let size = graph.count
-    let distance = repeat(cast double?(null), size) |> LIST()
+    let distance = repeat(cast double?(null)) |> VECTOR(size)
 
     distance[source] = 0.0
 
-    let settled = repeat(false, size) |> LIST()
+    let settled = repeat(false) |> VECTOR(size)
 
     while let
         u = 0..size

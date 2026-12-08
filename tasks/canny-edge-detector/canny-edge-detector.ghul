@@ -123,7 +123,7 @@ si
 canny(f: FIELD, low: double, high: double) -> FIELD is
     let w = f.width, h = f.height
     let magnitude = FIELD(w, h)
-    let direction = repeat(0, w * h) |> LIST()
+    let direction = repeat(0) |> VECTOR(w * h)
 
     for y in 0..h do
         for x in 0..w do

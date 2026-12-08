@@ -35,7 +35,7 @@ inverse(n: long) -> long => 1L::59L |> find(i => n * i % 60L == 1L) ?? 0L
 // Phase A: the primes up to limit, other than 2, 3 and 5, which are not on
 // any rail.
 base_primes(limit: int) -> LIST[long] is
-    let composite = repeat(false, limit + 1) |> LIST()
+    let composite = repeat(false) |> VECTOR(limit + 1)
     let primes = LIST[long]()
 
     for n in 2::limit do
@@ -96,7 +96,7 @@ divisors(
 
     // the rail is sieved a segment of this many indexes at a time
     let segment = 262_144
-    let prime = repeat(true, segment) |> LIST()
+    let prime = repeat(true) |> VECTOR(segment)
     let start mut = 0L
 
     while start < length do
@@ -170,7 +170,7 @@ entry(arguments: string[]) -> Concurrency.Future is
     // Phase C: every divisor clears its multiples in the window by
     // stepping, with no division; 3 and 5 are not on a rail, so they are
     // added here
-    let composite = repeat(false, int(size)) |> LIST()
+    let composite = repeat(false) |> VECTOR(int(size))
 
     for
         (p, index) in useful ++

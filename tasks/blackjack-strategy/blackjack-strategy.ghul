@@ -238,7 +238,7 @@ best(deals: Deal[], up: int) -> Choice is
             |> LIST()
 
     let total_weight = weights |> sum()
-    let values = repeat(0.0, 4) |> LIST()
+    let values = repeat(0.0) |> VECTOR(4)
     let actions = LIST[char]()
 
     for (deal, weight) in deals |> zip(weights) do
