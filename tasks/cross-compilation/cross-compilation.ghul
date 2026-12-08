@@ -1,3 +1,13 @@
 use default
 
-write_line("hello, world")
+// @IF compiles a definition only for the target it names
+@IF.dotnet()
+target() -> string => ".NET"
+
+@IF.wasm()
+target() -> string => "WebAssembly"
+
+@IF.llvm()
+target() -> string => "a native executable"
+
+write_line("hello, world, from {target()}")
