@@ -29,10 +29,10 @@ DOCUMENTS='^(GHUL\.md|AGENTS\.md|README\.md|LICENSE|wiki-pages/.*|\.github/claud
 
 # The lists that place programs: on wasm or .NET (wasm-exempt.txt,
 # wasm-never.txt), on llvm rather than wasm in the compiler's CI
-# (wasm-slow.txt), and the opt-in llvm runs (llvm-tasks.txt). A line
+# (wasm-slow.txt), and off the opt-in llvm runs (llvm-exempt.txt). A line
 # names one program, so a change to a list reaches only the programs whose
 # lines it adds or removes.
-LISTS='^(wasm-exempt\.txt|wasm-never\.txt|wasm-slow\.txt|llvm-tasks\.txt)$'
+LISTS='^(wasm-exempt\.txt|wasm-never\.txt|wasm-slow\.txt|llvm-exempt\.txt)$'
 
 # A change outside tasks/ and ledger/ - the tool, the scripts, the build
 # props, the tool manifest, ci.yml - can reach every task.

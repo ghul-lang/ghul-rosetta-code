@@ -143,18 +143,20 @@ dotnet ghul-test tasks
 The tests assert the program's output only. There are deliberately no IL snapshots: a test folder
 with no `il.expected` has its IL ignored.
 
-The tasks `llvm-tasks.txt` lists also build and pass as native executables, compiled for the llvm
-target against the ghul-runtime library's sources and, for a task that draws, ghul-raster, and
-for one that runs its tests with ghul.testing, ghul-testing, each taken from `libraries/` or else checked out beside this repository, and linked with the
-`ghul-llvm` on the `PATH` or named by `GHUL_LLVM`:
+Every program also builds and passes as a native executable unless `llvm-exempt.txt` lists it,
+with what it needs. Native builds are compiled for the llvm target against the ghul-runtime
+library's sources and, for a task that draws, ghul-raster, and for one that runs its tests with
+ghul.testing, ghul-testing, each taken from `libraries/` or else checked out beside this
+repository, and linked with the `ghul-llvm` on the `PATH` or named by `GHUL_LLVM`:
 
 ```sh
-dotnet ghul-test --config llvm $(cat llvm-tasks.txt)
+dotnet ghul-test --config llvm $(scripts/llvm-tasks.sh)
 ```
 
-The list holds the tasks that passed when it was last measured, with the compiler the tool
-manifest pins and the library revisions the measurement names on the tracking issue. What keeps
-the others off llvm is tracked on [ghul-lang/ghul#3454](https://github.com/ghul-lang/ghul/issues/3454).
+`scripts/llvm-tasks.sh` lists every program `llvm-exempt.txt` doesn't, `--others` the ones it
+does, and `--check` fails on a line that names no program. No CI job in this repository builds
+for llvm, so a line comes out when its program is seen to pass. What keeps the others off llvm is
+tracked on [ghul-lang/ghul#3454](https://github.com/ghul-lang/ghul/issues/3454).
 
 ## pictures
 
@@ -378,9 +380,8 @@ compiler's CI builds them for llvm at `-O2` instead (`--config ci-llvm`), pickin
 The `wasm` configuration looks for the library sources under `libraries/` first, where CI checks
 them out at the pinned versions, then beside the repository.
 
-`native` on each part is true when the part is listed in `llvm-tasks.txt`, the tests that build and
-pass as native executables through the `llvm` configuration. The file names each by its path,
-`tasks/<id>`. Nothing runs natively in the playground, so `native` says what a reader can build
+`native` on each part is true unless `llvm-exempt.txt` lists the part, by its id, as not building or
+passing as a native executable through the `llvm` configuration. Nothing runs natively in the playground, so `native` says what a reader can build
 and run on their own machine, and the site points them at how.
 
 `runs_on` on each task lists where it runs: `dotnet` where the playground can run any part there,

@@ -1000,6 +1000,13 @@ needs. The playground runs five to ten times slower than the same program does n
 Thirty seconds of silence is the most a page should ever ask of someone; several minutes of
 visible progress asks nothing at all.
 
+Every program is also native, built for llvm and run as an executable, unless `llvm-exempt.txt`
+lists it with what it needs, as `wasm-exempt.txt` and `wasm-never.txt` do for WebAssembly. A new
+program needs no line. Before adding one, run it with
+`dotnet ghul-test --config llvm tasks/<slug>`, and list it only for a reason the solution cannot
+avoid: a .NET API the core library doesn't have, decimal, a project the llvm build doesn't take.
+An output that differs on llvm is a compiler or runtime difference to report, not to code around.
+
 ## Publishing, and the record of it
 
 ```sh
