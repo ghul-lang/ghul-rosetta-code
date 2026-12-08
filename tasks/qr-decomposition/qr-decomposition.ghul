@@ -1,93 +1,61 @@
 use default
+use Ghul.LinearAlgebra
 
-use Rows = double[][]
-use Table = LIST[LIST[double]]
+use Matrix = double[,]
 
-zeros(rows: int, columns: int) -> Table =>
-    0..rows |> map(_ => repeat(0.0, columns) |> LIST()) |> LIST()
-
-identity(size: int) -> Table => (
-    let result = zeros(size, size)
-
-    for i in 0..size do
-        result[i][i] = 1.0
-    od
-
-    result
-)
-
-multiply(a: Rows, b: Rows) -> Table is
-    let result = zeros(a.count, b[0].count)
-
-    for i in 0..a.count do
-        for j in 0..b[0].count do
-            result[i][j] = 0..b.count |> sum_by(k => a[i][k] * b[k][j])
-        od
-    od
-
-    result
-si
-
-transpose(a: Rows) -> Rows =>
-    0..a[0].count
-        |> map(j => 0..a.count |> map(i => a[i][j]) |> list())
-        |> list()
-
-householder(a: Rows, k: int) -> Table is
+// The reflection that zeroes column k of a below its diagonal:
+// I - β w wᵀ, with w zero above row k.
+householder(a: Matrix, k: int) -> Matrix is
     let m = a.count
-    let column = k..m |> map(i => a[i][k]) |> list()
+    let column = k..m |> map(i => a[i, k]) |> list()
     let norm = sqrt(column |> sum_by(x => x * x))
     let sign = if column[0] < 0.0 then -1.0 else 1.0 fi
     let first = column[0] + sign * norm
-    let v =
-        0..column.count
-            |> map(i => if i == 0 then 1.0 else column[i] / first fi)
+    let w =
+        0..m
+            |> map(i =>
+                if i < k then 0.0
+                elif i == k then 1.0
+                else column[i - k] / first
+                fi
+            )
             |> list()
-    let beta = 2.0 / (v |> sum_by(x => x * x))
-    let h = identity(m)
+    let beta = 2.0 / (w ⋅ w)
 
-    for i in 0..v.count do
-        for j in 0..v.count do
-            h[k + i][k + j] = h[k + i][k + j] - beta * v[i] * v[j]
-        od
-    od
-
-    h
+    identity[double](m) - (w ⊗ w) * beta
 si
 
-decompose(a: Rows) -> (q: Table, r: Table) => (
-    let m = a.count
-    let n = a[0].count
-    let q mut = identity(m)
-    let r mut = multiply(a, identity(n))
+decompose(a: Matrix) -> (q: Matrix, r: Matrix) => (
+    let (m, n) = a.lengths
+    let q: Matrix mut = identity(m)
+    let r: Matrix mut = a
 
     for k in 0 .. if m - 1 < n then m - 1 else n fi do
         let h = householder(r, k)
 
-        q = multiply(q, h)
-        r = multiply(h, r)
+        q = q * h
+        r = h * r
     od
 
     (q, r)
 )
 
-least_squares(a: Rows, b: double[]) -> double{} => (
+least_squares(a: Matrix, b: double[]) -> double{} => (
     let (q, r) = decompose(a)
-    let n = a[0].count
-    let column = b |> map(y => LIST([y])) |> list()
-    let qtb = multiply(transpose(q), column)
-    let x = repeat(0.0, n) |> LIST()
+    let n = a.lengths.columns
+    let qtb = q.transpose * b
+    let x = repeat(0.0) |> VECTOR(n)
 
     for i in (0..n) |> reverse() do
-        let known = i + 1..n |> sum_by(j => r[i][j] * x[j])
+        let known = i + 1..n |> sum_by(j => r[i, j] * x[j])
 
-        x[i] = (qtb[i][0] - known) / r[i][i]
+        x[i] = (qtb[i] - known) / r[i, i]
     od
 
     x
 )
 
-show(name: string, matrix: Rows) is
+show(name: string, matrix: Matrix) is
     write_line("{name}:")
 
     for row in matrix do
@@ -97,27 +65,25 @@ show(name: string, matrix: Rows) is
     write_line("")
 si
 
-let a = [
+let a: Matrix = [
     [12.0, -51.0, 4.0],
     [6.0, 167.0, -68.0],
     [-4.0, 24.0, -41.0]
 ]
-    |> map(LIST)
-    |> list()
 
 let (q, r) = decompose(a)
 
 show("Q", q)
 show("R", r)
-show("Q R", multiply(q, r))
+show("Q R", q * r)
 
 let xs = 0::10 |> map(double)
 let ys = [
     1.0, 6.0, 17.0, 34.0, 57.0, 86.0, 121.0, 162.0, 209.0, 262.0, 321.0
 ]
-let design = xs |> map(x => LIST([1.0, x, x * x])) |> list()
+let design = xs |> map(x => [1.0, x, x * x]) |> MATRIX()
 
-let fit = least_squares(design, LIST(ys))
+let fit = least_squares(design, ys)
 
 write_line("Fitting y = a + bx + cx² to the polynomial regression data:")
 write_line(fit |> map(c => "{c:F6}") |> join("  "))

@@ -1,32 +1,22 @@
 use default
 
 align(a, b) is
-    let d =
-        0::a.length
-            |> map(i =>
-                0::b.length
-                    |> map(j =>
-                        if i == 0 then
-                            j
-                        elif j == 0 then
-                            i
-                        else
-                            0
-                        fi
-                    )
-                    |> LIST()
-            )
-            |> list()
+    let d = {
+        if i == 0 then j elif j == 0 then i else 0 fi
+        for i in 0::a.length
+        for j in 0::b.length
+    }
+        |> MATRIX(a.length + 1, b.length + 1)
 
     for i in 1::a.length do
         for j in 1::b.length do
             let substitution = if a[i - 1] == b[j - 1] then 0 else 1 fi
 
-            d[i][j] =
+            d[i, j] =
                 [
-                    d[i - 1][j - 1] + substitution,
-                    d[i - 1][j] + 1,
-                    d[i][j - 1] + 1
+                    d[i - 1, j - 1] + substitution,
+                    d[i - 1, j] + 1,
+                    d[i, j - 1] + 1
                 ]
                     |> min()!
         od
@@ -41,12 +31,12 @@ align(a, b) is
         let matched = i > 0 /\ j > 0 /\ a[i - 1] == b[j - 1]
         let cost = if matched then 0 else 1 fi
 
-        if i > 0 /\ j > 0 /\ d[i][j] == d[i - 1][j - 1] + cost then
+        if i > 0 /\ j > 0 /\ d[i, j] == d[i - 1, j - 1] + cost then
             i = i - 1
             j = j - 1
             top.insert(0, a[i])
             bottom.insert(0, b[j])
-        elif i > 0 /\ d[i][j] == d[i - 1][j] + 1 then
+        elif i > 0 /\ d[i, j] == d[i - 1, j] + 1 then
             i = i - 1
             top.insert(0, a[i])
             bottom.insert(0, '-')
@@ -60,7 +50,7 @@ align(a, b) is
     (
         top = top.to_string(),
         bottom = bottom.to_string(),
-        distance = d[a.length][b.length]
+        distance = d[a.length, b.length]
     )
 si
 

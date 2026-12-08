@@ -300,6 +300,28 @@ combinator by name, backtick-escaped so the operator reads as an identifier. The
 operators on the scalar types are instructions rather than methods and cannot be named that way,
 so a fold over numbers takes a function literal, or `sum()`.
 
+## Grids, vectors and matrices
+
+A rectangular grid of values is a `T[,]`, not a list of lists and not a flat list indexed
+`row * width + column`. `m[row, column]` reads a cell; iterating `m` gives its rows, `m.columns` its
+columns, `m.transpose` the transpose (a view, not a copy) and `m.elements` every cell in row order.
+`write_line(m)` prints its elements. A literal needs its type written,
+`let m: double[,] = [[1.0, 2.0], [3.0, 4.0]]`, unless it is passed straight to a `T[,]` parameter.
+`repeat(x) |> MATRIX(rows, columns)` makes one to fill in, `cells |> MATRIX(rows, columns)` one
+from a sequence in row order, and `rows |> MATRIX()` one from a pipe of rows. `T[,]` has no assigning
+indexer, so a grid that is written to is a `MATRIX_2[T]`; a function that only reads one takes
+`T[,]`. Watch for one index where two are meant: `m[i]` is row `i`, so a flat index left behind
+still compiles. A buffer of fixed length that is only assigned by index is a `VECTOR`,
+`repeat(x) |> VECTOR(n)`.
+
+`use Ghul.LinearAlgebra` gives these and `T[]` the arithmetic for any numeric element type:
+`+`, `-` and `*` by a scalar, `⊙` element by element, `⋅` (dot), `⊗` (outer and Kronecker),
+`*` for the matrix product and matrix by vector, `**` to an integer power, and `identity`, `trace`,
+`determinant`, `inverse` and `solve`. A solution uses them rather than writing its own. Where the
+operation is itself the task (transposition, matrix multiplication, a determinant), the entry
+shows both, the library call and the algorithm written out, as two parts: `01-with-the-library`
+and `02-written-out` (see "Showing a task more than one way").
+
 ## Names a solution does not write
 
 The pipe functions in `Ghul.Pipes` cover what a solution would reach into LINQ for, so a solution

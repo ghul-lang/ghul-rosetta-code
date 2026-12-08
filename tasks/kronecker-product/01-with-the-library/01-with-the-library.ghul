@@ -1,0 +1,18 @@
+use default
+use Ghul.LinearAlgebra
+
+let a: int[,] = [[1, 2], [3, 4]]
+let b: int[,] = [[0, 5], [6, 7]]
+
+for row in a ⊗ b do
+    write_line(row)
+od
+
+write_line()
+
+let x: int[,] = [[0, 1, 0], [1, 1, 1], [0, 1, 0]]
+let y: int[,] = [[1, 1, 1, 1], [1, 0, 0, 1], [1, 1, 1, 1]]
+
+for row in x ⊗ y do
+    write_line(row)
+od

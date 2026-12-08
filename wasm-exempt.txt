@@ -50,6 +50,10 @@ test-integerness                       decimal.truncate
 variable-size-set                      decimal.min_value
 variable-size-get                      size_of[decimal]
 
+# Matrix arithmetic over complex, which Ghul.LinearAlgebra does not give on
+# wasm: the wasm core library's complex is not a NumberBase.
+conjugate-transpose                    complex[,] * complex[,]
+
 # Output that differs on wasm.
 thiele-s-interpolation-formula         core trig differs from glibc by 1 ulp
 

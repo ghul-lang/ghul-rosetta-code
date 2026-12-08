@@ -1,43 +1,17 @@
 use default
+use Ghul.LinearAlgebra
 
-use Matrix = int[][]
+// m with one column replaced by the constants
+with_column(m: int[,], column: int, values: int[]) -> int[,] =>
+    let n = m.count in
+    {
+        if c == column then values[r] else m[r, c] fi
+        for r in 0..n
+        for c in 0..n
+    }
+        |> MATRIX(n, n)
 
-sign(column: int) -> int => if column % 2 == 0 then 1 else -1 fi
-
-minor(m: Matrix, column: int) -> Matrix =>
-    1..m.count
-        |> map(row =>
-            0..m.count
-                |> filter(* != column)
-                |> map(c => m[row][c])
-                |> list()
-        )
-        |> list()
-
-determinant(m: Matrix) -> int =>
-    case m
-    when [[entry]] then entry
-    else
-        0..m.count
-            |> sum_by(c => sign(c) * m[0][c] * determinant(minor(m, c)))
-    esac
-
-with_column(m: Matrix, column: int, values: int[]) -> Matrix =>
-    0..m.count
-        |> map(row =>
-            0..m.count
-                |> map(c =>
-                    if c == column then
-                        values[row]
-                    else
-                        m[row][c]
-                    fi
-                )
-                |> list()
-        )
-        |> list()
-
-solve(m: Matrix, constants: int[]) -> double{} =>
+solve(m: int[,], constants: int[]) -> double{} =>
     let denominator = double(determinant(m)) in
     0..m.count
         |> map(column =>
@@ -46,7 +20,7 @@ solve(m: Matrix, constants: int[]) -> double{} =>
             ) / denominator
         )
 
-let coefficients = [
+let coefficients: int[,] = [
     [2, -1, 5, 1],
     [3, 2, 2, -6],
     [1, 3, 3, -1],

@@ -1,33 +1,5 @@
 use default
-
-eliminate(row: double[], pivot: double[]) -> double[] =>
-    1..row.count
-        |> map(k => row[k] - row[0] / pivot[0] * pivot[k])
-        |> list()
-
-solve_linear(rows: double[][]) -> double[] =>
-    if rows.count == 0 then
-        []
-    else
-        let
-            ordered =
-                rows |> sort_by_descending(row => abs(row[0])) |> list(),
-            pivot = ordered[0],
-            rest =
-                ordered
-                    |> skip(1)
-                    |> map(row => eliminate(row, pivot))
-                    |> list()
-                    |> solve_linear(),
-            known =
-                rest
-                    |> index(1)
-                    |> map((k, value) => pivot[k] * value)
-                    |> sum(),
-            first_unknown = (pivot[pivot.count - 1] - known) / pivot[0]
-        in
-            [first_unknown] |> cat(rest) |> list()
-    fi
+use Ghul.LinearAlgebra
 
 newton_step(
     system: (double[]) -> (values: double[], jacobian: double[][]),
@@ -35,12 +7,7 @@ newton_step(
 ) -> double[] =>
     let
         (values, jacobian) = system(point),
-        equations =
-            jacobian
-                |> zip(values)
-                |> map((row, value) => row |> cat([value]) |> list())
-                |> list(),
-        change = solve_linear(equations)
+        change = solve(MATRIX(jacobian), values)
     in
         point |> zip(change) |> map((x, dx) => x - dx) |> list()
 

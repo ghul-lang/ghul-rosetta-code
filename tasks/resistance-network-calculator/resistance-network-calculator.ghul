@@ -1,4 +1,5 @@
 use default
+use Ghul.LinearAlgebra
 
 use Resistor = (from: int, to: int, ohms: double)
 
@@ -19,42 +20,31 @@ conductance(resistors: Resistor[], a: int, b: int) -> double =>
         |> map(r => 1.0 / r.ohms)
         |> sum()
 
-eliminate(rows: double[][], at: int) -> double[][] =>
-    let pivot = rows[at] |> map(x => x / rows[at][at]) |> list() in
-    rows
-        |> index()
-        |> map((i, row) =>
-            if i == at then pivot
-            else zip(row, pivot) |> map((x, y) => x - row[at] * y) |> list()
-            fi
-        )
-        |> list()
-
 network(nodes: int, source: int, sink: int, text: string) -> double is
     let resistors = parse(text)
     let kept = 0..nodes |> filter(node => node != sink) |> list()
 
-    let rows: double[][] = [
-        (
-            [
-                if a == b then
-                    0..nodes
-                        |> filter(c => c != a)
-                        |> map(c => conductance(resistors, a, c))
-                        |> sum()
-                else -conductance(resistors, a, b)
-                fi
-                for b in kept
-            ] ++
-            [if a == source then 1.0 else 0.0 fi]
-        )
-            |> list()
-        for a in kept
-    ]
+    let conductances =
+        kept
+            |> map(a =>
+                kept
+                    |> map(b =>
+                        if a == b then
+                            0..nodes
+                                |> filter(c => c != a)
+                                |> map(c => conductance(resistors, a, c))
+                                |> sum()
+                        else -conductance(resistors, a, b)
+                        fi
+                    )
+                    |> list()
+            )
+            |> MATRIX()
 
-    let solved = 0..kept.count |> reduce(rows, eliminate)
+    let currents =
+        kept |> map(a => if a == source then 1.0 else 0.0 fi) |> list()
 
-    solved[kept |> find_index(* == source)!] |> last()!
+    solve(conductances, currents)[kept |> find_index(* == source)!]
 si
 
 mesh(side: int) -> string =>

@@ -1,0 +1,20 @@
+use default
+use Ghul.LinearAlgebra
+
+show(matrix: double[,]) =>
+    for row in matrix do
+        write_line(row |> map(v => "{v,10:F5}") |> join(""))
+    od
+
+let examples: double[,][] = [
+    [[1.0, 2.0, 3.0], [4.0, 1.0, 6.0], [7.0, 8.0, 9.0]],
+    [[2.0, -1.0, 0.0], [-1.0, 2.0, -1.0], [0.0, -1.0, 2.0]]
+]
+
+for matrix in examples do
+    write_line("Matrix:")
+    show(matrix)
+    write_line("Inverse:")
+    show(inverse(matrix))
+    write_line()
+od
