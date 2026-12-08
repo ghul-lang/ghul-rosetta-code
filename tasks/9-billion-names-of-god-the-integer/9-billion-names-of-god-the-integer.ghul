@@ -17,7 +17,7 @@ for n in 1::25 do
 od
 
 g(n: int) -> bigint is
-    let ways = repeat(0n, n + 1) |> LIST()
+    let ways = repeat(0n) |> VECTOR(n + 1)
 
     ways[0] = 1n
 

@@ -2,7 +2,7 @@ use default
 
 let limit = 20000
 
-let proper_divisor_sums = repeat(0, limit + 1) |> LIST()
+let proper_divisor_sums = repeat(0) |> VECTOR(limit + 1)
 
 for divisor in 1::limit / 2 do
     let multiple mut = divisor * 2

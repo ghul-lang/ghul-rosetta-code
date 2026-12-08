@@ -4,7 +4,7 @@ use Raster.IMAGE
 
 let days = 365
 let random = Ghul.Random(365)
-let counts = repeat(0, days) |> LIST()
+let counts = repeat(0) |> VECTOR(days)
 
 shared(people: int, at_least: int) -> bool is
     for day in 0..days do

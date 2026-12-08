@@ -1,18 +1,18 @@
 use default
 
-magic_square(n: int) -> int{} is
-    let cells = repeat(0, n * n) |> LIST()
+magic_square(n: int) -> int[,] is
+    let cells = repeat(0) |> MATRIX(n, n)
 
     let row mut = 0
     let column mut = n / 2
 
     for value in 1::(n * n) do
-        cells[row * n + column] = value
+        cells[row, column] = value
 
         let next_row = (row + n - 1) % n
         let next_column = (column + 1) % n
 
-        if cells[next_row * n + next_column] == 0 then
+        if cells[next_row, next_column] == 0 then
             row = next_row
             column = next_column
         else
@@ -28,6 +28,6 @@ let square = magic_square(n)
 let magic_number = n * (n * n + 1) / 2
 
 write_line("5 by 5 magic square, magic number {magic_number}:")
-square
-    |> chunk(n)
-    |> each(row => write_line(row |> map(value => "{value,3}") |> join("")))
+for row in square do
+    write_line(row |> map(value => "{value,3}") |> join(""))
+od

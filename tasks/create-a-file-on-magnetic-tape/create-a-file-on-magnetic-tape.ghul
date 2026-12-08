@@ -9,7 +9,7 @@ octal(value: long, digits: int) -> string =>
     fi
 
 tar(name: string, contents: ARRAY[ubyte]) -> ARRAY[ubyte] is
-    let header = repeat(0ub, 512) |> LIST()
+    let header = repeat(0ub) |> VECTOR(512)
 
     put(offset: int, text: string) is
         for (i, c) in text |> index() do

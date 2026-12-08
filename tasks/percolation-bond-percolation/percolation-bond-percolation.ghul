@@ -8,15 +8,15 @@ let trials = 100
 let random = Ghul.Random(21)
 
 class GRID is
-    floors: bool[]
-    sides: bool[]
-    wet: LIST[bool]
+    floors: bool[,]
+    sides: bool[,]
+    wet: MATRIX_2[bool]
 
     init(p: double) is
         floors =
             (0..(height + 1) * width)
                 |> map(_ => random.next_double() < p)
-                |> ARRAY()
+                |> MATRIX(height + 1, width)
 
         sides =
             (0..height * (width + 1))
@@ -26,16 +26,16 @@ class GRID is
                     column == width \/
                     random.next_double() < p
                 )
-                |> ARRAY()
+                |> MATRIX(height, width + 1)
 
-        wet = repeat(false, width * height) |> LIST()
+        wet = repeat(false) |> MATRIX(height, width)
     si
 
-    floor(column: int, row: int) -> bool => floors[row * width + column]
+    floor(column: int, row: int) -> bool => floors[row, column]
 
-    side(column: int, row: int) -> bool => sides[row * (width + 1) + column]
+    side(column: int, row: int) -> bool => sides[row, column]
 
-    is_wet(column: int, row: int) -> bool => wet[row * width + column]
+    is_wet(column: int, row: int) -> bool => wet[row, column]
 
     pour() -> bool is
         let pending = STACK[(int, int)]()
@@ -50,7 +50,7 @@ class GRID is
             let (column, row) = pending.pop()
 
             if !is_wet(column, row) then
-                wet[row * width + column] = true
+                wet[row, column] = true
 
                 if row + 1 < height /\ !floor(column, row + 1) then
                     pending.push((column, row + 1))

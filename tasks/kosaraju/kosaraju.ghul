@@ -12,7 +12,7 @@ for vertex in 0..edges.count do
     od
 od
 
-let visited = repeat(false, edges.count) |> LIST()
+let visited = repeat(false) |> VECTOR(edges.count)
 let order = LIST[int]()
 
 visit(vertex) is
@@ -29,7 +29,7 @@ visit(vertex) is
     order.add(vertex)
 si
 
-let root = repeat(-1, edges.count) |> LIST()
+let root = repeat(-1) |> VECTOR(edges.count)
 
 assign(vertex, component) is
     if root[vertex] >= 0 then

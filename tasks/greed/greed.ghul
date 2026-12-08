@@ -6,7 +6,10 @@ let width = 79
 let height = 22
 let random = Random(9)
 
-let grid = LIST(0..width * height |> map(_ => random.next(1, 10)))
+let grid =
+    0..width * height
+        |> map(_ => random.next(1, 10))
+        |> MATRIX(height, width)
 
 let directions = [
     ('q', (-1, -1)),
@@ -24,7 +27,7 @@ let x mut = random.next(width)
 let y mut = random.next(height)
 let score mut = 0
 
-grid[y * width + x] = 0
+grid[y, x] = 0
 
 inside(column: int, row: int) -> bool =>
     column ~ 0..width /\ row ~ 0..height
@@ -34,13 +37,13 @@ reach(dx: int, dy: int) -> int is
         return 0
     fi
 
-    let steps = grid[(y + dy) * width + x + dx]
+    let steps = grid[y + dy, x + dx]
 
     let clear =
         1::steps
             |> all(i =>
                 inside(x + dx * i, y + dy * i) /\
-                grid[(y + dy * i) * width + x + dx * i] != 0
+                grid[y + dy * i, x + dx * i] != 0
             )
 
     if clear then steps else 0 fi
@@ -52,9 +55,9 @@ show() is
             (0..width)
                 |> map(column =>
                     if column == x /\ row == y then "@"
-                    elif grid[row * width + column] == 0 then
+                    elif grid[row, column] == 0 then
                         " "
-                    else "{grid[row * width + column]}"
+                    else "{grid[row, column]}"
                     fi
                 )
                 |> join("")
@@ -98,7 +101,7 @@ while can_move() do
     for _ in 0..steps do
         x = x + dx
         y = y + dy
-        grid[y * width + x] = 0
+        grid[y, x] = 0
     od
 
     score = score + steps

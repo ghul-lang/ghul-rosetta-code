@@ -4,9 +4,9 @@ let edges = [
     [1], [2], [0], [1, 2, 4], [3, 5], [2, 6], [5], [4, 6, 7]
 ]
 
-let index = repeat(-1, edges.count) |> LIST()
-let low = repeat(0, edges.count) |> LIST()
-let on_stack = repeat(false, edges.count) |> LIST()
+let index = repeat(-1) |> VECTOR(edges.count)
+let low = repeat(0) |> VECTOR(edges.count)
+let on_stack = repeat(false) |> VECTOR(edges.count)
 
 let stack = STACK[int]()
 let components = LIST[int[]]()

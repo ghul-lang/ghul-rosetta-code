@@ -23,7 +23,7 @@ write_line("cells[1][2][3][4] = {cells[1][2][3][4]}")
 write_line("cells[0][0][0][0] = {cells[0][0][0][0]}")
 
 let size = extents |> product()
-let flat = repeat(0, size) |> LIST()
+let flat = repeat(0) |> VECTOR(size)
 
 at(index: int[]) -> int =>
     0..extents.count

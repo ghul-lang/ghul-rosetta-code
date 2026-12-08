@@ -15,19 +15,19 @@ class LCA is
 
     init(parents: int[]) is
         let n = parents.count - 1
-        let child = repeat(0, n + 1) |> LIST()
-        let sibling = repeat(0, n + 1) |> LIST()
+        let child = repeat(0) |> VECTOR(n + 1)
+        let sibling = repeat(0) |> VECTOR(n + 1)
 
         for v in (1::n) |> reverse() do
             sibling[v] = child[parents[v]]
             child[parents[v]] = v
         od
 
-        let pi = repeat(0, n + 1) |> LIST()
-        let beta = repeat(0, n + 1) |> LIST()
-        let alfa = repeat(0, n + 1) |> LIST()
-        let tau = repeat(0, n + 1) |> LIST()
-        let lambda = repeat(0, n + 1) |> LIST()
+        let pi = repeat(0) |> VECTOR(n + 1)
+        let beta = repeat(0) |> VECTOR(n + 1)
+        let alfa = repeat(0) |> VECTOR(n + 1)
+        let tau = repeat(0) |> VECTOR(n + 1)
+        let lambda = repeat(0) |> VECTOR(n + 1)
 
         lambda[0] = -1
 

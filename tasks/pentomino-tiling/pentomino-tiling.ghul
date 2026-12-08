@@ -71,8 +71,8 @@ si
 
 let shapes =
     pieces |> map((name, cells) => (name, orientations(cells))) |> list()
-let board = repeat('.', size * size) |> LIST()
-let used = repeat(false, pieces.count) |> LIST()
+let board = repeat('.') |> MATRIX(size, size)
+let used = repeat(false) |> VECTOR(pieces.count)
 
 fits(shape: Shape, at: Cell) -> bool =>
     shape
@@ -85,17 +85,17 @@ fits(shape: Shape, at: Cell) -> bool =>
                 r < size /\
                 col >= 0 /\
                 col < size /\
-                board[r * size + col] == '.'
+                board[r, col] == '.'
         )
 
 mark(shape: Shape, at: Cell, name: char) is
     for c in shape do
-        board[(at.row + c.row) * size + at.column + c.column] = name
+        board[at.row + c.row, at.column + c.column] = name
     od
 si
 
 tile() -> bool is
-    let next = board |> find_index(* == '.')
+    let next = board.elements |> find_index(* == '.')
 
     if !next? then
         return true
@@ -130,17 +130,20 @@ let attempts mut = 0
 do
     attempts = attempts + 1
 
-    for i in 0..size * size do
-        board[i] = '.'
+    for row in 0..size do
+        for column in 0..size do
+            board[row, column] = '.'
+        od
     od
 
     let holes mut = 0
 
     while holes < 4 do
         let spot = random.next(size * size)
+        let (row, column) = (spot / size, spot % size)
 
-        if board[spot] == '.' then
-            board[spot] = '-'
+        if board[row, column] == '.' then
+            board[row, column] = '-'
             holes = holes + 1
         fi
     od
@@ -154,7 +157,7 @@ write_line("tiled on attempt {attempts}:")
 write_line("")
 
 for row in 0..size do
-    write_line(0..size |> map(c => "{board[row * size + c]}") |> join(" "))
+    write_line(0..size |> map(c => "{board[row, c]}") |> join(" "))
 od
 
 let hues = "FILNPTUVWXYZ"
@@ -182,12 +185,14 @@ let tiles = SHAPES()
 
 image.clear(250ub, 250ub, 245ub)
 
-for i in 0..size * size do
-    let name = board[i]
+for (row, names) in board |> index() do
+    for (column, name) in names |> index() do
+        if name == '-' then
+            continue
+        fi
 
-    if name != '-' then
-        let x = cell * double(i % size)
-        let y = cell * double(i / size)
+        let x = cell * double(column)
+        let y = cell * double(row)
 
         tiles.add(
             [
@@ -196,24 +201,25 @@ for i in 0..size * size do
             ],
             color(name)
         )
-    fi
+    od
 od
 
 image.fill(tiles)
 image.color(30ub, 30ub, 30ub)
 image.stroke(2.5)
 
-for i in 0..size * size do
-    let r = i / size, c = i % size
-    let x = cell * c, y = cell * r
+for r in 0..size do
+    for c in 0..size do
+        let x = cell * c, y = cell * r
 
-    if c + 1 < size /\ board[i] != board[i + 1] then
-        image.line(x + cell, y, x + cell, y + cell)
-    fi
+        if c + 1 < size /\ board[r, c] != board[r, c + 1] then
+            image.line(x + cell, y, x + cell, y + cell)
+        fi
 
-    if r + 1 < size /\ board[i] != board[i + size] then
-        image.line(x, y + cell, x + cell, y + cell)
-    fi
+        if r + 1 < size /\ board[r, c] != board[r + 1, c] then
+            image.line(x, y + cell, x + cell, y + cell)
+        fi
+    od
 od
 
 image.write("pentominoes.png")

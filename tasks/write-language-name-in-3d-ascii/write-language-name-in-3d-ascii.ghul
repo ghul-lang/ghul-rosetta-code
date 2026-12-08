@@ -28,8 +28,7 @@ let bitmap =
 let columns = bitmap[0].length
 
 let width = 2 * columns + rows + 2
-let canvas =
-    (0..rows + 1) |> map(_ => repeat(' ', width) |> LIST()) |> list()
+let canvas = repeat(' ') |> MATRIX(rows + 1, width)
 
 filled(row, column) =>
     row >= 0 /\
@@ -43,16 +42,16 @@ for row in 0..rows do
         if filled(row, column) then
             let x = 2 * column + rows - row
 
-            canvas[row][x] = '#'
-            canvas[row][x + 1] = '#'
+            canvas[row, x] = '#'
+            canvas[row, x + 1] = '#'
 
             if !filled(row + 1, column) then
-                canvas[row + 1][x - 1] = '/'
-                canvas[row + 1][x] = '/'
+                canvas[row + 1, x - 1] = '/'
+                canvas[row + 1, x] = '/'
             fi
 
             if !filled(row, column + 1) then
-                canvas[row][x + 2] = '\\'
+                canvas[row, x + 2] = '\\'
             fi
         fi
     od

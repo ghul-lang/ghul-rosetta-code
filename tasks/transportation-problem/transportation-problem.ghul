@@ -57,8 +57,8 @@ potentials(basis: Basic[], costs: int[][]) -> (
 ) is
     let rows = repeat(0, costs.count) |> LIST()
     let columns = repeat(0, costs[0].count) |> LIST()
-    let row_known = repeat(false, costs.count) |> LIST()
-    let column_known = repeat(false, costs[0].count) |> LIST()
+    let row_known = repeat(false) |> VECTOR(costs.count)
+    let column_known = repeat(false) |> VECTOR(costs[0].count)
 
     row_known[0] = true
 

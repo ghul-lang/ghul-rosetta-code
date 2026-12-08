@@ -28,7 +28,7 @@ let low = -4.0
 let width = 0.5
 let bins = 16
 
-let counts = repeat(0, bins) |> LIST()
+let counts = repeat(0) |> VECTOR(bins)
 
 for x in samples do
     let bin = int(floor((x - low) / width))
