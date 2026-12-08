@@ -1,17 +1,48 @@
 use default
-use Ghul.LinearAlgebra
 
-use Matrix = complex[,]
+use Matrix = complex[][]
 
 conjugate_transpose(m: Matrix) -> Matrix =>
-    m.transpose
-        |> map(row => row |> map(complex.conjugate) |> list())
-        |> MATRIX()
+    0..m[0].count
+        |> map(j =>
+            0..m.count |> map(i => complex.conjugate(m[i][j])) |> list()
+        )
+        |> list()
+
+*(a: Matrix, b: Matrix) -> Matrix =>
+    0..a.count
+        |> map(i =>
+            0..b[0].count
+                |> map(j =>
+                    0..b.count
+                        |> map(k => a[i][k] * b[k][j])
+                        |> reduce(complex.zero, * + *)
+                )
+                |> list()
+        )
+        |> list()
 
 ≈(a: Matrix, b: Matrix) -> bool =>
-    a.elements
-        |> zip(b.elements)
-        |> all((x, y) => complex.abs(x - y) < 1.0e-12)
+    0..a.count
+        |> all(i =>
+            0..a[i].count
+                |> all(j => complex.abs(a[i][j] - b[i][j]) < 1.0e-12)
+        )
+
+identity(n: int) -> Matrix =>
+    0..n
+        |> map(i =>
+            0..n
+                |> map(j =>
+                    if i == j then
+                        complex.one
+                    else
+                        complex.zero
+                    fi
+                )
+                |> list()
+        )
+        |> list()
 
 show(c: complex) -> string =>
     let
@@ -27,7 +58,7 @@ print(m: Matrix) =>
 
 let r = double.sqrt(0.5)
 
-let examples: Matrix[] = [
+let examples = [
     [
         [3r, 2r + 1j],
         [2r - 1j, 1r]
@@ -53,6 +84,6 @@ for m in examples do
     print(h)
     write_line("Hermitian: {h ≈ m}")
     write_line("normal:    {h * m ≈ m * h}")
-    write_line("unitary:   {h * m ≈ identity[complex](m.count)}")
+    write_line("unitary:   {h * m ≈ identity(m.count)}")
     write_line("")
 od
