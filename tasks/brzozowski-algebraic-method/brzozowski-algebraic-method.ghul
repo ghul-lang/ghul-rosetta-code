@@ -29,17 +29,14 @@ union_of(left: Regex, right: Regex) -> Regex =>
     case (left, right)
     when (x, y) /\ x =~ y then x
     when (u: UNION, _) then simplify_once(u.left + (u.right + right))
-    when (_: EMPTY, y) then y
-    when (x, _: EMPTY) then x
+    when (_: EMPTY, other), (other, _: EMPTY) then other
     else left + right
     esac
 
 concatenation_of(left: Regex, right: Regex) -> Regex =>
     case (left, right)
-    when (_: EPSILON, y) then y
-    when (x, _: EPSILON) then x
-    when (_: EMPTY, _) then EMPTY
-    when (_, _: EMPTY) then EMPTY
+    when (_: EPSILON, other), (other, _: EPSILON) then other
+    when (_: EMPTY, _), (_, _: EMPTY) then EMPTY
     when (c: CONCATENATION, _) then
         simplify_once(c.left * (c.right * right))
     else left * right
@@ -54,8 +51,7 @@ simplify_once(regex: Regex) -> Regex =>
     when s: STAR then
         let inner = simplify_once(s.inner) in
         case inner
-        when _: EMPTY then EPSILON
-        when _: EPSILON then EPSILON
+        when _: EMPTY, _: EPSILON then EPSILON
         else STAR(inner)
         esac
     else regex
