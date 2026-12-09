@@ -1,19 +1,18 @@
+use default
+
 enum Color is
     RED,
     BLACK
 si
 
-use default
-use Color.RED
-use Color.BLACK
+use Color.*
 
 union Tree is
     EMPTY
     NODE(color: Color, left: Tree, value: int, right: Tree)
 si
 
-use Tree.EMPTY
-use Tree.NODE
+use Tree.*
 
 balance(c: Color, l: Tree, v: int, r: Tree) -> Tree =>
     case (c, l, v, r)
@@ -29,57 +28,52 @@ balance(c: Color, l: Tree, v: int, r: Tree) -> Tree =>
         NODE(c, l, v, r)
     esac
 
-_insert(tree: Tree, element: int) -> Tree =>
-    case tree
-    when _: EMPTY then
-        NODE(RED, EMPTY, element, EMPTY)
-    when (c, l, v, r): NODE then
-        if element < v then
-            balance(c, _insert(l, element), v, r)
-        elif element > v then
-            balance(c, l, v, _insert(r, element))
-        else
-            tree
-        fi
-    esac
+insert(tree: Tree, element: int) -> Tree is
+    grow(t: Tree) -> Tree =>
+        case t
+        when EMPTY then
+            NODE(RED, EMPTY, element, EMPTY)
+        when (c, l, v, r): NODE then
+            if element < v then balance(c, grow(l), v, r)
+            elif element > v then balance(c, l, v, grow(r))
+            else t
+            fi
+        esac
 
-insert(tree: Tree, element: int) -> Tree =>
-    case _insert(tree, element)
-    when (c, l, v, r): NODE then NODE(BLACK, l, v, r)
+    case grow(tree)
+    when (_, l, v, r): NODE then NODE(BLACK, l, v, r)
     else EMPTY
     esac
+si
 
-in_order(tree: Tree) -> string =>
+in_order(tree: Tree) -> int{} is
+    if let (_, l, v, r): NODE = tree then
+        yield in in_order(l)
+        yield v
+        yield in in_order(r)
+    fi
+si
+
+is_red(tree: Tree) -> bool =>
     case tree
-    when _: EMPTY then ""
-    when (c, l, v, r): NODE then
-        "{in_order(l)}{v} {in_order(r)}"
+    when EMPTY then false
+    when (c, _, _, _): NODE then c == RED
     esac
 
-black_height(tree: Tree) -> int =>
+black_height(tree: Tree) -> int? =>
     case tree
-    when _: EMPTY then
-        1
-    when (c, l, v, r): NODE then
-        let left = black_height(l)
-        let right = black_height(r)
+    when EMPTY then 1
+    when (c, l, _, r): NODE then
+        let left = black_height(l), right = black_height(r)
 
-        if left < 0 \/ right < 0 \/ left != right then
-            -1
-        elif c == RED /\ (is_red(l) \/ is_red(r)) then
-            -1
-        else
+        if c == RED /\ (is_red(l) \/ is_red(r)) then
+            null
+        elif left? /\ right? /\ left == right then
             left + if c == BLACK then 1 else 0 fi
         fi
     esac
 
-is_red(tree: Tree) -> bool =>
-    case tree
-    when _: EMPTY then false
-    when (c, l, v, r): NODE then c == RED
-    esac
-
 let tree = [11, 2, 14, 1, 7, 15, 5, 8, 4] |> reduce(EMPTY, insert)
 
-write_line("in order: {in_order(tree)}")
+write_line("in order: {in_order(tree) |> join(" ")}")
 write_line("black height: {black_height(tree)}")
