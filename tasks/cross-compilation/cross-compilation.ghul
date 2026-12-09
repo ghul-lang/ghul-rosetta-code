@@ -1,21 +1,13 @@
 use default
 
-let document = "<greeting>one program, three targets</greeting>"
-
-// .NET's base class library reads XML. The core library that the
-// WebAssembly and native targets compile from source doesn't, so on those
-// targets the element's text is taken from between its tags.
-// @IF.dotnet() compiles a definition only for .NET, and
-// @IF.not.dotnet() only for the other targets.
+// @IF compiles a definition only for the target it names
 @IF.dotnet()
-text_of(element: string) -> string =>
-    System.Xml.Linq.XElement.parse(element).value
+target() -> string => ".NET"
 
-@IF.not.dotnet()
-text_of(element: string) -> string =>
-    element.substring(
-        element.index_of('>') + 1,
-        element.last_index_of('<') - element.index_of('>') - 1
-    )
+@IF.wasm()
+target() -> string => "WebAssembly"
 
-write_line(text_of(document))
+@IF.llvm()
+target() -> string => "a native executable"
+
+write_line("hello, world, from {target()}")
