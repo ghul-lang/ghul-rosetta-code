@@ -5,8 +5,7 @@ use Raster.AXES
 is_gaussian_prime(a, b) =>
     case (a, b)
     when (0, 0) then false
-    when (0, b) then is_prime(abs(b)) /\ abs(b) % 4 == 3
-    when (a, 0) then is_prime(abs(a)) /\ abs(a) % 4 == 3
+    when (0, n), (n, 0) then is_prime(abs(n)) /\ abs(n) % 4 == 3
     else is_prime(a * a + b * b)
     esac
 

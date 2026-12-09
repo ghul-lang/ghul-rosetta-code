@@ -190,12 +190,10 @@ class READER(source: string) is
             if !grammar.rules.contains_key(called) then
                 throw BAD_GRAMMAR("undefined: {called}")
             fi
-        when (parts): Rule.SEQUENCE then
+        when (parts): Rule.SEQUENCE, (parts): Rule.CHOICE then
             parts |> each(check(grammar, *))
-        when (options): Rule.CHOICE then
-            options |> each(check(grammar, *))
-        when (body): Rule.REPEAT then check(grammar, body)
-        when (body): Rule.OPTIONAL then check(grammar, body)
+        when (body): Rule.REPEAT, (body): Rule.OPTIONAL then
+            check(grammar, body)
         else
         esac
     si

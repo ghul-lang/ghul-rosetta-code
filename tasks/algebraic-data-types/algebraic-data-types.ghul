@@ -16,13 +16,12 @@ use Tree.*
 
 balance(c: Color, l: Tree, v: int, r: Tree) -> Tree =>
     case (c, l, v, r)
-    when (~BLACK, (~RED, (~RED, a, x, b): NODE, y, m): NODE, z, d) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, m, z, d))
-    when (~BLACK, (~RED, a, x, (~RED, b, y, m): NODE): NODE, z, d) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, m, z, d))
-    when (~BLACK, a, x, (~RED, (~RED, b, y, m): NODE, z, d): NODE) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, m, z, d))
-    when (~BLACK, a, x, (~RED, b, y, (~RED, m, z, d): NODE): NODE) then
+    when
+        (~BLACK, (~RED, (~RED, a, x, b): NODE, y, m): NODE, z, d),
+        (~BLACK, (~RED, a, x, (~RED, b, y, m): NODE): NODE, z, d),
+        (~BLACK, a, x, (~RED, (~RED, b, y, m): NODE, z, d): NODE),
+        (~BLACK, a, x, (~RED, b, y, (~RED, m, z, d): NODE): NODE)
+    then
         NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, m, z, d))
     else
         NODE(c, l, v, r)

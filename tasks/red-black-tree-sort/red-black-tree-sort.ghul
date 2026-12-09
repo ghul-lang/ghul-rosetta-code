@@ -16,15 +16,13 @@ use Tree.*
 
 balance(left: Tree, key: int, right: Tree) -> Tree =>
     case (left, key, right)
-    when ((~RED, a, x, b): NODE, y, (~RED, c, z, d): NODE) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
-    when ((~RED, (~RED, a, x, b): NODE, y, c): NODE, z, d) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
-    when ((~RED, a, x, (~RED, b, y, c): NODE): NODE, z, d) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
-    when (a, x, (~RED, (~RED, b, y, c): NODE, z, d): NODE) then
-        NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
-    when (a, x, (~RED, b, y, (~RED, c, z, d): NODE): NODE) then
+    when
+        ((~RED, a, x, b): NODE, y, (~RED, c, z, d): NODE),
+        ((~RED, (~RED, a, x, b): NODE, y, c): NODE, z, d),
+        ((~RED, a, x, (~RED, b, y, c): NODE): NODE, z, d),
+        (a, x, (~RED, (~RED, b, y, c): NODE, z, d): NODE),
+        (a, x, (~RED, b, y, (~RED, c, z, d): NODE): NODE)
+    then
         NODE(RED, NODE(BLACK, a, x, b), y, NODE(BLACK, c, z, d))
     else NODE(BLACK, left, key, right)
     esac
@@ -82,8 +80,7 @@ balance_right(left: Tree, key: int, right: Tree) -> Tree =>
 
 join(left: Tree, right: Tree) -> Tree =>
     case (left, right)
-    when (_: EMPTY, _) then right
-    when (_, _: EMPTY) then left
+    when (_: EMPTY, other), (other, _: EMPTY) then other
     when ((~RED, a, x, b): NODE, (~RED, c, y, d): NODE) then
         let middle = join(b, c) in
         case middle
