@@ -7,14 +7,14 @@ si
 
 use Color.*
 
-union Tree is
+union Tree[T] is
     EMPTY
-    NODE(color: Color, left: Tree, value: int, right: Tree)
+    NODE(color: Color, left: Tree[T], value: T, right: Tree[T])
 si
 
 use Tree.*
 
-balance(c: Color, l: Tree, v: int, r: Tree) -> Tree =>
+balance[T](c: Color, l: Tree[T], v: T, r: Tree[T]) -> Tree[T] =>
     case (c, l, v, r)
     when
         (~BLACK, (~RED, (~RED, a, x, b): NODE, y, m): NODE, z, d),
@@ -27,8 +27,8 @@ balance(c: Color, l: Tree, v: int, r: Tree) -> Tree =>
         NODE(c, l, v, r)
     esac
 
-insert(tree: Tree, element: int) -> Tree is
-    grow(t: Tree) -> Tree =>
+insert[T: Ghul.Comparable[T]](tree: Tree[T], element: T) -> Tree[T] is
+    grow(t: Tree[T]) -> Tree[T] =>
         case t
         when EMPTY then
             NODE(RED, EMPTY, element, EMPTY)
@@ -45,7 +45,7 @@ insert(tree: Tree, element: int) -> Tree is
     esac
 si
 
-in_order(tree: Tree) -> int{} is
+in_order[T](tree: Tree[T]) -> T{} is
     if let (_, l, v, r): NODE = tree then
         yield in in_order(l)
         yield v
@@ -53,13 +53,13 @@ in_order(tree: Tree) -> int{} is
     fi
 si
 
-is_red(tree: Tree) -> bool =>
+is_red[T](tree: Tree[T]) -> bool =>
     case tree
     when EMPTY then false
     when (c, _, _, _): NODE then c == RED
     esac
 
-black_height(tree: Tree) -> int? =>
+black_height[T](tree: Tree[T]) -> int? =>
     case tree
     when EMPTY then 1
     when (c, l, _, r): NODE then
@@ -72,7 +72,7 @@ black_height(tree: Tree) -> int? =>
         fi
     esac
 
-let tree = [11, 2, 14, 1, 7, 15, 5, 8, 4] |> reduce(EMPTY, insert)
+let tree = [11, 2, 14, 1, 7, 15, 5, 8, 4] |> reduce(EMPTY, insert[int])
 
 write_line("in order: {in_order(tree) |> join(" ")}")
 write_line("black height: {black_height(tree)}")
