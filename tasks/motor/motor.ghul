@@ -50,10 +50,7 @@ screw_motion(
     let c = cos(angle / 2.0)
     let h = distance / 2.0
 
-    Motor(
-        Quaternion(s * u, c),
-        Quaternion(s * moment + h * c * u, -h * s)
-    )
+    Motor(Quaternion(s * u, c), Quaternion(s * moment + h * c * u, -h * s))
 si
 
 let origin = [0.0, 0.0, 0.0]
