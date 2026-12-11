@@ -98,7 +98,11 @@ let point = [0.5, -2.0, 7.0]
 let general = screw_motion(pi / 2.0, [1.0, 1.0, 1.0], x, 3.0)
 
 show("A general screw motion:", general, point)
-show("Its reverse, which moves the point back:", general.reverse, general.move(point))
+show(
+    "Its reverse, which moves the point back:",
+    general.reverse,
+    general.move(point)
+)
 
 let m1 = Motor(Quaternion([1.0, 2.0, 3.0], 4.0), Quaternion(origin, 0.0))
 let m2 = Motor(Quaternion([5.0, 6.0, 7.0], 8.0), Quaternion(origin, 0.0))
