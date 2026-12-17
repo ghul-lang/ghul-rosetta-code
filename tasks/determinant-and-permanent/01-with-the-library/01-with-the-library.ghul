@@ -3,26 +3,11 @@ use Ghul.LinearAlgebra
 
 // The library has the determinant; the permanent is the same expansion
 // along the first row with every sign positive.
-permanent(m: long[][]) -> long =>
+permanent(m: long[,]) -> long =>
     if m.count == 0 then
         1L
     else
-        0..m.count
-            |> sum_by(j =>
-                let minor =
-                    m
-                        |> skip(1)
-                        |> map(row =>
-                            row
-                                |> index()
-                                |> filter((k, _) => k != j)
-                                |> map((_, value) => value)
-                                |> list()
-                        )
-                        |> list()
-                in
-                m[0][j] * permanent(minor)
-            )
+        0..m.count |> sum_by(j => m[0, j] * permanent(m.minor(0, j)))
     fi
 
 let matrices = [

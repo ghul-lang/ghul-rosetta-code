@@ -2,14 +2,12 @@ use default
 
 choose(n: int, k: int) -> long => binomial(long(n), long(k))
 
-matrix(size: int, entry: (int, int) -> long) -> long[,] =>
-    {entry(i, j) for i in 0..size for j in 0..size} |> MATRIX(size, size)
+upper(size: int) -> long[,] => MATRIX((i, j) => choose(j, i), size, size)
 
-upper(size: int) -> long[,] => matrix(size, (i, j) => choose(j, i))
+lower(size: int) -> long[,] => MATRIX((i, j) => choose(i, j), size, size)
 
-lower(size: int) -> long[,] => matrix(size, (i, j) => choose(i, j))
-
-symmetric(size: int) -> long[,] => matrix(size, (i, j) => choose(i + j, i))
+symmetric(size: int) -> long[,] =>
+    MATRIX((i, j) => choose(i + j, i), size, size)
 
 show(title: string, m: long[,]) is
     write_line("{title}:")

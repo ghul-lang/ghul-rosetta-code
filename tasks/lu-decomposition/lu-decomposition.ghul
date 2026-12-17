@@ -3,9 +3,6 @@ use Ghul.LinearAlgebra
 
 use Matrix = double[,]
 
-square(n: int, cell: (int, int) -> double) -> MATRIX_2[double] =>
-    0..n |> flat_map(i => 0..n |> map(cell(i, *))) |> MATRIX(n, n)
-
 pivot(a: Matrix) -> Matrix => (
     let n = a.count
     let order = LIST(0..n)
@@ -16,7 +13,7 @@ pivot(a: Matrix) -> Matrix => (
         (order[column], order[best]) = (order[best], order[column])
     od
 
-    square(n, (i, j) => if order[i] == j then 1.0 else 0.0 fi)
+    MATRIX_2((i, j) => if order[i] == j then 1.0 else 0.0 fi, n, n)
 )
 
 decompose(a: Matrix) -> (
@@ -27,8 +24,8 @@ decompose(a: Matrix) -> (
     let n = a.count
     let p = pivot(a)
     let pa = p * a
-    let lower = square(n, (i, j) => if i == j then 1.0 else 0.0 fi)
-    let upper = square(n, (_, _) => 0.0)
+    let lower = MATRIX_2((i, j) => if i == j then 1.0 else 0.0 fi, n, n)
+    let upper = repeat(0.0) |> MATRIX(n, n)
 
     for j in 0..n do
         for i in 0::j do

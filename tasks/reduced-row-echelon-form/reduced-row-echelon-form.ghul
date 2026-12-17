@@ -1,7 +1,8 @@
 use default
+use Ghul.LinearAlgebra
 
-to_reduced_row_echelon_form(m: LIST[LIST[double]]) is
-    let columns = m[0].count
+to_reduced_row_echelon_form(m: MATRIX_2[double]) is
+    let columns = m.lengths.columns
 
     let lead mut = 0
 
@@ -12,7 +13,7 @@ to_reduced_row_echelon_form(m: LIST[LIST[double]]) is
 
         let pivot mut = r
 
-        while m[pivot][lead] == 0.0 do
+        while m[pivot, lead] == 0.0 do
             pivot = pivot + 1
 
             if pivot < m.count then
@@ -27,40 +28,24 @@ to_reduced_row_echelon_form(m: LIST[LIST[double]]) is
             fi
         od
 
-        let swap = m[pivot]
-
-        m[pivot] = m[r]
-        m[r] = swap
-
-        let divisor = m[r][lead]
-
-        for column in 0..columns do
-            m[r][column] = m[r][column] / divisor
-        od
+        m.swap_rows(pivot, r)
+        m[r] = m[r] / m[r, lead]
 
         for other in 0..m.count do
-            if other == r then
-                continue
+            if other != r then
+                m[other] = m[other] - m[other, lead] * m[r]
             fi
-
-            let factor = m[other][lead]
-
-            for column in 0..columns do
-                m[other][column] = m[other][column] - factor * m[r][column]
-            od
         od
 
         lead = lead + 1
     od
 si
 
-let matrix = [
+let matrix = MATRIX([
     [1.0, 2.0, -1.0, -4.0],
     [2.0, 3.0, -1.0, -11.0],
     [-2.0, 0.0, -3.0, 22.0]
-]
-    |> map(row => row |> LIST())
-    |> LIST()
+])
 
 to_reduced_row_echelon_form(matrix)
 
