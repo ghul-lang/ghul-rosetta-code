@@ -3,17 +3,13 @@ use Ghul.LinearAlgebra
 
 use Matrix = double[,]
 
-// The given size of matrix built a cell at a time.
-build(n: int, cell: (int, int) -> double) -> Matrix => MATRIX(cell, n, n)
-
 quarter(a: Matrix, row: int, column: int) -> Matrix =>
     let half = a.count / 2 in
-    build(half, (i, j) => a[row * half + i, column * half + j])
+    MATRIX((i, j) => a[row * half + i, column * half + j], half, half)
 
 join(c11: Matrix, c12: Matrix, c21: Matrix, c22: Matrix) -> Matrix =>
     let half = c11.count in
-    build(
-        2 * half,
+    MATRIX(
         (i, j) =>
             let part =
                 if i < half then
@@ -22,7 +18,9 @@ join(c11: Matrix, c12: Matrix, c21: Matrix, c22: Matrix) -> Matrix =>
                 else c22
                 fi
             in
-            part[i % half, j % half]
+            part[i % half, j % half],
+        2 * half,
+        2 * half
     )
 
 // Seven products of half-size matrices in place of the usual eight.
@@ -57,13 +55,15 @@ multiply(a: Matrix, b: Matrix) -> Matrix is
     od
 
     let pad =
-        (m: Matrix) => build(size, (i, j) =>
-            if i < n /\ j < n then m[i, j] else 0.0 fi
+        (m: Matrix) => MATRIX(
+            (i, j) => if i < n /\ j < n then m[i, j] else 0.0 fi,
+            size,
+            size
         )
 
     let product = strassen(pad(a), pad(b))
 
-    build(n, (i, j) => product[i, j])
+    MATRIX((i, j) => product[i, j], n, n)
 si
 
 show(m: Matrix) is
