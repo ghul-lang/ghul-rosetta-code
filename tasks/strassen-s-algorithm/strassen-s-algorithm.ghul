@@ -4,8 +4,7 @@ use Ghul.LinearAlgebra
 use Matrix = double[,]
 
 // The given size of matrix built a cell at a time.
-build(n: int, cell: (int, int) -> double) -> Matrix =>
-    {cell(i, j) for i in 0..n for j in 0..n} |> MATRIX(n, n)
+build(n: int, cell: (int, int) -> double) -> Matrix => MATRIX(cell, n, n)
 
 quarter(a: Matrix, row: int, column: int) -> Matrix =>
     let half = a.count / 2 in

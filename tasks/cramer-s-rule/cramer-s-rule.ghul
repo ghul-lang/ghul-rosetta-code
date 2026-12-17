@@ -4,12 +4,7 @@ use Ghul.LinearAlgebra
 // m with one column replaced by the constants
 with_column(m: int[,], column: int, values: int[]) -> int[,] =>
     let n = m.count in
-    {
-        if c == column then values[r] else m[r, c] fi
-        for r in 0..n
-        for c in 0..n
-    }
-        |> MATRIX(n, n)
+    MATRIX((r, c) => if c == column then values[r] else m[r, c] fi, n, n)
 
 solve(m: int[,], constants: int[]) -> double{} =>
     let denominator = double(determinant(m)) in
