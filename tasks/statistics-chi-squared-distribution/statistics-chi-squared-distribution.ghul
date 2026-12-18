@@ -70,10 +70,10 @@ od
 squared_deviation(observed: double, expected: double) -> double =>
     (observed - expected) * (observed - expected) / expected
 
-let observed = [[77.0, 23.0], [88.0, 12.0], [79.0, 21.0], [81.0, 19.0]]
+let observed = [77.0, 23.0; 88.0, 12.0; 79.0, 21.0; 81.0, 19.0]
 let row_totals = observed |> map(row => row |> sum()) |> list()
 let column_totals =
-    observed |> transpose() |> map(column => column |> sum()) |> list()
+    observed.columns |> map(column => column |> sum()) |> list()
 let grand_total = row_totals |> sum()
 
 let statistic = [
@@ -83,7 +83,8 @@ let statistic = [
 ]
     |> sum()
 
-let degrees_of_freedom = (observed.count - 1) * (observed[0].count - 1)
+let (rows, columns) = observed.lengths
+let degrees_of_freedom = (rows - 1) * (columns - 1)
 
 write_line("")
 write_line(

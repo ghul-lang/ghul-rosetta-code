@@ -2,17 +2,17 @@ use default
 use Ghul.LinearAlgebra
 
 newton_step(
-    system: (double[]) -> (values: double[], jacobian: double[][]),
+    system: (double[]) -> (values: double[], jacobian: double[,]),
     point: double[]
 ) -> double[] =>
     let
         (values, jacobian) = system(point),
-        change = solve(MATRIX(jacobian), values)
+        change = solve(jacobian, values)
     in
-        point |> zip(change) |> map((x, dx) => x - dx) |> list()
+        point - change
 
 newton(
-    system: (double[]) -> (values: double[], jacobian: double[][]),
+    system: (double[]) -> (values: double[], jacobian: double[,]),
     guess: double[]
 ) =>
     iterate(guess, point => newton_step(system, point))
@@ -30,44 +30,41 @@ newton(
             fi
         )
 
-two_equations(x: double[]) -> (values: double[], jacobian: double[][]) => (
+two_equations(x: double[]) -> (values: double[], jacobian: double[,]) => (
     values = [
         -x[0] * x[0] + x[0] + 0.5 - x[1],
         x[1] + 5.0 * x[0] * x[1] - x[0] * x[0]
     ],
     jacobian = [
-        [-2.0 * x[0] + 1.0, -1.0],
-        [5.0 * x[1] - 2.0 * x[0], 1.0 + 5.0 * x[0]]
+        -2.0 * x[0] + 1.0, -1.0;
+        5.0 * x[1] - 2.0 * x[0], 1.0 + 5.0 * x[0]
     ]
 )
 
 arctangent_equations(x: double[]) -> (
     values: double[],
-    jacobian: double[][]
+    jacobian: double[,]
 ) => (
     values = [
         atan(x[0]) - x[1] * x[1] * x[1],
         4.0 * x[0] * x[0] + 9.0 * x[1] * x[1] - 36.0
     ],
     jacobian = [
-        [1.0 / (1.0 + x[0] * x[0]), -3.0 * x[1] * x[1]],
-        [8.0 * x[0], 18.0 * x[1]]
+        1.0 / (1.0 + x[0] * x[0]), -3.0 * x[1] * x[1];
+        8.0 * x[0], 18.0 * x[1]
     ]
 )
 
-three_equations(x: double[]) -> (
-    values: double[],
-    jacobian: double[][]
-) => (
+three_equations(x: double[]) -> (values: double[], jacobian: double[,]) => (
     values = [
         9.0 * x[0] * x[0] + 36.0 * x[1] * x[1] + 4.0 * x[2] * x[2] - 36.0,
         x[0] * x[0] - 2.0 * x[1] * x[1] - 20.0 * x[2],
         x[0] * x[0] - x[1] * x[1] + x[2] * x[2]
     ],
     jacobian = [
-        [18.0 * x[0], 72.0 * x[1], 8.0 * x[2]],
-        [2.0 * x[0], -4.0 * x[1], -20.0],
-        [2.0 * x[0], -2.0 * x[1], 2.0 * x[2]]
+        18.0 * x[0], 72.0 * x[1], 8.0 * x[2];
+         2.0 * x[0], -4.0 * x[1],      -20.0;
+         2.0 * x[0], -2.0 * x[1], 2.0 * x[2]
     ]
 )
 

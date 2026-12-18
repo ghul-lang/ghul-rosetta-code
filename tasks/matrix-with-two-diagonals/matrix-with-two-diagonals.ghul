@@ -1,17 +1,11 @@
 use default
 
-diagonals(size: int) -> int[][] =>
-    0..size
-        |> map(row =>
-            0..size
-                |> map(column =>
-                    if column == row \/ column == size - 1 - row then 1
-                    else 0
-                    fi
-                )
-                |> list()
-        )
-        |> list()
+diagonals(size: int) -> int[,] =>
+    (
+        (row, column) =>
+            if column == row \/ column == size - 1 - row then 1 else 0 fi
+    )
+        |> ARRAY_2(size, size)
 
 for size in [6, 7] do
     diagonals(size) |> each(row => write_line(row |> join(" ")))

@@ -1,45 +1,29 @@
 use default
+use Ghul.LinearAlgebra
 
-use Matrix = List[LIST[double]]
-
-zeros(rows: int, columns: int) -> Matrix =>
-    (0..rows) |> map(_ => repeat(0.0, columns) |> LIST()) |> list()
-
-identity(n: int) -> Matrix => (
-    let result = zeros(n, n)
-
-    for i in 0..n do
-        result[i][i] = 1.0
-    od
-
-    result
-)
-
-transpose(a: Matrix) -> Matrix =>
-    (0..a[0].count)
-        |> map(j => (0..a.count) |> map(i => a[i][j]) |> LIST())
-        |> list()
+use Matrix = double[,]
 
 column_dot(a: Matrix, p: int, q: int) -> double =>
-    a |> sum_by(row => row[p] * row[q])
+    a.columns[p] ⋅ a.columns[q]
 
-rotate(a: Matrix, p: int, q: int, c: double, s: double) is
-    for row in a do
-        let (x, y) = (row[p], row[q])
-        row[p] = c * x - s * y
-        row[q] = s * x + c * y
+rotate(a: MATRIX_2[double], p: int, q: int, c: double, s: double) is
+    for i in 0..a.count do
+        let (x, y) = (a[i, p], a[i, q])
+        a[i, p] = c * x - s * y
+        a[i, q] = s * x + c * y
     od
 si
 
 svd(a: Matrix) -> (u: Matrix, sigma: double[], v: Matrix) is
-    if a.count < a[0].count then
-        let (u, sigma, v) = svd(transpose(a))
+    let (rows, n) = a.lengths
+
+    if rows < n then
+        let (u, sigma, v) = svd(a.transpose)
         return (v, sigma, u)
     fi
 
-    let n = a[0].count
-    let u = a |> map(row => row) |> list()
-    let v = identity(n)
+    let u = MATRIX(a)
+    let v = MATRIX(identity[double](n))
     let converged mut = false
 
     while !converged do
@@ -72,9 +56,9 @@ svd(a: Matrix) -> (u: Matrix, sigma: double[], v: Matrix) is
     let norms = (0..n) |> map(j => sqrt(column_dot(u, j, j))) |> list()
 
     let order = (0..n) |> sort_by_descending(j => norms[j]) |> list()
-    let last = u.count - 1
+    let last = rows - 1
 
-    let sign = j => if u[last][j] < 0.0 then -1.0 else 1.0 fi
+    let sign = j => if u[last, j] < 0.0 then -1.0 else 1.0 fi
 
     let scale =
         j =>
@@ -85,14 +69,10 @@ svd(a: Matrix) -> (u: Matrix, sigma: double[], v: Matrix) is
             fi
 
     let sorted_u =
-        u
-            |> map(row => order |> map(j => row[j] * scale(j)) |> LIST())
-            |> list()
+        ((i, k) => u[i, order[k]] * scale(order[k])) |> ARRAY_2(rows, n)
 
     let sorted_v =
-        v
-            |> map(row => order |> map(j => row[j] * sign(j)) |> LIST())
-            |> list()
+        ((i, k) => v[i, order[k]] * sign(order[k])) |> ARRAY_2(n, n)
 
     let sigma = order |> map(j => norms[j]) |> list()
 
@@ -112,20 +92,18 @@ write_line("Enter the number of rows and columns, then each row:")
 let size = IO.Std.read_line()!.split([' '])
 let rows = int.parse(size[0])
 
-let a: Matrix =
+let a =
     (0..rows)
         |> map(_ =>
-            IO.Std.read_line()!.split([' ']) |> map(double.parse) |> LIST()
+            IO.Std.read_line()!.split([' ']) |> map(double.parse) |> list()
         )
-        |> list()
+        |> ARRAY_2()
 
 let (u, sigma, v) = svd(a)
 
-let diagonal = zeros(sigma.count, sigma.count)
-
-for i in 0..sigma.count do
-    diagonal[i][i] = sigma[i]
-od
+let k = sigma.count
+let diagonal =
+    ((i, j) => if i == j then sigma[i] else 0.0 fi) |> ARRAY_2(k, k)
 
 show(u)
 show(diagonal)
@@ -133,16 +111,10 @@ show(v)
 
 write_line("U * S * V transposed:")
 
+let product = u * diagonal * v.transpose
+let (product_rows, product_columns) = product.lengths
+
 show(
-    (0..u.count)
-        |> map(i =>
-            (0..v.count)
-                |> map(j =>
-                    (0..sigma.count)
-                        |> sum_by(k => u[i][k] * sigma[k] * v[j][k])
-                        |> round(12)
-                )
-                |> LIST()
-        )
-        |> list()
+    ((i, j) => product[i, j] |> round(12))
+        |> ARRAY_2(product_rows, product_columns)
 )
