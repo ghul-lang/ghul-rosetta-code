@@ -1,30 +1,27 @@
 use default
+use Ghul.LinearAlgebra
 use Raster.IMAGE
 
-struct V3(x: double, y: double, z: double) is
-    +(o: V3) -> V3 => V3(x + o.x, y + o.y, z + o.z)
-    -(o: V3) -> V3 => V3(x - o.x, y - o.y, z - o.z)
-    *(k: double) -> V3 => V3(x * k, y * k, z * k)
-    ⋅(o: V3) -> double => x * o.x + y * o.y + z * o.z
-    length: double => sqrt(self ⋅ self)
-si
+use Vector = double[]
 
-use Segment = (from: V3, to: V3, color: (ubyte, ubyte, ubyte))
+norm(v: Vector) -> double => sqrt(v ⋅ v)
+
+use Segment = (from: Vector, to: Vector, color: (ubyte, ubyte, ubyte))
 
 class TURTLE is
-    at: V3 public
-    heading: V3 public
-    left: V3 public
-    up: V3 public
+    at: Vector public
+    heading: Vector public
+    left: Vector public
+    up: Vector public
     color: (ubyte, ubyte, ubyte) public
     drawing: bool public
     drawn: LIST[Segment]
 
     init() is
-        at = V3(0.0, 0.0, 0.0)
-        heading = V3(1.0, 0.0, 0.0)
-        left = V3(0.0, 1.0, 0.0)
-        up = V3(0.0, 0.0, 1.0)
+        at = [0.0, 0.0, 0.0]
+        heading = [1.0, 0.0, 0.0]
+        left = [0.0, 1.0, 0.0]
+        up = [0.0, 0.0, 1.0]
         color = (40ub, 40ub, 40ub)
         drawing = true
         drawn = LIST()
@@ -55,7 +52,7 @@ class TURTLE is
         heading = h
     si
 
-    state: (V3, V3, V3, V3) => (at, heading, left, up)
+    state: (Vector, Vector, Vector, Vector) => (at, heading, left, up)
 si
 
 rectangle(t: TURTLE, a: double, b: double) is
@@ -110,7 +107,7 @@ house(t: TURTLE, size: double) is
     t.forward(size)
     t.pitch(90.0)
 
-    assert (t.at - start.`0).length < 1.0e-9
+    assert norm(t.at - start.`0) < 1.0e-9
 si
 
 bar_chart(t: TURTLE, values: double[], size: double) is
@@ -130,7 +127,7 @@ bar_chart(t: TURTLE, values: double[], size: double) is
     t.turn(180.0)
     t.drawing = true
 
-    assert (t.at - start.`0).length < 1.0e-9
+    assert norm(t.at - start.`0) < 1.0e-9
 si
 
 let turtle = TURTLE()
@@ -149,17 +146,17 @@ bar_chart(turtle, [0.5, 0.33333, 2.0, 1.3, 0.5], 200.0)
 let at_home = turtle.state
 
 write_line("{turtle.drawn.count} segments drawn")
-let facing = (at_home.`1 - V3(1.0, 0.0, 0.0)).length < 1.0e-9
+let facing = norm(at_home.`1 - [1.0, 0.0, 0.0]) < 1.0e-9
 write_line("facing the way it started: {facing}")
 
 let yaw = 35.0 * pi / 180.0
 let elevation = 25.0 * pi / 180.0
 
-project(p: V3) -> (x: double, y: double) =>
+project(p: Vector) -> (x: double, y: double) =>
     let
-        across = p.x * cos(yaw) - p.y * sin(yaw),
-        depth = p.x * sin(yaw) + p.y * cos(yaw),
-        height = p.z * cos(elevation) + depth * sin(elevation)
+        across = p[0] * cos(yaw) - p[1] * sin(yaw),
+        depth = p[0] * sin(yaw) + p[1] * cos(yaw),
+        height = p[2] * cos(elevation) + depth * sin(elevation)
     in
         (x = across, y = height)
 
