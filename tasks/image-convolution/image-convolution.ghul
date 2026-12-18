@@ -103,7 +103,10 @@ let kernels: Kernel[] = [
 scene().write("scene.png")
 
 let source = IMAGE.read("scene.png")
-kernels |> each(k => write_line("{k.name,-8} {k.weights.elements |> join(" ")}"))
+kernels
+    |> each(k =>
+        write_line("{k.name,-8} {k.weights.elements |> join(" ")}")
+    )
 
 let results =
     [("original", source)] ++

@@ -3,7 +3,8 @@ use default
 square(size: int) -> int[,] =>
     let on_edge = (index: int) => index == 0 \/ index == size - 1 in
     MATRIX(
-        (row, column) => if on_edge(row) \/ on_edge(column) then 1 else 0 fi,
+        (row, column) =>
+            if on_edge(row) \/ on_edge(column) then 1 else 0 fi,
         size,
         size
     )

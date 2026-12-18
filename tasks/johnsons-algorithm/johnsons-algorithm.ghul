@@ -5,7 +5,11 @@ use Matrix = double?[,]
 use Edge = (from: int, to: int, weight: double)
 
 weighted(size: int, edges: Edge[]) -> Matrix is
-    let graph = MATRIX((u, v) => if u == v then 0.0 else null fi, size, size)
+    let graph = MATRIX(
+        (u, v) => if u == v then 0.0 else null fi,
+        size,
+        size
+    )
 
     for (from, to, weight) in edges do
         graph[from, to] = weight

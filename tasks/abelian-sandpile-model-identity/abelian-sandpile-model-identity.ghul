@@ -15,7 +15,7 @@ class SANDPILE is
         SANDPILE(repeat(grains) |> MATRIX(size, size))
 
     topple() is
-        let (rows, columns) = cells.lengths
+        let size = cells.count
         let unstable mut = true
 
         drop(row: int, column: int) is
@@ -25,16 +25,16 @@ class SANDPILE is
         while unstable do
             unstable = false
 
-            for row in 0..rows do
-                for column in 0..columns do
+            for row in 0..size do
+                for column in 0..size do
                     if cells[row, column] >= 4 then
                         unstable = true
                         cells[row, column] = cells[row, column] - 4
 
                         if row > 0 then drop(row - 1, column) fi
-                        if row < rows - 1 then drop(row + 1, column) fi
+                        if row < size - 1 then drop(row + 1, column) fi
                         if column > 0 then drop(row, column - 1) fi
-                        if column < columns - 1 then drop(row, column + 1) fi
+                        if column < size - 1 then drop(row, column + 1) fi
                     fi
                 od
             od

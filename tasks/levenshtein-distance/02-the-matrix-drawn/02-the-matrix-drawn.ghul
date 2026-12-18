@@ -24,8 +24,10 @@ distances(source: string, target: string) -> int[,] is
             let same = source[i - 1] == target[j - 1]
             let substitution = d[i - 1, j - 1] + if same then 0 else 1 fi
 
-            d[i, j] =
-                min(substitution, min(d[i - 1, j] + 1, d[i, j - 1] + 1))
+            d[i, j] = min(
+                substitution,
+                min(d[i - 1, j] + 1, d[i, j - 1] + 1)
+            )
         od
     od
 
