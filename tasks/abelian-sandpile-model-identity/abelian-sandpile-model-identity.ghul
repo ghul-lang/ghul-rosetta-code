@@ -1,64 +1,58 @@
 use default
+use Ghul.LinearAlgebra
 use Raster.IMAGE
 
 @equality()
 class SANDPILE is
-    size: int
-    cells: LIST[int]
+    cells: MATRIX_2[int]
 
-    init(size: int, cells: int{}) is
-        self.size = size
-        self.cells = cells |> LIST()
+    init(cells: int[,]) is
+        self.cells = MATRIX_2(cells)
         topple()
     si
 
-    init(rows: int[][]) is
-        init(rows.count, rows |> flat_map(row => row))
-    si
-
     filled(size: int, grains: int) -> SANDPILE static =>
-        SANDPILE(size, repeat(grains, size * size))
-
-    drop(i: int) is
-        cells[i] = cells[i] + 1
-    si
+        SANDPILE(repeat(grains) |> MATRIX(size, size))
 
     topple() is
+        let (rows, columns) = cells.lengths
         let unstable mut = true
+
+        drop(row: int, column: int) is
+            cells[row, column] = cells[row, column] + 1
+        si
 
         while unstable do
             unstable = false
 
-            for i in 0..size * size do
-                if cells[i] >= 4 then
-                    unstable = true
-                    cells[i] = cells[i] - 4
+            for row in 0..rows do
+                for column in 0..columns do
+                    if cells[row, column] >= 4 then
+                        unstable = true
+                        cells[row, column] = cells[row, column] - 4
 
-                    let row = i / size, column = i % size
-
-                    if row > 0 then drop(i - size) fi
-                    if row < size - 1 then drop(i + size) fi
-                    if column > 0 then drop(i - 1) fi
-                    if column < size - 1 then drop(i + 1) fi
-                fi
+                        if row > 0 then drop(row - 1, column) fi
+                        if row < rows - 1 then drop(row + 1, column) fi
+                        if column > 0 then drop(row, column - 1) fi
+                        if column < columns - 1 then drop(row, column + 1) fi
+                    fi
+                od
             od
         od
     si
 
-    rows: string[] =>
-        (0..size)
-            |> map(r => cells |> skip(r * size) |> take(size) |> join(" "))
-            |> list()
+    rows: string[] => cells |> map(row => row |> join(" ")) |> list()
 si
 
-+(a: SANDPILE, b: SANDPILE) -> SANDPILE =>
-    SANDPILE(a.size, a.cells |> zip(b.cells) |> map(p => p.`0 + p.`1))
++(a: SANDPILE, b: SANDPILE) -> SANDPILE => SANDPILE(a.cells + b.cells)
 
 side_by_side(label: string, piles: SANDPILE[], signs: string[]) is
     write_line(label)
 
-    for r in 0..piles[0].size do
-        let center = r == piles[0].size / 2
+    let size = piles[0].cells.count
+
+    for r in 0..size do
+        let center = r == size / 2
         let line mut = piles[0].rows[r]
 
         for (i, pile) in piles |> skip(1) |> index() do
@@ -73,12 +67,12 @@ side_by_side(label: string, piles: SANDPILE[], signs: string[]) is
     write_line("")
 si
 
-let avalanche = SANDPILE([[4, 3, 3], [3, 1, 2], [0, 2, 3]])
+let avalanche = SANDPILE([4, 3, 3; 3, 1, 2; 0, 2, 3])
 
-let s1 = SANDPILE([[1, 2, 0], [2, 1, 1], [0, 1, 3]])
-let s2 = SANDPILE([[2, 1, 3], [1, 0, 1], [0, 1, 0]])
+let s1 = SANDPILE([1, 2, 0; 2, 1, 1; 0, 1, 3])
+let s2 = SANDPILE([2, 1, 3; 1, 0, 1; 0, 1, 0])
 let s3 = SANDPILE.filled(3, 3)
-let s3_id = SANDPILE([[2, 1, 2], [1, 0, 1], [2, 1, 2]])
+let s3_id = SANDPILE([2, 1, 2; 1, 0, 1; 2, 1, 2])
 
 write_line("4 3 3 / 3 1 2 / 0 2 3 topples to")
 write_line(avalanche.rows |> join(" / "))
@@ -94,7 +88,7 @@ side_by_side("s3_id + s3_id:", [s3_id, s3_id, s3_id + s3_id], ["+", "="])
 write_line("s3_id + s3_id =~ s3_id: {s3_id + s3_id =~ s3_id}")
 
 let six = SANDPILE.filled(64, 6)
-let identity = SANDPILE(64, six.cells |> map(6 - *))
+let identity = SANDPILE(6 - six.cells)
 
 write_line("")
 write_line("the identity of the 64 x 64 sandpile is drawn below")
@@ -106,14 +100,16 @@ let shades = [
 let scale = 5
 let image = IMAGE(64 * scale, 64 * scale)
 
-for (i, grains) in identity.cells |> index() do
-    let (r, g, b) = shades[grains]
-    let x = double(i % 64 * scale), y = double(i / 64 * scale)
+for row in 0..64 do
+    for column in 0..64 do
+        let (r, g, b) = shades[identity.cells[row, column]]
+        let x = double(column * scale), y = double(row * scale)
 
-    image.color(r, g, b)
-    let side = double(scale)
+        image.color(r, g, b)
+        let side = double(scale)
 
-    image.fill_rectangle(x, y, x + side, y + side)
+        image.fill_rectangle(x, y, x + side, y + side)
+    od
 od
 
 image.write("identity.png")
