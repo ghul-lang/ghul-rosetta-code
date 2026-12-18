@@ -11,29 +11,27 @@ let cell = 38
 let left = 46
 let top = 58
 
-distances(source: string, target: string) -> int[][] is
-    let rows = LIST[int[]]()
-    let first = 0::target.length |> list()
+distances(source: string, target: string) -> int[,] is
+    let rows = source.length + 1, columns = target.length + 1
+    let d = MATRIX(
+        (i, j) => if i == 0 then j elif j == 0 then i else 0 fi,
+        rows,
+        columns
+    )
 
-    rows.add(first)
-
-    for i in 1::source.length do
-        let previous = rows[i - 1]
-        let current = LIST([i])
-
-        for j in 1::target.length do
+    for i in 1..rows do
+        for j in 1..columns do
             let same = source[i - 1] == target[j - 1]
-            let substitution = previous[j - 1] + if same then 0 else 1 fi
+            let substitution = d[i - 1, j - 1] + if same then 0 else 1 fi
 
-            current.add(
-                min(substitution, min(previous[j] + 1, current[j - 1] + 1))
+            d[i, j] = min(
+                substitution,
+                min(d[i - 1, j] + 1, d[i, j - 1] + 1)
             )
         od
-
-        rows.add(current)
     od
 
-    rows
+    d
 si
 
 let table = distances(source, target)
@@ -48,10 +46,10 @@ alignment() -> (row: int, column: int){} is
         let same = i > 0 /\ j > 0 /\ source[i - 1] == target[j - 1]
         let step = if same then 0 else 1 fi
 
-        if i > 0 /\ j > 0 /\ table[i][j] == table[i - 1][j - 1] + step then
+        if i > 0 /\ j > 0 /\ table[i, j] == table[i - 1, j - 1] + step then
             i = i - 1
             j = j - 1
-        elif i > 0 /\ table[i][j] == table[i - 1][j] + 1 then
+        elif i > 0 /\ table[i, j] == table[i - 1, j] + 1 then
             i = i - 1
         else
             j = j - 1
@@ -94,7 +92,7 @@ for row in 0::source.length do
                 (x = to.x, y = to.y),
                 (x = at.x, y = to.y)
             ],
-            COLOR_MAP.viridis(double(table[row][column]) / highest)
+            COLOR_MAP.viridis(double(table[row, column]) / highest)
         )
     od
 od
@@ -109,7 +107,7 @@ image.line(
 
 for row in 0::source.length do
     for column in 0::target.length do
-        let shade = double(table[row][column]) / highest
+        let shade = double(table[row, column]) / highest
 
         if shade < 0.55 then
             image.color(250ub, 250ub, 250ub)
@@ -123,7 +121,7 @@ for row in 0::source.length do
             middle.x,
             middle.y + 5.0,
             15.0,
-            "{table[row][column]}",
+            "{table[row, column]}",
             Anchor.CENTER
         )
     od
@@ -159,7 +157,7 @@ image.text(
     double(left),
     26.0,
     14.0,
-    "{source} to {target} in {table[source.length][target.length]} edits"
+    "{source} to {target} in {table[source.length, target.length]} edits"
 )
 
 image.write("levenshtein.png")

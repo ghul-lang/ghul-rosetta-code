@@ -1,65 +1,52 @@
 use default
+use Ghul.LinearAlgebra
 use Raster.ANIMATION
 use Raster.IMAGE
 
-use Point = (x: double, y: double, z: double)
+use Point = double[]
 use Face = (corners: Point[], color: (int, int, int))
-
--(a: Point, b: Point) -> Point => (
-    x = a.x - b.x,
-    y = a.y - b.y,
-    z = a.z - b.z
-)
-
-×(a: Point, b: Point) -> Point => (
-    x = a.y * b.z - a.z * b.y,
-    y = a.z * b.x - a.x * b.z,
-    z = a.x * b.y - a.y * b.x
-)
-
-⋅(a: Point, b: Point) -> double => a.x * b.x + a.y * b.y + a.z * b.z
 
 let silver = (190, 195, 205)
 let blue = (70, 110, 180)
 let red = (190, 60, 50)
 let frames = 36
 let tilt = 0.4
-let light = (x = 0.3, y = -0.6, z = 0.7)
+let light = [0.3, -0.6, 0.7]
 
 fuselage(x: double) -> Point[] => [
-    (x = x, y = -0.5, z = -0.5),
-    (x = x, y = 0.5, z = -0.5),
-    (x = x, y = 0.5, z = 0.5),
-    (x = x, y = -0.5, z = 0.5)
+    [x, -0.5, -0.5],
+    [x, 0.5, -0.5],
+    [x, 0.5, 0.5],
+    [x, -0.5, 0.5]
 ]
 
 mirrored(corners: Point[]) -> Point[] =>
-    corners |> map(p => (x = p.x, y = -p.y, z = p.z)) |> reverse() |> list()
+    corners |> map(p => [p[0], -p[1], p[2]]) |> reverse() |> list()
 
 let back = fuselage(-3.0)
 let front = fuselage(3.0)
-let nose = (x = 5.0, y = 0.0, z = 0.0)
-let tail = (x = -4.5, y = 0.0, z = 0.4)
+let nose = [5.0, 0.0, 0.0]
+let tail = [-4.5, 0.0, 0.4]
 
 let wing: Point[] = [
-    (x = 1.5, y = 0.5, z = 0.0),
-    (x = -0.5, y = 0.5, z = 0.0),
-    (x = -2.5, y = 4.5, z = 0.0),
-    (x = -1.2, y = 4.5, z = 0.0)
+    [1.5, 0.5, 0.0],
+    [-0.5, 0.5, 0.0],
+    [-2.5, 4.5, 0.0],
+    [-1.2, 4.5, 0.0]
 ]
 
 let tailplane: Point[] = [
-    (x = -3.0, y = 0.5, z = 0.3),
-    (x = -4.0, y = 0.5, z = 0.3),
-    (x = -4.6, y = 2.2, z = 0.3),
-    (x = -4.0, y = 2.2, z = 0.3)
+    [-3.0, 0.5, 0.3],
+    [-4.0, 0.5, 0.3],
+    [-4.6, 2.2, 0.3],
+    [-4.0, 2.2, 0.3]
 ]
 
 let fin: Point[] = [
-    (x = -2.8, y = 0.0, z = 0.5),
-    (x = -4.2, y = 0.0, z = 0.5),
-    (x = -4.7, y = 0.0, z = 2.0),
-    (x = -4.0, y = 0.0, z = 2.0)
+    [-2.8, 0.0, 0.5],
+    [-4.2, 0.0, 0.5],
+    [-4.7, 0.0, 2.0],
+    [-4.0, 0.0, 2.0]
 ]
 
 let sides: Face[] = [
@@ -95,13 +82,14 @@ let surfaces: Face[] = [
 
 let faces = sides ++ noses ++ tails ++ surfaces |> list()
 
-turned(p: Point, angle: double) -> Point => (
-    x = p.x * cos(angle) - p.y * sin(angle),
-    y = p.x * sin(angle) + p.y * cos(angle),
-    z = p.z
-)
+turned(p: Point, angle: double) -> Point =>
+    [
+        cos(angle), -sin(angle), 0.0;
+        sin(angle),  cos(angle), 0.0;
+               0.0,         0.0, 1.0
+    ] * p
 
-depth(p: Point) -> double => p.y * cos(tilt) - p.z * sin(tilt)
+depth(p: Point) -> double => p[1] * cos(tilt) - p[2] * sin(tilt)
 
 draw(image: IMAGE, angle: double) is
     let seen =
@@ -126,8 +114,8 @@ draw(image: IMAGE, angle: double) is
         let points =
             face.corners
                 |> map(p => (
-                    x = p.x,
-                    y = p.z * cos(tilt) + p.y * sin(tilt)
+                    x = p[0],
+                    y = p[2] * cos(tilt) + p[1] * sin(tilt)
                 ))
                 |> list()
 

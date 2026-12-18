@@ -1,24 +1,18 @@
 use default
 
-use Matrix = double?[][]
+use Matrix = double?[,]
 
 use Edge = (from: int, to: int, weight: double)
 
 weighted(size: int, edges: Edge[]) -> Matrix is
-    let graph = LIST()
-
-    for u in 0..size do
-        let weights = LIST()
-
-        for v in 0..size do
-            weights.add(if u == v then 0.0 else null fi)
-        od
-
-        graph.add(weights)
-    od
+    let graph = MATRIX(
+        (u, v) => if u == v then 0.0 else null fi,
+        size,
+        size
+    )
 
     for (from, to, weight) in edges do
-        graph[from][to] = weight
+        graph[from, to] = weight
     od
 
     graph
@@ -41,7 +35,7 @@ potentials(graph: Matrix) -> double[]? is
 
         for u in 0..size do
             for v in 0..size do
-                if let weight = graph[u][v] then
+                if let weight = graph[u, v] then
                     if potential[u] + weight < potential[v] then
                         potential[v] = potential[u] + weight
 
@@ -87,7 +81,7 @@ shortest_from(
         settled[u] = true
 
         for v in 0..size do
-            if let weight = graph[u][v] then
+            if let weight = graph[u, v] then
                 let through =
                     distance[u]! + weight + potential[u] - potential[v]
 

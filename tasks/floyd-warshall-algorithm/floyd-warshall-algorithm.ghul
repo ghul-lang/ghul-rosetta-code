@@ -10,47 +10,44 @@ let edges = [
     (from = 4, to = 2, weight = -1)
 ]
 
-let dist = MAP(
-    [(i, j) for i in 1::n for j in 1::n]
-        |> map((i, j) => ((i, j), if i == j then 0 else inf fi))
-)
-let next_hop = MAP()
+let dist = MATRIX((i, j) => if i == j then 0 else inf fi, n, n)
+let next_hop = repeat(-1) |> MATRIX(n, n)
 
 for e in edges do
-    dist[(e.from, e.to)] = e.weight
-    next_hop[(e.from, e.to)] = e.to
+    dist[e.from - 1, e.to - 1] = e.weight
+    next_hop[e.from - 1, e.to - 1] = e.to - 1
 od
 
-for k in 1::n do
-    for i in 1::n do
-        for j in 1::n do
-            if dist[(i, k)] < inf /\ dist[(k, j)] < inf then
-                let through_k = dist[(i, k)] + dist[(k, j)]
+for k in 0..n do
+    for i in 0..n do
+        for j in 0..n do
+            if dist[i, k] < inf /\ dist[k, j] < inf then
+                let through_k = dist[i, k] + dist[k, j]
 
-                if through_k < dist[(i, j)] then
-                    dist[(i, j)] = through_k
-                    next_hop[(i, j)] = next_hop[(i, k)]
+                if through_k < dist[i, j] then
+                    dist[i, j] = through_k
+                    next_hop[i, j] = next_hop[i, k]
                 fi
             fi
         od
     od
 od
 
-path(u, v) => (
+path(u: int, v: int) -> string => (
     let result = LIST([u])
     let cur mut = u
 
     while cur != v do
-        cur = next_hop[(cur, v)]
+        cur = next_hop[cur, v]
         result.add(cur)
     od
 
-    result |> map(x => "{x}") |> join(" -> ")
+    result |> map(x => "{x + 1}") |> join(" -> ")
 )
 
 write_line("pair     dist    path")
 
-[(i, j) for i in 1::n for j in 1::n if i != j]
+[(i, j) for i in 0..n for j in 0..n if i != j]
     |> each((i, j) =>
-        write_line("{i} -> {j}    {dist[(i, j)],4}     {path(i, j)}")
+        write_line("{i + 1} -> {j + 1}    {dist[i, j],4}     {path(i, j)}")
     )
