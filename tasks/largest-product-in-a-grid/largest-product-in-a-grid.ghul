@@ -26,9 +26,9 @@ let rows = [
 let grid =
     rows
         |> map(row => row |> words() |> map(int.parse(*)) |> list())
-        |> list()
+        |> MATRIX()
 
-let runs = [grid, grid |> transpose() |> list()]
+let runs = [grid, grid.columns]
     |> flat_map(lines => lines |> flat_map(line => line |> windows(4)))
 
 let best = runs |> max_by(run => run |> product())!
