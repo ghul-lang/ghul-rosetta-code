@@ -1,6 +1,6 @@
 use default
 
-held_karp(cost: int[][]) -> (total: int, tour: int[]) is
+held_karp(cost: int[,]) -> (total: int, tour: int[]) is
     let n = cost.count
     let subsets = 1 << n
     let unreached = int.max_value
@@ -15,7 +15,7 @@ held_karp(cost: int[][]) -> (total: int, tour: int[]) is
         for last in 0..n |> filter(c => best[visited, c] != unreached) do
             for next in 0..n |> filter(c => visited & (1 << c) == 0) do
                 let extended = visited | (1 << next)
-                let total = best[visited, last] + cost[last][next]
+                let total = best[visited, last] + cost[last, next]
 
                 if total < best[extended, next] then
                     best[extended, next] = total
@@ -27,7 +27,7 @@ held_karp(cost: int[][]) -> (total: int, tour: int[]) is
 
     let everything = subsets - 1
 
-    let final = 1..n |> min_by(c => best[everything, c] + cost[c][0])!
+    let final = 1..n |> min_by(c => best[everything, c] + cost[c, 0])!
 
     let tour = LIST([0])
     let visited mut = everything
@@ -42,14 +42,14 @@ held_karp(cost: int[][]) -> (total: int, tour: int[]) is
 
     tour.add(0)
 
-    (best[everything, final] + cost[final][0], tour)
+    (best[everything, final] + cost[final, 0], tour)
 si
 
 let cost = [
-    [0, 2, 9, 10],
-    [1, 0, 6, 4],
-    [15, 7, 0, 8],
-    [6, 3, 12, 0]
+     0,  2,  9, 10;
+     1,  0,  6,  4;
+    15,  7,  0,  8;
+     6,  3, 12,  0
 ]
 
 let (total, tour) = held_karp(cost)
