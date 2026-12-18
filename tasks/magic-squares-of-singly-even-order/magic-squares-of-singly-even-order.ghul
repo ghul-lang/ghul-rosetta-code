@@ -1,17 +1,17 @@
 use default
 
-use Square = int[][]
+use Square = int[,]
 
 odd_magic_square(n: int) -> Square => (
-    let square = 0..n |> map(_ => repeat(0, n) |> LIST()) |> list()
+    let square = repeat(0) |> MATRIX(n, n)
     let (row, column) mut = (0, n / 2)
 
     for value in 1::n * n do
-        square[row][column] = value
+        square[row, column] = value
 
         let (up, right) = ((row + n - 1) % n, (column + 1) % n)
 
-        let free = square[up][right] == 0
+        let free = square[up, right] == 0
 
         (row, column) =
             if free then
@@ -33,19 +33,15 @@ singly_even_magic_square(n: int) -> Square is
     let offset = [0, 2, 3, 1]
 
     let square =
-        0..n
-            |> map(row =>
-                0..n
-                    |> map(column =>
-                        let
-                            quadrant = (row / half) * 2 + column / half,
-                            value = small[row % half][column % half]
-                        in
-                            value + offset[quadrant] * cells
-                    )
-                    |> LIST()
-            )
-            |> list()
+        (
+            (row, column) =>
+                let
+                    quadrant = (row / half) * 2 + column / half,
+                    value = small[row % half, column % half]
+                in
+                    value + offset[quadrant] * cells
+        )
+            |> MATRIX(n, n)
 
     for row in 0..half do
         let middle = row == half / 2
@@ -60,9 +56,9 @@ singly_even_magic_square(n: int) -> Square is
             let right = column > n - k
 
             if left \/ right then
-                (square[row][column], square[row + half][column]) = (
-                    square[row + half][column],
-                    square[row][column]
+                (square[row, column], square[row + half, column]) = (
+                    square[row + half, column],
+                    square[row, column]
                 )
             fi
         od
@@ -77,11 +73,12 @@ is_magic(square: Square) -> bool =>
         target = n * (n * n + 1) / 2
     in
         let lines =
-            (0..n |> map(i => square[i] |> sum()))
-                |> cat(0..n |> map(j => 0..n |> sum_by(i => square[i][j])))
+            square
+                |> cat(square.columns)
+                |> map(line => line |> sum())
                 |> cat([
-                    0..n |> sum_by(i => square[i][i]),
-                    0..n |> sum_by(i => square[i][n - 1 - i])
+                    0..n |> sum_by(i => square[i, i]),
+                    0..n |> sum_by(i => square[i, n - 1 - i])
                 ])
         in
         lines |> all(* == target)

@@ -16,26 +16,20 @@ next_row(above: double[], row: double[]) -> LIST[double] =>
 derivative(row: double[], order: int) -> LIST[double] =>
     (0..row.count) |> map(k => row[k] * double(order - 2 * k)) |> LIST()
 
-routh_array(coefficients: double[]) -> (
-    rows: LIST[double][],
-    on_axis: bool
-) is
+routh_array(coefficients: double[]) -> (rows: double[,], on_axis: bool) is
     let degree = coefficients.count - 1
     let width = degree / 2 + 1
 
-    let row_from =
-        start =>
-            (0..width)
-                |> map(k =>
-                    if start + 2 * k <= degree then
-                        coefficients[start + 2 * k]
-                    else
-                        0.0
-                    fi
-                )
-                |> LIST()
-
-    let rows = LIST[LIST[double]]([row_from(0), row_from(1)])
+    let rows =
+        (
+            (r, k) =>
+                if r < 2 /\ r + 2 * k <= degree then
+                    coefficients[r + 2 * k]
+                else
+                    0.0
+                fi
+        )
+            |> MATRIX(degree + 1, width)
     let on_axis mut = false
 
     for r in 2::degree do
@@ -50,15 +44,15 @@ routh_array(coefficients: double[]) -> (
             on_axis = true
         fi
 
-        if rows[r - 1][0] == 0.0 then
+        if rows[r - 1, 0] == 0.0 then
             write_line(
                 "  zero in the first column of row s{degree - r + 1}: "
                 "replaced by a small positive number"
             )
-            rows[r - 1][0] = epsilon
+            rows[r - 1, 0] = epsilon
         fi
 
-        rows.add(next_row(above, rows[r - 1]))
+        rows[r] = next_row(above, rows[r - 1])
     od
 
     return (rows, on_axis)
@@ -80,7 +74,7 @@ test(coefficients: double[]) is
         write_line("  s{degree - r,-2}|{cells}")
     od
 
-    let changes = sign_changes(rows |> map(row => row[0]) |> list())
+    let changes = sign_changes(rows.columns[0])
 
     if changes == 0 /\ on_axis then
         write_line("  marginally stable: roots on the imaginary axis")

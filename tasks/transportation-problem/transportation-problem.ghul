@@ -51,14 +51,14 @@ north_west_corner(
     fi
 si
 
-potentials(basis: Basic[], costs: int[][]) -> (
+potentials(basis: Basic[], costs: int[,]) -> (
     rows: int[],
     columns: int[]
 ) is
     let rows = repeat(0, costs.count) |> LIST()
-    let columns = repeat(0, costs[0].count) |> LIST()
+    let columns = repeat(0, costs.lengths.columns) |> LIST()
     let row_known = repeat(false) |> VECTOR(costs.count)
-    let column_known = repeat(false) |> VECTOR(costs[0].count)
+    let column_known = repeat(false) |> VECTOR(costs.lengths.columns)
 
     row_known[0] = true
 
@@ -70,12 +70,12 @@ potentials(basis: Basic[], costs: int[][]) -> (
         for cell in basis do
             if row_known[cell.row] /\ !column_known[cell.column] then
                 columns[cell.column] =
-                    costs[cell.row][cell.column] - rows[cell.row]
+                    costs[cell.row, cell.column] - rows[cell.row]
                 column_known[cell.column] = true
                 progress = true
             elif column_known[cell.column] /\ !row_known[cell.row] then
                 rows[cell.row] =
-                    costs[cell.row][cell.column] - columns[cell.column]
+                    costs[cell.row, cell.column] - columns[cell.column]
                 row_known[cell.row] = true
                 progress = true
             fi
@@ -126,7 +126,7 @@ shift_of(cycle: Position[], cell: Basic, theta: int) -> int =>
     else if rank! % 2 == 0 then theta else -theta fi
     esac
 
-improve(basis: Basic[], costs: int[][]) -> Basic[]? is
+improve(basis: Basic[], costs: int[,]) -> Basic[]? is
     let (rows, columns) = potentials(basis, costs)
     let occupied =
         basis
@@ -134,9 +134,9 @@ improve(basis: Basic[], costs: int[][]) -> Basic[]? is
             |> list()
 
     let entering = [
-        (row = i, column = j, change = costs[i][j] - rows[i] - columns[j])
+        (row = i, column = j, change = costs[i, j] - rows[i] - columns[j])
         for i in 0..costs.count
-        for j in 0..costs[0].count
+        for j in 0..costs.lengths.columns
         if occupied |> all(cell => cell !~ (row = i, column = j))
     ]
         |> min_by(candidate => candidate.change)
@@ -179,14 +179,14 @@ improve(basis: Basic[], costs: int[][]) -> Basic[]? is
     fi
 si
 
-optimise(basis: Basic[], costs: int[][]) -> Basic[] =>
+optimise(basis: Basic[], costs: int[,]) -> Basic[] =>
     if let better = improve(basis, costs) then
         optimise(better, costs)
     else
         basis
     fi
 
-solve(title: string, supply: int[], demand: int[], costs: int[][]) is
+solve(title: string, supply: int[], demand: int[], costs: int[,]) is
     let surplus = (supply |> sum()) - (demand |> sum())
 
     let balanced_supply =
@@ -201,18 +201,10 @@ solve(title: string, supply: int[], demand: int[], costs: int[][]) is
         else
             demand
         fi
+    let (rows, columns) = costs.lengths
     let balanced_costs =
-        (
-            if surplus < 0 then
-                costs |> cat([repeat(0, demand.count) |> list()]) |> list()
-            else
-                costs
-            fi
-        )
-            |> map(row =>
-                if surplus > 0 then row |> cat([0]) |> list() else row fi
-            )
-            |> list()
+        ((i, j) => if i < rows /\ j < columns then costs[i, j] else 0 fi)
+            |> ARRAY_2(balanced_supply.count, balanced_demand.count)
 
     let plan = optimise(
         north_west_corner(balanced_supply, balanced_demand, 0, 0) |> list(),
@@ -244,7 +236,7 @@ solve(title: string, supply: int[], demand: int[], costs: int[][]) is
     let total =
         plan
             |> map(cell =>
-                cell.amount * balanced_costs[cell.row][cell.column]
+                cell.amount * balanced_costs[cell.row, cell.column]
             )
             |> sum()
 
@@ -252,16 +244,21 @@ solve(title: string, supply: int[], demand: int[], costs: int[][]) is
     write_line("")
 si
 
-solve("Example", [25, 35], [20, 30, 10], [[3, 5, 7], [3, 2, 5]])
+solve("Example", [25, 35], [20, 30, 10], [3, 5, 7; 3, 2, 5])
 solve(
     "More supply than demand",
     [12, 40, 33],
     [20, 30, 10],
-    [[3, 5, 7], [2, 4, 6], [9, 1, 8]]
+    [3, 5, 7; 2, 4, 6; 9, 1, 8]
 )
 solve(
     "More demand than supply",
     [14, 10, 15, 12],
     [10, 15, 12, 15],
-    [[10, 30, 25, 15], [20, 15, 20, 10], [10, 30, 20, 20], [30, 40, 35, 45]]
+    [
+        10, 30, 25, 15;
+        20, 15, 20, 10;
+        10, 30, 20, 20;
+        30, 40, 35, 45
+    ]
 )

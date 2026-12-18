@@ -1,4 +1,5 @@
 use default
+use Ghul.LinearAlgebra
 
 use Cell = (row: int, column: int)
 use Line = (penalty: int, cheapest: int, cells: Cell[])
@@ -7,22 +8,19 @@ let tasks = ["A", "B", "C", "D", "E"]
 let contractors = ["W", "X", "Y", "Z"]
 
 let costs = [
-    [16, 16, 13, 22, 17],
-    [14, 14, 13, 19, 15],
-    [19, 19, 20, 23, 50],
-    [50, 12, 50, 15, 11]
+    16, 16, 13, 22, 17;
+    14, 14, 13, 19, 15;
+    19, 19, 20, 23, 50;
+    50, 12, 50, 15, 11
 ]
 
 let supply = [50, 60, 50, 50] |> LIST()
 let demand = [30, 20, 70, 30, 60] |> LIST()
 
-let allocation =
-    (0..contractors.count)
-        |> map(_ => repeat(0, tasks.count) |> LIST())
-        |> list()
+let allocation = repeat(0) |> MATRIX(contractors.count, tasks.count)
 
 line(cells: Cell[]) -> Line =>
-    let prices = cells |> map((r, c) => costs[r][c]) |> sort() |> list() in
+    let prices = cells |> map((r, c) => costs[r, c]) |> sort() |> list() in
     let penalty =
         if prices.count > 1 then
             prices[1] - prices[0]
@@ -51,10 +49,10 @@ while demand |> any(* > 0) do
             |> sort_by(l => l.cheapest)
             |> max_by(l => l.penalty)!
 
-    let (row, column) = chosen.cells |> min_by((r, c) => costs[r][c])!
+    let (row, column) = chosen.cells |> min_by((r, c) => costs[r, c])!
     let amount = min(supply[row], demand[column])
 
-    allocation[row][column] = amount
+    allocation[row, column] = amount
     supply[row] = supply[row] - amount
     demand[column] = demand[column] - amount
 
@@ -74,12 +72,7 @@ for (row, amounts) in allocation |> index() do
     write_line("{contractors[row]}  {cells}".trim_end())
 od
 
-let total = [
-    allocation[r][c] * costs[r][c]
-    for r in 0..contractors.count
-    for c in 0..tasks.count
-]
-    |> sum()
+let total = (allocation ⊙ costs).elements |> sum()
 
 write_line("")
 write_line("total cost: {total}")
