@@ -17,8 +17,8 @@ start_screen()
 write_at(4, 0, "Hello, world!")
 write_at(5, 0, "Rosetta Code")
 
-// ncurses counts rows and columns from 0, and the character is the low
-// byte of what it returns.
+// ncurses counts rows and columns from 0. The low byte of the result is
+// the character, and the other bytes are its attributes.
 let c = char(read_at(5, 2) & 0xFFu)
 
 end_screen()

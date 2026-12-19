@@ -1,8 +1,9 @@
 use default
 
-// Xlib, the C library for the X11 protocol, called directly. Display,
-// window and graphics context handles are pointers ghūl only holds and
-// passes back, so they are words.
+// These are the Xlib functions the program calls. It only stores the
+// display, window and graphics context handles and passes them back to
+// Xlib, so they are declared as words.
+
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 
@@ -76,14 +77,13 @@ draw_string(
     length: int
 ) -> int
 
-// An XEvent is a C union of up to 24 longs; its first int is its type.
 @extern("libX11.so.6", "XNextEvent")
 next_event(display: word, event: ARRAY[ubyte]) -> int
 
 @extern("libX11.so.6", "XCloseDisplay")
 close_display(display: word) -> int
 
-// The event types and input masks this program uses, from X.h.
+// The C header X.h gives these event types and input masks their values.
 let key_press = 2
 let expose = 12
 let client_message = 33
@@ -91,7 +91,7 @@ let client_message = 33
 let key_press_mask = 1L
 let exposure_mask = 1L << 15
 
-// The first four bytes of the event, little-endian as on x86-64 and Arm.
+// The first four bytes of an event are its type, as a little-endian int.
 event_type(event: ARRAY[ubyte]) -> int =>
     0..4 |> reduce(0, (kind, i) => kind | (int(event[i]) << (8 * i)))
 
@@ -117,13 +117,15 @@ let window = create_window(
 set_title(display, window, "Hello")
 select_input(display, window, exposure_mask | key_press_mask)
 
-// Ask the window manager to send a message, not end the connection, when
-// the window is closed.
+// This asks the window manager to send a client message when the user
+// closes the window. Otherwise it ends the program's connection to the
+// display.
 let delete_window mut = intern_atom(display, "WM_DELETE_WINDOW", 0)
 
 set_protocols(display, window, delete_window ref, 1)
 map_window(display, window)
 
+// XNextEvent copies an event into this array. An XEvent is 192 bytes.
 let event = repeat(0ub, 192) |> ARRAY()
 let message = "Hello, World!"
 

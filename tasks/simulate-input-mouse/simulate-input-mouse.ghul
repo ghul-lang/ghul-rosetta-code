@@ -1,8 +1,9 @@
 use default
 
-// XTest, the X11 extension for simulated input, through Xlib. The click
-// goes to whichever window is under the pointer, which can belong to any
-// program.
+// These are the Xlib and XTest functions the program calls. XTest is the X
+// extension that simulates input. The click goes to whatever window is
+// under the pointer, including one that belongs to another program.
+
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 

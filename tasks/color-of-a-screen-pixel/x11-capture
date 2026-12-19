@@ -1,0 +1,15 @@
+image=pixels.png
+screen=240x140
+
+scenario() {
+    xsetroot -solid '#3366cc'
+    dotnet build "$root/tasks/window-creation-x11" --nologo -v quiet > /dev/null
+    dotnet "$(echo "$root"/tasks/window-creation-x11/bin/Debug/*/binary.dll)" > /dev/null &
+    sleep 1
+
+    for position in "5 5" "35 35" "100 80"; do
+        xdotool mousemove $position
+        dotnet "$program"
+        pointer_frame 1500
+    done
+}

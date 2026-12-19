@@ -1,8 +1,10 @@
 use default
 use System.Runtime.InteropServices.Marshal
 
-// The X Resize and Rotate extension, through Xlib: the screen sizes the
-// display offers, the refresh rates of each, and a call to switch.
+// These are the Xlib and XRandR functions the program calls. XRandR is the
+// X extension that lists the screen sizes and refresh rates a display
+// offers and switches between them.
+
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 
@@ -15,8 +17,6 @@ root_window(display: word, screen: int) -> word
 @extern("libXrandr.so.2", "XRRGetScreenInfo")
 screen_info(display: word, window: word) -> word
 
-// An array of XRRScreenSize: width and height in pixels, then in
-// millimetres, four ints each.
 @extern("libXrandr.so.2", "XRRConfigSizes")
 sizes_of(config: word, count: int ref) -> word
 
@@ -58,6 +58,8 @@ let current = int(current_size(config, rotation ref))
 write_line("screen sizes the display offers:")
 
 for i in 0..count do
+    // Each size is four ints: the width and height in pixels, then the
+    // width and height in millimeters.
     let width = Marshal.read_int32(sizes, 16 * i)
     let height = Marshal.read_int32(sizes, 16 * i + 4)
     let rate_count mut = 0
@@ -69,7 +71,6 @@ for i in 0..count do
     write_line("{i,3}: {width} x {height}{mark} {hertz |> join(", ")}")
 od
 
-// With a size number as its argument, the program switches to that size.
 let arguments =
     System.Environment.get_command_line_args() |> skip(1) |> list()
 

@@ -1,0 +1,13 @@
+image=typed.png
+screen=360x180
+
+# A click in the text of the editor gives it the keyboard.
+scenario() {
+    xedit -geometry 360x180+0+0 &
+    sleep 1
+    xdotool mousemove 60 150 click 1
+    frame 1500
+    dotnet "$program"
+    sleep 1
+    frame 1500
+}
