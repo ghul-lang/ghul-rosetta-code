@@ -1,0 +1,33 @@
+use default
+use Gui
+
+is_number(text: string) -> bool =>
+    text.length <= 9 /\ text |> all(c => c >= '0' /\ c <= '9')
+
+edit_value(window: Window, random: Ghul.Random) is
+    let form = Form(window)
+
+    form.add(Label(20, 22, "Value"))
+
+    let value = form.add(
+        TextField(80, 20, 140, "0", is_number, (_: string) is si)
+    )
+
+    form.add(
+        Button(20, 66, 95, "increment", () is
+            value.text = "{(parse[int](value.text) ?? 0) + 1}"
+        si)
+    )
+
+    form.add(
+        Button(125, 66, 95, "random", () is
+            if form.confirm("Set a random value?") then
+                value.text = "{random.next(1000)}"
+            fi
+        si)
+    )
+
+    form.run()
+si
+
+edit_value(use open_window("Value", 240, 114)!, Ghul.Random())

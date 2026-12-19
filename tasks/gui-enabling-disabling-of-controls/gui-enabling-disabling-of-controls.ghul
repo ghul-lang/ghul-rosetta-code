@@ -1,0 +1,52 @@
+use default
+use Gui
+
+is_number(text: string) -> bool =>
+    text.length <= 9 /\ text |> all(c => c >= '0' /\ c <= '9')
+
+class ValueForm(window: Window) is
+    _form: Form
+    _value: TextField
+    _increment: Button
+    _decrement: Button
+
+    init(..) is
+        _form = Form(window)
+        _form.add(Label(20, 22, "Value"))
+
+        _value = _form.add(
+            TextField(80, 20, 140, "0", is_number, (_: string) is si)
+        )
+
+        _value.on_finish = () => update()
+
+        _increment = _form.add(
+            Button(20, 66, 95, "increment", () => step(1))
+        )
+
+        _decrement = _form.add(
+            Button(125, 66, 95, "decrement", () => step(-1))
+        )
+
+        update()
+    si
+
+    value: int => parse[int](_value.text) ?? 0
+
+    step(by: int) is
+        _value.text = "{value + by}"
+        update()
+    si
+
+    update() is
+        _value.enabled = value == 0
+        _increment.enabled = value < 10
+        _decrement.enabled = value > 0
+    si
+
+    run() is
+        _form.run()
+    si
+si
+
+ValueForm(use open_window("Value", 240, 114)!).run()

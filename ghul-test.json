@@ -46,6 +46,16 @@
             }
         },
 
+        // The tasks with a ghul-project.json, which names what they link with
+        // beyond ghul-runtime: a system library such as libX11, or ghul-gui.
+        // ghul builds each as a native executable:
+        //   ghul-test --config projects $(scripts/project-tasks.sh)
+        "projects": {
+            "build": "ghul-cli",
+            "ghul": "ghul",
+            "build_targets": ["llvm"]
+        },
+
         // The llvm tasks built unoptimised by a native compiler in
         // hosts/llvm/ghul rather than by a .NET-hosted one, as the compiler's
         // CI builds them with the native compiler its pull request produced:
