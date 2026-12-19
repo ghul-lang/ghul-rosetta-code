@@ -843,13 +843,13 @@ a feature ghūl does not have' below.
 
 Four of the reasons are narrower than they read. `nondeterministic` is for a task whose output no
 check can judge, rather than one that merely varies from run to run: a varying output is asserted
-with `run.check`. `needs-native-lib` is for a library .NET does not have, not for calling into
-one: a shared library is reached with `@extern` on a function without a body, so a task whose
-point is that call is solvable. `needs-interaction` is for a task with no
-output worth reading rather than one that prompts: a prompting program is driven by `run.session`
-and a program reading a stream by `run.in`. `needs-network` is narrower still: a task whose point is
-talking to a service is solved against a stand-in for it, as below, and the reason is left for one
-where the live data or the particular machine is the whole of the answer.
+with `run.check`. `needs-native-lib` is for a task that needs a library you can't install on Linux.
+If a task's point is calling a shared library, you can solve it: call the library through `@extern`
+on a function without a body. `needs-interaction` is for a task with no output worth reading rather
+than one that prompts: a prompting program is driven by `run.session` and a program reading a stream
+by `run.in`. `needs-network` is narrower still: a task whose point is talking to a service is solved
+against a stand-in for it, as below, and the reason is left for one where the live data or the
+particular machine is the whole of the answer.
 
 None of these reasons is for a task ghūl can do but the tests cannot run: one that needs a
 display, a sound device, a terminal, a piece of hardware or a live service. That task is solved,
@@ -940,10 +940,12 @@ device:
   published file takes it as a parameter, and a `stand-in.ghul` beside it runs the same code
   against a fake, as for a service above. The test runs the stand-in's entry and asserts its
   output, so the logic is checked on every run.
-- Where it cannot, the task's `test.json` is `{ "run": false }`: the program is built on every
-  target CI builds, so it still compiles and links, and is not run. Such a test carries no
-  `run.expected`, `run.check`, `run.in`, `run.args`, `run.session`, `run.err.expected` or
-  `run.exit.expected`, and fails if it does, since they describe a run that never happens.
+- Where it cannot, the task's `test.json` is `{ "run": false }`: CI builds the program, so it still
+  compiles, and doesn't run it. A program that links with a system library, such as libX11 or
+  libncursesw, has a `ghul-project.json` that names the library, and CI builds it for llvm only.
+  Such a test carries no `run.expected`, `run.check`, `run.in`, `run.args`, `run.session`,
+  `run.err.expected` or `run.exit.expected`, and fails if it does, since they describe a run that
+  never happens.
 - Either way the task carries `playground-unsupported`, saying what the playground lacks.
 - A run by hand on a machine that has the device is recorded in `wiki-output.txt`, as for a
   service. A built-only task without one has no output to show, so `scripts/generate-wiki.sh`
@@ -1040,12 +1042,31 @@ needs. The playground runs five to ten times slower than the same program does n
 Thirty seconds of silence is the most a page should ever ask of someone; several minutes of
 visible progress asks nothing at all.
 
-Every program is also native, built for llvm and run as an executable, unless `llvm-exempt.txt`
-lists it with what it needs, as `wasm-exempt.txt` and `wasm-never.txt` do for WebAssembly. A new
-program needs no line. Before adding one, run it with
-`dotnet ghul-test --config llvm tasks/<slug>`, and list it only for a reason the solution cannot
-avoid: a .NET API the core library doesn't have, decimal, a project the llvm build doesn't take.
-An output that differs on llvm is a compiler or runtime difference to report, not to code around.
+### Which target to write for
+
+Write a solution for the first of these that can run it:
+
+1. WebAssembly, if the program can run in a browser without code that is there only to make that
+   possible.
+2. Native, built for llvm. X11 doesn't run in a browser, so a task that needs it is native only.
+
+.NET is for browsers that can't run the WebAssembly program. Don't write a solution that only runs
+on .NET, and don't use `System.*`, `Microsoft.*` or `DllImport` in a solution unless its task asks
+for .NET. Use ghūl's own libraries (`Process`, `Net`, `Json`, `IO`, `Concurrency`), and `@extern` for
+a C function. If the libraries don't have what a task needs, report it as a gap before you write the
+solution another way.
+
+`wasm-exempt.txt` and `wasm-never.txt` list the programs that don't run as WebAssembly, and
+`llvm-exempt.txt` the ones that don't build or pass for llvm, each with the reason. Run a new
+program with `dotnet ghul-test --config wasm tasks/<slug>` and
+`dotnet ghul-test --config llvm tasks/<slug>`. Add a line only if the program can't avoid the
+reason. "It uses a .NET API" isn't a reason for a new program: the solution has to change. If a
+program's output is different on llvm or WebAssembly, report it as a compiler or runtime bug, and
+don't code around it.
+
+A program that is native only, or links with a system library, has a `ghul-project.json` in place
+of a `.ghulproj`. Run it with `dotnet ghul-test --config projects tasks/<slug>`. Don't add it to the
+exemption lists.
 
 ## Publishing, and the record of it
 
