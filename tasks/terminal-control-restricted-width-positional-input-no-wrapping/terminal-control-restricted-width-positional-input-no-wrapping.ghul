@@ -1,0 +1,45 @@
+use default
+use IO.KeyCode
+use IO.Keyboard
+
+at(row: int, column: int) -> string => "\u001B[{row};{column}H"
+
+input(row: int, column: int, length: int) -> string is
+    let text mut = ""
+
+    show() is
+        let cursor = column + min(text.length, length - 1)
+
+        IO.Std.write(
+            "{at(row, column)}{text.pad_right(length, '_')}"
+            "{at(row, cursor)}"
+        )
+    si
+
+    show()
+
+    while let key = Keyboard.read() do
+        case key.code
+        when KeyCode.ENTER then break
+        when KeyCode.BACKSPACE then
+            if text.length > 0 then
+                text = text[0..text.length - 1]
+            fi
+        when KeyCode.CHARACTER then
+            if text.length < length then
+                text = "{text}{key.character}"
+            fi
+        else
+        esac
+
+        show()
+    od
+
+    return text
+si
+
+IO.Std.write("\u001B[2J")
+
+let entered = input(3, 5, 8)
+
+write_line("{at(5, 1)}you entered: {entered}")
