@@ -1,0 +1,120 @@
+use default
+use IO.File
+use IO.Path
+use System.Net.Http.HttpClient
+use Text.Regex
+use Text.RegexOptions
+
+use Tool = (program: string, ending: string)
+
+// What a language's examples run with, and the ending of the file an
+// example is saved in.
+tool_for(language: string) -> Tool? =>
+    case language
+    when "ghūl" then ("ghul", "ghul")
+    when "Perl" then ("perl", "pl")
+    when "Pike" then ("pike", "pike")
+    when "Python" then ("python3", "py")
+    when "Ruby" then ("ruby", "rb")
+    when "UNIX Shell" then ("bash", "sh")
+    else null
+    esac
+
+download(site: string, task: string) -> string? is
+    let client = HttpClient()
+    let title = IO.Uri.escape_data_string(task.replace(" ", "_"))
+
+    // The wiki refuses a request that does not say what is making it.
+    client.default_request_headers.user_agent.parse_add(
+        "ghul-rosetta-code/1.0"
+    )
+
+    try
+        return
+            client.get_string_async(
+                "{site}/w/index.php?title={title}&action=raw"
+            ).get_awaiter().get_result()
+    catch e: System.Net.Http.HttpRequestException
+        return null
+    yrt
+si
+
+// The first example in the language's section of the page.
+example(page: string, language: string) -> string? is
+    let name = Regex.escape(language)
+    let found = Regex.match(
+        page,
+        "=={{{{header\\|{name}}}}}==(?:(?!=={{{{header).)*?"
+        "<syntaxhighlight[^>]*>(.*?)</syntaxhighlight>",
+        RegexOptions.SINGLELINE | RegexOptions.IGNORE_CASE
+    )
+
+    return if found.success then found.groups[1].value.trim() else null fi
+si
+
+installed(tool: string) -> Concurrency.Future[bool] is
+    return (await Process.run(Process.Command(tool, ["--version"])))?
+si
+
+run(source: string, tool: Tool) -> Concurrency.Future is
+    let name = "example-{System.Environment.process_id}.{tool.ending}"
+    let path = Path.combine(Path.get_temp_path(), name)
+
+    File.write_all_text(path, "{source}\n")
+
+    let command =
+        Process.Command(tool.program, [
+            path
+        ]).sharing_input().sharing_output().sharing_error()
+    let child = use await Process.start(command)!
+
+    await child.exited
+    File.delete(path)
+    write_line("exit status: {child.exit_code}")
+si
+
+ask(prompt: string) -> string is
+    IO.Std.write("{prompt}: ")
+
+    return (IO.Std.read_line() ?? "").trim()
+si
+
+run_example(
+    site: string,
+    task: string,
+    language: string
+) -> Concurrency.Future is
+    let tool = tool_for(language)
+
+    if !tool? then
+        write_line("Can't run examples in {language}")
+        return
+    fi
+
+    let page = download(site, task)
+
+    if !page? then
+        write_line("Can't download {task}")
+        return
+    fi
+
+    let source = example(page, language)
+
+    if !source? then
+        write_line("{task} doesn't have an example in {language}")
+        return
+    fi
+
+    write_line(source)
+
+    if !(await installed(tool.program)) then
+        write_line("Can't run it: {tool.program} isn't installed")
+    elif ask("Run it? (y/n)") =~ "y" then
+        await run(source, tool)
+    fi
+si
+
+let task = ask("Task")
+let language = ask("Language")
+
+await run_example("https://rosettacode.org", task, language)
