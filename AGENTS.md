@@ -844,8 +844,8 @@ language has no such thing, and a sentence of prose is not what a solution here 
 Four of the reasons are narrower than they read. `nondeterministic` is for a task whose output no
 check can judge, rather than one that merely varies from run to run: a varying output is asserted
 with `run.check`. `needs-native-lib` is for a library .NET does not have, not for calling into
-one: a shared library is reached with `DllImport` on a bodyless static, so a task whose point is
-that call is solvable. `needs-interaction` is for a task with no
+one: a shared library is reached with `@extern` on a function without a body, so a task whose
+point is that call is solvable. `needs-interaction` is for a task with no
 output worth reading rather than one that prompts: a prompting program is driven by `run.session`
 and a program reading a stream by `run.in`. `needs-network` is narrower still: a task whose point is
 talking to a service is solved against a stand-in for it, as below, and the reason is left for one

@@ -1,9 +1,21 @@
+@@suppress("unsafe-pointer")
+
 use default
-use Ghul.Interop.read
 
 // These are the Xlib and XRandR functions the program calls. XRandR is the
 // X extension that lists the screen sizes and refresh rates a display
 // offers and switches between them.
+
+// A screen size in pixels, and in millimeters.
+@layout("c")
+struct SIZE is
+    width: int public field
+    height: int public field
+    width_mm: int public field
+    height_mm: int public field
+
+    init() is si
+si
 
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
@@ -18,10 +30,10 @@ root_window(display: word, screen: int) -> word
 screen_info(display: word, window: word) -> word
 
 @extern("libXrandr.so.2", "XRRConfigSizes")
-sizes_of(config: word, count: int ref) -> word
+sizes_of(config: word, count: int ref) -> SIZE ptr
 
 @extern("libXrandr.so.2", "XRRConfigRates")
-rates_of(config: word, size: int, count: int ref) -> word
+rates_of(config: word, size: int, count: int ref) -> short ptr
 
 @extern("libXrandr.so.2", "XRRConfigCurrentConfiguration")
 current_size(config: word, rotation: ushort ref) -> ushort
@@ -59,17 +71,16 @@ entry(args: string[]) is
     write_line("screen sizes the display offers:")
 
     for i in 0..count do
-        // Each size is four ints: the width and height in pixels, then the
-        // width and height in millimeters.
-        let width = read[int](sizes, 16 * i)
-        let height = read[int](sizes, 16 * i + 4)
+        let size = (sizes + word(i))!
         let rate_count mut = 0
         let rates = rates_of(config, i, rate_count ref)
-        let hertz =
-            0..rate_count |> map(r => "{read[short](rates, 2 * r)} Hz")
+        let hertz = 0..rate_count |> map(r => "{(rates + word(r))!} Hz")
         let mark = if i == current then " (current)" else "" fi
 
-        write_line("{i,3}: {width} x {height}{mark} {hertz |> join(", ")}")
+        write_line(
+            "{i,3}: {size.width} x {size.height}{mark} "
+            "{hertz |> join(", ")}"
+        )
     od
 
     if let [choice] = args then

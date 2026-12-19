@@ -1,5 +1,7 @@
+@@suppress("unsafe-pointer")
+
 use default
-use System.Runtime.InteropServices.Marshal
+use Ghul.Interop.copy_bytes
 
 @extern("libespeak-ng.so.1", "espeak_Initialize")
 espeak_initialize(output: int, buffer: int, path: word, options: int) -> int
@@ -23,33 +25,40 @@ espeak_synth(
 // is in the text.
 struct Word(time: int public, start: int public, length: int public)
 
+// What espeak-ng reports as it speaks: an event of type 1 is the start of
+// a word, and one of type 0 ends a list of them.
+@layout("c")
+struct Event is
+    kind: int public field
+    identifier: uint public field
+    position: int public field
+    length: int public field
+    time: int public field
+    sample: int public field
+    user_data: word public field
+    detail: long public field
+
+    init() is si
+si
+
 let spoken = LIST[ubyte]()
 let words = LIST[Word]()
 
-// espeak-ng calls this with each piece of sound it makes, and a list of
-// 40-byte events that a zero type ends. Type 1 is the start of a word.
+// espeak-ng calls this with each piece of sound it makes, and the events
+// in that piece.
 receive(sound: word, count: int, events: word) -> int is
     if count > 0 then
-        let piece = repeat(0ub, 2 * count) |> ARRAY()
-
-        Marshal.copy(sound, piece, 0, 2 * count)
-        spoken.add_range(piece)
+        spoken.add_range(copy_bytes(sound, 2 * count))
     fi
 
-    let event mut = events
+    let event mut = cast Event ptr(events)
 
-    while Marshal.read_int32(event) != 0 do
-        if Marshal.read_int32(event) == 1 then
-            words.add(
-                Word(
-                    Marshal.read_int32(event, 16),
-                    Marshal.read_int32(event, 8) - 1,
-                    Marshal.read_int32(event, 12)
-                )
-            )
+    while event!.kind != 0 do
+        if event!.kind == 1 then
+            words.add(Word(event!.time, event!.position - 1, event!.length))
         fi
 
-        event = event + 40w
+        event = event + 1w
     od
 
     return 0

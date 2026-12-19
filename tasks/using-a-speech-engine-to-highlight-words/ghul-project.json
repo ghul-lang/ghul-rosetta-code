@@ -1,0 +1,44 @@
+{
+    "name": "using-a-speech-engine-to-highlight-words",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic",
+        "native": {
+            "espeak": {
+                "soname": "libespeak-ng.so.1",
+                "libraries": [
+                    "espeak-ng"
+                ],
+                "install": {
+                    "debian": "libespeak-ng1"
+                }
+            }
+        }
+    },
+    "diagnostics": {
+        "suppress": [
+            "top-level-statements-not-run",
+            "impure-function-argument",
+            "file-private-function"
+        ],
+        "warn": [
+            "redundant-semicolon"
+        ],
+        "warn-as-error": [
+            "null-deref",
+            "shadowed-non-callable",
+            "redundant-semicolon"
+        ]
+    }
+}

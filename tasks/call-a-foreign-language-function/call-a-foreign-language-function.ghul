@@ -1,19 +1,16 @@
 use default
-use System.Runtime.InteropServices.DllImport
-use System.Runtime.InteropServices.Marshal
+use Ghul.Interop.read_utf8
 
-class LIBC is
-    @DllImport("libc")
-    strdup(text: string) -> word static
+// The string crosses as a NUL-terminated copy of its UTF-8 text, and the
+// result comes back as the address of memory that C allocated.
+@extern("libc", "strdup")
+duplicate(text: string) -> word
 
-    @DllImport("libc")
-    free(pointer: word) static
+@extern("libc", "free")
+free(memory: word)
 
-    init() is si
-si
+let copy = duplicate("Hello World!")
 
-let copy = LIBC.strdup("Hello World!")
+write_line(read_utf8(copy) ?? "strdup failed")
 
-write_line(Marshal.ptr_to_string_ansi(copy))
-
-LIBC.free(copy)
+free(copy)
