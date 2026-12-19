@@ -1,0 +1,66 @@
+use default
+use Ghul.Repl.Host.HOST_SESSIONS
+use Ghul.Repl.Host.COMPILER_STORE
+use Ghul.Repl.Host.COMPILER_DOWNLOAD
+
+note(text: string) is
+    IO.Std.error.write_line(text)
+si
+
+let store = COMPILER_STORE.managed_for_this_user()
+
+let version =
+    store.highest_version() ??
+    (
+        let download = COMPILER_DOWNLOAD.of(store)
+        let latest = download.latest_release()!
+
+        download.install(latest, note)!
+
+        latest
+    )
+
+// Each evaluation gets a session of its own, with each name bound by a
+// cell of its own before the program runs, so the program's text is used
+// as it stands and nothing it binds outlives the evaluation.
+evaluate(program: string, bindings: (name: string, value: int)[]) -> int is
+    let session = HOST_SESSIONS.start(
+        store.command(version),
+        store.runtime_assembly(version),
+        false,
+        true,
+        note
+    )
+
+    try
+        for (name, value) in bindings do
+            session.submit("let {name} = {value}")
+        od
+
+        let result = session.submit(program)
+
+        if let answer: int = result.value then
+            return answer
+        fi
+
+        throw Ghul.Exception("{program} gave no int: {result.diagnostics}")
+    finally
+        session.close()
+    yrt
+si
+
+let program = "2 ** x"
+
+let first = evaluate(program, [("x", 3)])
+let second = evaluate(program, [("x", 5)])
+
+write_line("{program} with x = 3 is {first}")
+write_line("{program} with x = 5 is {second}")
+write_line("difference: {second - first}")
+
+let two = "3 * x + y"
+let difference =
+    evaluate(two, [("x", 5), ("y", 2)]) -
+    evaluate(two, [("x", 3), ("y", 1)])
+
+write_line("{two}, from x = 3, y = 1 to x = 5, y = 2: {difference}")
