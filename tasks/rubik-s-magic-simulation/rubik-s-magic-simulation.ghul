@@ -1,0 +1,206 @@
+use default
+use Gui
+use Raster.IMAGE
+
+use Panel = double[][]
+
+// The panels are hinged in a loop, each to the one before it and after it.
+rectangle() -> Panel[] =>
+    [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (2, 1), (1, 1), (0, 1)]
+        |> map(((x, y): (int, int)) => [
+            [double(x), double(y), 0.0],
+            [double(x + 1), double(y), 0.0],
+            [double(x + 1), double(y + 1), 0.0],
+            [double(x), double(y + 1), 0.0]
+        ])
+        |> list()
+
+// Each fold turns some of the panels over a line, at `at` on the x axis (0)
+// or the y axis (1), above the others or below them.
+folds() -> (panels: int[], axis: int, at: double, above: bool)[] => [
+    ([1, 2, 3, 4, 5, 6], 0, 1.0, true),
+    ([0], 1, 1.0, false),
+    ([6], 0, 0.0, true),
+    ([0, 1, 2, 3, 4, 5], 1, 2.0, false)
+]
+
+highest(panels: Panel[]) -> double =>
+    panels |> flat_map(p => p) |> map(corner => corner[2]) |> max() ?? 0.0
+
+lowest(panels: Panel[]) -> double =>
+    panels |> flat_map(p => p) |> map(corner => corner[2]) |> min() ?? 0.0
+
+fold(
+    panels: Panel[],
+    (moving, axis, at, above): (int[], int, double, bool),
+    angle: double
+) -> Panel[] is
+    let moved = moving |> map(i => panels[i]) |> list()
+
+    let others =
+        0..8
+            |> filter(i => !(moving |> any(m => m == i)))
+            |> map(i => panels[i])
+            |> list()
+
+    // The folded panels land one thickness clear of the others.
+    let hinge =
+        if above then
+            (highest(moved) + highest(others) + 0.04) / 2.0
+        else
+            (lowest(moved) + lowest(others) - 0.04) / 2.0
+        fi
+
+    let is_before = moved[0] |> all(corner => corner[axis] < at + 0.5)
+    let turn = if is_before == above then -angle else angle fi
+
+    turned(corner: double[]) -> double[] is
+        let along = corner[axis] - at
+        let up = corner[2] - hinge
+        let a = at + along * cos(turn) - up * sin(turn)
+        let z = hinge + along * sin(turn) + up * cos(turn)
+
+        return if axis == 0 then [a, corner[1], z] else [corner[0], a, z] fi
+    si
+
+    return
+        0..8
+            |> map(i =>
+                if moving |> any(m => m == i) then
+                    panels[i] |> map(turned) |> list()
+                else
+                    panels[i]
+                fi
+            )
+            |> list()
+si
+
+// The panels after some number of folds, the last perhaps only part done.
+folded(count: double) -> Panel[] is
+    let panels mut = rectangle()
+
+    for (i, next) in folds() |> index() do
+        let part = min(1.0, max(0.0, count - double(i)))
+
+        if part > 0.0 then
+            panels = fold(panels, next, pi * part)
+        fi
+    od
+
+    return panels
+si
+
+// The middle of a panel, a share of the way from one corner to the next.
+between(a: double[], b: double[], share: double) -> double[] =>
+    0..3 |> map(i => a[i] + (b[i] - a[i]) * share) |> list()
+
+draw(image: IMAGE, panels: Panel[]) is
+    image.clear(250ub, 250ub, 247ub)
+
+    let middle =
+        0..3
+            |> map(i =>
+                panels |> flat_map(p => p) |> map(c => c[i]) |> sum() / 32.0
+            )
+            |> list()
+
+    // Seen from above and to one side, so z points up the picture.
+    view(p: double[]) -> (x: double, y: double, depth: double) is
+        let x = p[0] - middle[0], y = p[1] - middle[1], z = p[2] - middle[2]
+        let across = x * cos(0.5) - y * sin(0.5)
+        let back = x * sin(0.5) + y * cos(0.5)
+
+        return (
+            x = 240.0 + across * 85.0,
+            y = 240.0 - (back * sin(0.9) + z * cos(0.9)) * 85.0,
+            depth = back * cos(0.9) - z * sin(0.9)
+        )
+    si
+
+    let order =
+        0..8
+            |> sort((a: int, b: int) =>
+                panels[b] |> map(c => view(c).depth) |> sum() <>
+                panels[a] |> map(c => view(c).depth) |> sum()
+            )
+
+    for i in order do
+        let panel = panels[i]
+        let corners = panel |> map(view) |> map(v => (v.x, v.y)) |> list()
+        let (ax, ay) = corners[0],
+            (bx, by) = corners[1],
+            (cx, cy) = corners[2]
+        let faces_us = (bx - ax) * (cy - ay) < (by - ay) * (cx - ax)
+
+        if faces_us then
+            image.color(40ub, 44ub, 60ub)
+        else
+            image.color(95ub, 100ub, 120ub)
+        fi
+
+        image.fill(corners)
+        image.color(200ub, 205ub, 215ub)
+        image.stroke(1.5)
+        image.line((corners ++ [corners[0]]) |> list())
+
+        if i % 2 == 0 then
+            image.color(235ub, 90ub, 70ub)
+        else
+            image.color(90ub, 190ub, 235ub)
+        fi
+
+        image.stroke(4.0)
+
+        image.line(
+            0::24
+                |> map(step => pi * double(step) / 12.0)
+                |> map(angle =>
+                    view(
+                        between(
+                            between(
+                                panel[0],
+                                panel[1],
+                                0.5 + 0.36 * cos(angle)
+                            ),
+                            between(
+                                panel[3],
+                                panel[2],
+                                0.5 + 0.36 * cos(angle)
+                            ),
+                            0.5 + 0.36 * sin(angle)
+                        )
+                    )
+                )
+                |> map(v => (v.x, v.y))
+                |> list()
+        )
+    od
+si
+
+// Each fold takes a second and rests for half a second. After the last one
+// they are undone in reverse.
+folds_at(seconds: double) -> double is
+    let step = seconds / 1.5
+    let done = floor(step) + min(1.0, (step - floor(step)) * 1.5)
+    let count = double(folds().count)
+
+    return if done <= count then done else 2.0 * count - done fi
+si
+
+play(window: Window) is
+    let image = IMAGE(window.width, window.height)
+    let clock = Time.Stopwatch.start_new()
+
+    do
+        let seconds = double(clock.elapsed_milliseconds % 12000L) / 1000.0
+
+        draw(image, folded(folds_at(seconds)))
+        window.present(image)
+
+        if window.next_event(15) =~ Event.CLOSE then
+            return
+        fi
+    od
+si
+
+play(use open_window("Rubik's Magic", 480, 480)!)

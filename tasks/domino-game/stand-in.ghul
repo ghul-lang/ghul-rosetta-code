@@ -1,0 +1,30 @@
+use default
+use Gui
+use Raster.ANIMATION
+use Raster.IMAGE
+
+@entry()
+test_entry() is
+    let game = Game(shuffled(Ghul.Random(5)) |> list())
+
+    // Clicks on the first tile, and closes the window.
+    let window = SCRIPTED_WINDOW(800, 440, [Event.POINTER_DOWN(30, 340, 1)])
+
+    play(window, game)
+    assert game.chain.count == 1
+
+    let image = IMAGE(800, 440)
+    let animation = ANIMATION(800, 440)
+
+    while !game.is_over do
+        draw(image, game)
+        animation.add(image, 700)
+        game.step()
+    od
+
+    draw(image, game)
+    animation.add(image, 3000)
+    write_line("{game.message}: {game.chain |> join(" ")}")
+    animation.write("dominoes.png")
+    animation.show("dominoes.png")
+si

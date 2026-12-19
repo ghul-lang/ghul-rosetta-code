@@ -1,0 +1,206 @@
+use default
+use Ghul.LinearAlgebra
+use Gui
+use Raster.Anchor
+use Raster.IMAGE
+
+// The camera is above and behind the grid, looking down at its middle.
+camera: double[] => [0.0, 12.0, 12.0]
+ahead: double[] => [0.0, -1.0, -1.0] / sqrt(2.0)
+up: double[] => [0.0, 1.0, -1.0] / sqrt(2.0)
+
+project(p: double[]) -> (x: double, y: double, scale: double) is
+    let from_camera = p - camera
+    let scale = 650.0 / (from_camera ⋅ ahead)
+
+    return (
+        x = 400.0 + from_camera[0] * scale,
+        y = 300.0 - (from_camera ⋅ up) * scale,
+        scale = scale
+    )
+si
+
+at(x: double, y: double, z: double) -> (x: double, y: double) is
+    let p = project([x, y, z])
+
+    return (p.x, p.y)
+si
+
+class Game(random: Ghul.Random) is
+    player: double[]
+    cube: double[]
+    score: int
+
+    init(..) is
+        player = [0.0, 1.0, 0.0]
+        cube = [4.0, 1.0, -4.0]
+        score = 0
+    si
+
+    step(held: SET[IO.KeyCode], seconds: double) is
+        let along =
+            (more: IO.KeyCode, less: IO.KeyCode) =>
+                (if held.contains(more) then 1.0 else 0.0 fi) -
+                (if held.contains(less) then 1.0 else 0.0 fi)
+
+        let move =
+            (by: double, from: double) => min(
+                7.0,
+                max(-7.0, from + by * 6.0 * seconds)
+            )
+
+        player = [
+            move(along(IO.KeyCode.RIGHT, IO.KeyCode.LEFT), player[0]),
+            1.0,
+            move(along(IO.KeyCode.DOWN, IO.KeyCode.UP), player[2])
+        ]
+
+        let apart = player - cube
+
+        if sqrt(apart ⋅ apart) < 1.5 then
+            score = score + 10
+
+            cube = [
+                double(random.next(14) - 7),
+                1.0,
+                double(random.next(14) - 7)
+            ]
+        fi
+    si
+
+    draw(image: IMAGE) is
+        image.clear(245ub, 245ub, 245ub)
+        draw_grid(image)
+
+        if cube[2] < player[2] then
+            draw_cube(image)
+            draw_player(image)
+        else
+            draw_player(image)
+            draw_cube(image)
+        fi
+
+        draw_score(image)
+    si
+
+    draw_grid(image: IMAGE) is
+        image.color(150ub, 150ub, 150ub)
+        image.stroke(1.0)
+
+        for i in -7::7 do
+            let n = double(i)
+
+            image.line([at(n, 0.0, -7.0), at(n, 0.0, 7.0)])
+            image.line([at(-7.0, 0.0, n), at(7.0, 0.0, n)])
+        od
+    si
+
+    draw_player(image: IMAGE) is
+        let p = project(player)
+
+        for i in 0..10 do
+            let shade = double(i) / 10.0
+            let light = ubyte(200.0 * shade * shade)
+
+            image.color(ubyte(170.0 + 85.0 * shade), light, light)
+
+            image.disc(
+                p.x - shade * 0.35 * p.scale,
+                p.y - shade * 0.35 * p.scale,
+                p.scale * (1.0 - shade)
+            )
+        od
+    si
+
+    draw_cube(image: IMAGE) is
+        let left = cube[0] - 0.75, right = cube[0] + 0.75
+        let back = cube[2] - 0.75, front = cube[2] + 0.75
+        let low = 0.25, high = 1.75
+
+        if cube[0] > 0.0 then
+            image.color(20ub, 120ub, 40ub)
+
+            image.fill([
+                at(left, low, back), at(left, high, back),
+                at(left, high, front), at(left, low, front)
+            ])
+        elif cube[0] < 0.0 then
+            image.color(20ub, 120ub, 40ub)
+
+            image.fill([
+                at(right, low, back), at(right, high, back),
+                at(right, high, front), at(right, low, front)
+            ])
+        fi
+
+        image.color(40ub, 170ub, 70ub)
+
+        image.fill([
+            at(left, low, front), at(right, low, front),
+            at(right, high, front), at(left, high, front)
+        ])
+
+        image.color(80ub, 220ub, 110ub)
+
+        image.fill([
+            at(left, high, back), at(right, high, back),
+            at(right, high, front), at(left, high, front)
+        ])
+    si
+
+    draw_score(image: IMAGE) is
+        image.color(90ub, 90ub, 90ub)
+
+        for y in 10..80 do
+            for x in 10..330 do
+                image.blend(x, y, 0.5)
+            od
+        od
+
+        image.color(255ub, 255ub, 255ub)
+        image.text(24.0, 40.0, 18.0, 2.0, "SCORE: {score}", Anchor.LEFT)
+        image.text(
+            24.0,
+            66.0,
+            12.0,
+            1.2,
+            "Arrow keys move the red sphere",
+            Anchor.LEFT
+        )
+    si
+si
+
+play(window: Window, game: Game) is
+    let image = IMAGE(window.width, window.height)
+    let held = SET[IO.KeyCode]()
+    let clock = Time.Stopwatch.start_new()
+    let frame mut = 0
+
+    do
+        game.draw(image)
+        window.present(image)
+        frame = frame + 1
+
+        let wait =
+            () => max(
+                0,
+                frame * 1000 / 60 - int(clock.elapsed_milliseconds)
+            )
+
+        while let event = window.next_event(wait()) do
+            case event
+            when down: Event.KEY_DOWN then held.add(down.key.code)
+            when up: Event.KEY_UP then held.remove(up.key.code)
+            when close: Event.CLOSE then return
+            else
+            esac
+        od
+
+        game.step(held, 1.0 / 60.0)
+    od
+si
+
+play(
+    use open_window("ghūl 3D - Cube Collector Game", 800, 600)!,
+    Game(Ghul.Random())
+)

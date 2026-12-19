@@ -1,0 +1,23 @@
+use default
+use Gui
+use Raster.ANIMATION
+use Raster.IMAGE
+
+@entry()
+test_entry() is
+    let window = SCRIPTED_WINDOW(480, 480, [])
+
+    play(window)
+    assert window.frames.count == 1
+
+    let image = IMAGE(480, 480)
+    let animation = ANIMATION(480, 480)
+
+    for frame in 0..80 do
+        draw(image, folded(folds_at(double(frame) * 0.15)))
+        animation.add(image, 100)
+    od
+
+    animation.write("folding.png")
+    animation.show("folding.png")
+si

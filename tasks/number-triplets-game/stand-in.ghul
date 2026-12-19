@@ -1,0 +1,39 @@
+use default
+use Gui
+use Raster.ANIMATION
+
+@entry()
+test_entry() is
+    // The squares at the top of the first two columns change places.
+    let board = Board([2, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4])
+
+    let clicks: (x: int, y: int)[] = [
+        (1, 2),
+        (0, 0),
+        (3, 2),
+        (1, 2),
+        (0, 0),
+        (3, 2)
+    ]
+
+    let window = SCRIPTED_WINDOW(
+        576,
+        368,
+        clicks
+            |> map(((x, y): (int, int)) =>
+                Event.POINTER_DOWN(x * 64 + 32, y * 64 + 32, 1)
+            )
+    )
+
+    play(window, board)
+    write_line("solved: {board.is_solved}, moves: {board.moves}")
+
+    let animation = ANIMATION(576, 368)
+
+    for frame in window.frames do
+        animation.add(frame, 700)
+    od
+
+    animation.write("solving.png")
+    animation.show("solving.png")
+si

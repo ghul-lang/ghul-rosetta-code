@@ -1,0 +1,234 @@
+use default
+use Gui
+use Raster.Anchor
+use Raster.IMAGE
+
+use Tile = (int, int)
+
+shuffled(random: Ghul.Random) -> Tile{} =>
+    [(random.next_double(), (a, b)) for a in 0::6 for b in a::6]
+        |> sort((s: (double, Tile), t: (double, Tile)) => s.`0 <> t.`0)
+        |> map(pair => pair.`1)
+
+class Game(tiles: Iterable[Tile]) is
+    player: LIST[Tile]
+    computer: LIST[Tile]
+    stock: LIST[Tile]
+    chain: LIST[Tile]
+    is_players_turn: bool
+
+    init(..) is
+        player = tiles |> take(7) |> LIST()
+        computer = tiles |> skip(7) |> take(7) |> LIST()
+        stock = tiles |> skip(14) |> LIST()
+        chain = LIST[Tile]()
+        is_players_turn = true
+    si
+
+    fits((a, b): Tile) -> bool is
+        if chain.count == 0 then
+            return true
+        fi
+
+        let (first, _) = chain[0], (_, last) = chain[chain.count - 1]
+
+        return a == first \/ a == last \/ b == first \/ b == last
+    si
+
+    // Puts a tile that fits at the end it matches, turned if need be.
+    place(tile: Tile) is
+        let (a, b) = tile
+
+        if chain.count == 0 then
+            chain.add(tile)
+
+            return
+        fi
+
+        let (first, _) = chain[0], (_, last) = chain[chain.count - 1]
+
+        if a == last then
+            chain.add(tile)
+        elif b == last then
+            chain.add((b, a))
+        elif b == first then
+            chain.insert(0, tile)
+        else
+            chain.insert(0, (b, a))
+        fi
+    si
+
+    is_over: bool =>
+        player.count == 0 \/
+        computer.count == 0 \/
+        (stock.count == 0 /\ !(player ++ computer |> any(t => fits(t))))
+
+    is_waiting: bool => is_players_turn /\ player |> any(t => fits(t))
+
+    // The player's move, when the tile fits.
+    choose(at: int) is
+        if at < player.count /\ fits(player[at]) then
+            place(player[at])
+            player.remove_at(at)
+            is_players_turn = false
+        fi
+    si
+
+    // One move that needs no choice from the player: the computer plays, or
+    // whoever can't play draws a tile, or passes when there are none left.
+    step() is
+        let hand = if is_players_turn then player else computer fi
+
+        if let tile = hand |> find(t => fits(t)) then
+            place(tile)
+            hand.remove(tile)
+            is_players_turn = !is_players_turn
+        elif stock.count > 0 then
+            hand.add(stock[0])
+            stock.remove_at(0)
+        else
+            is_players_turn = !is_players_turn
+        fi
+    si
+
+    message: string is
+        if is_over then
+            let pips =
+                (hand: LIST[Tile]) =>
+                    hand |> map(((a, b): Tile) => a + b) |> sum()
+
+            let ahead = pips(computer) - pips(player)
+
+            return
+                if player.count == 0 \/ ahead > 0 then "You win"
+                elif computer.count == 0 \/ ahead < 0 then
+                    "The computer wins"
+                else "A draw"
+                fi
+        fi
+
+        return
+            if is_waiting then "Click on a tile to play it"
+            elif is_players_turn then "You can't play, so you draw"
+            else "The computer is playing"
+            fi
+    si
+si
+
+box(image: IMAGE, x: double, y: double, width: double, height: double) is
+    image.fill([
+        (x, y), (x + width, y), (x + width, y + height), (x, y + height)
+    ])
+si
+
+// Where the spots go in half a tile, from its middle.
+spots(number: int) -> (int, int){} is
+    if number % 2 == 1 then yield (0, 0) fi
+    if number > 1 then
+        yield (-1, -1)
+        yield (1, 1)
+    fi
+    if number > 3 then
+        yield (-1, 1)
+        yield (1, -1)
+    fi
+    if number == 6 then
+        yield (-1, 0)
+        yield (1, 0)
+    fi
+si
+
+half(image: IMAGE, x: double, y: double, size: double, number: int) is
+    image.color(250ub, 246ub, 230ub)
+    box(image, x + 1.0, y + 1.0, size - 2.0, size - 2.0)
+    image.color(30ub, 30ub, 30ub)
+
+    for (across, down) in spots(number) do
+        image.disc(
+            x + size * (0.5 + 0.28 * across),
+            y + size * (0.5 + 0.28 * down),
+            size * 0.1
+        )
+    od
+si
+
+draw(image: IMAGE, game: Game) is
+    image.clear(35ub, 110ub, 70ub)
+    image.color(60ub, 50ub, 45ub)
+
+    for i in 0..game.computer.count do
+        box(image, 20.0 + 36.0 * i, 16.0, 32.0, 64.0)
+    od
+
+    for (i, (a, b)) in game.chain |> index() do
+        let x = 23.0 + 58.0 * (i % 13)
+        let y = 130.0 + 44.0 * (i / 13)
+
+        image.color(20ub, 20ub, 20ub)
+        box(image, x - 1.0, y - 1.0, 58.0, 30.0)
+        half(image, x, y, 28.0, a)
+        half(image, x + 28.0, y, 28.0, b)
+    od
+
+    for (i, (a, b)) in game.player |> index() do
+        let x = 20.0 + 36.0 * i
+
+        if game.is_waiting /\ game.fits((a, b)) then
+            image.color(255ub, 210ub, 60ub)
+        else
+            image.color(20ub, 20ub, 20ub)
+        fi
+
+        box(image, x - 2.0, 318.0, 36.0, 68.0)
+        half(image, x, 320.0, 32.0, a)
+        half(image, x, 352.0, 32.0, b)
+    od
+
+    image.color(255ub, 255ub, 255ub)
+    image.text(20.0, 420.0, 18.0, 2.0, game.message, Anchor.LEFT)
+
+    image.text(
+        780.0,
+        420.0,
+        18.0,
+        2.0,
+        "Stock: {game.stock.count}",
+        Anchor.RIGHT
+    )
+si
+
+play(window: Window, game: Game) is
+    let image = IMAGE(window.width, window.height)
+
+    do
+        draw(image, game)
+        window.present(image)
+
+        let event =
+            if game.is_waiting \/ game.is_over then
+                window.next_event()
+            else
+                window.next_event(700)
+            fi
+
+        case event
+        when close: Event.CLOSE then return
+        when down: Event.POINTER_DOWN then
+            if
+                game.is_waiting /\
+                down.x >= 20 /\
+                down.y >= 318 /\
+                down.y < 386
+            then
+                game.choose((down.x - 20) / 36)
+            fi
+        when null then game.step()
+        else
+        esac
+    od
+si
+
+play(
+    use open_window("Dominoes", 800, 440)!,
+    Game(shuffled(Ghul.Random()) |> list())
+)

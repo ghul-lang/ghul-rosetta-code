@@ -1,0 +1,179 @@
+use default
+use Gui
+use Raster.Anchor
+use Raster.IMAGE
+
+use Cell = (x: int, y: int)
+
+SIZE: int => 64
+
+// The top row is blue, and four yellow columns hang from it. Squares move
+// only on those.
+is_open((x, y): Cell) -> bool =>
+    x >= 0 /\ x < 9 /\ y >= 0 /\ y < 5 /\ (y == 0 \/ x % 2 == 1)
+
+class Board(numbers: Iterable[int]) is
+    tiles: MAP[Cell, int]
+    chosen: Cell?
+    moves: int
+
+    init(..) is
+        // Three squares start at the foot of each column.
+        tiles = MAP[Cell, int]()
+
+        for (i, number) in numbers |> index() do
+            tiles[(i / 3 * 2 + 1, i % 3 + 2)] = number
+        od
+
+        chosen = null
+        moves = 0
+    si
+
+    is_solved: bool =>
+        tiles
+            |> all(tile =>
+                tile.key.y > 1 /\ tile.value == (tile.key.x + 1) / 2
+            )
+
+    // The empty cells that a square can get to.
+    reachable(from: Cell) -> SET[Cell] is
+        let found = SET[Cell]()
+
+        spread((x, y): Cell) is
+            for
+                cell: Cell in [
+                    (x - 1, y),
+                    (x + 1, y),
+                    (x, y - 1),
+                    (x, y + 1)
+                ]
+            do
+                if
+                    is_open(cell) /\
+                    !tiles.contains_key(cell) /\
+                    found.add(cell)
+                then
+                    spread(cell)
+                fi
+            od
+        si
+
+        spread(from)
+
+        return found
+    si
+
+    click(cell: Cell) is
+        if tiles.contains_key(cell) then
+            chosen = cell
+        elif let from = chosen /\ reachable(from).contains(cell) then
+            tiles[cell] = tiles[from]
+            tiles.remove(from)
+            chosen = cell
+            moves = moves + 1
+        fi
+    si
+
+    draw(image: IMAGE) is
+        image.clear(255ub, 255ub, 255ub)
+
+        let can_go =
+            if let from = chosen then reachable(from) else SET[Cell]() fi
+
+        for y in 0..5 do
+            for x in 0..9 do
+                draw_cell(image, (x, y), can_go.contains((x, y)))
+            od
+        od
+
+        image.color(30ub, 30ub, 30ub)
+
+        image.text(
+            12.0,
+            5.0 * SIZE + 32.0,
+            18.0,
+            2.0,
+            if is_solved then
+                "Solved in {moves} moves"
+            else
+                "Moves: {moves}"
+            fi,
+            Anchor.LEFT
+        )
+    si
+
+    draw_cell(image: IMAGE, cell: Cell, can_go: bool) is
+        let left = double(cell.x * SIZE), top = double(cell.y * SIZE)
+
+        square(inset: double) is
+            let near = inset, far = SIZE - inset
+
+            image.fill([
+                (left + near, top + near), (left + far, top + near),
+                (left + far, top + far), (left + near, top + far)
+            ])
+        si
+
+        if cell.y == 0 then
+            image.color(50ub, 90ub, 220ub)
+        elif cell.x % 2 == 1 then
+            image.color(250ub, 215ub, 60ub)
+        elif cell.x == 0 \/ cell.x == 8 then
+            image.color(25ub, 25ub, 25ub)
+        else
+            image.color(240ub, 240ub, 240ub)
+        fi
+
+        square(0.5)
+
+        if tiles.contains_key(cell) then
+            if let c = chosen /\ c =~ cell then
+                image.color(255ub, 255ub, 255ub)
+                square(3.0)
+            fi
+
+            image.color(200ub, 40ub, 40ub)
+            square(7.0)
+            image.color(255ub, 255ub, 255ub)
+
+            image.text(
+                left + SIZE / 2.0,
+                top + SIZE / 2.0 + 13.0,
+                26.0,
+                3.0,
+                "{tiles[cell]}",
+                Anchor.CENTER
+            )
+        elif can_go then
+            image.color(255ub, 255ub, 255ub)
+            image.disc(left + SIZE / 2.0, top + SIZE / 2.0, 6.0)
+        fi
+    si
+si
+
+shuffled(random: Ghul.Random) -> int{} =>
+    0..12
+        |> map(i => (random.next_double(), i / 3 + 1))
+        |> sort((a: (double, int), b: (double, int)) => a.`0 <> b.`0)
+        |> map(pair => pair.`1)
+
+play(window: Window, board: Board) is
+    let image = IMAGE(window.width, window.height)
+
+    do
+        board.draw(image)
+        window.present(image)
+
+        case window.next_event()
+        when down: Event.POINTER_DOWN then
+            board.click((down.x / SIZE, down.y / SIZE))
+        when close: Event.CLOSE then return
+        else
+        esac
+    od
+si
+
+play(
+    use open_window("Number triplets", 9 * SIZE, 5 * SIZE + 48)!,
+    Board(shuffled(Ghul.Random()))
+)

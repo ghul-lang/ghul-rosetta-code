@@ -1,0 +1,42 @@
+use default
+use Gui
+use Raster.ANIMATION
+use Raster.IMAGE
+
+@entry()
+test_entry() is
+    let elevator = Elevator()
+
+    // Clicks on floors 4 and 2, and closes the window.
+    let window = SCRIPTED_WINDOW(320, 480, [
+        Event.POINTER_DOWN(20, 100, 1),
+        Event.POINTER_DOWN(20, 260, 1)
+    ])
+
+    play(window, elevator)
+    write_line("called to {elevator.calls |> sort()}")
+
+    let image = IMAGE(320, 480)
+    let animation = ANIMATION(320, 480)
+    let was_stopped mut = false
+
+    for frame in 0..140 do
+        if frame == 70 then
+            elevator.call(1)
+            elevator.call(5)
+        fi
+
+        draw(image, elevator)
+        animation.add(image, 100)
+        elevator.step(0.2)
+
+        if elevator.stopped? /\ !was_stopped then
+            write_line("stopped at {elevator.position}")
+        fi
+
+        was_stopped = elevator.stopped?
+    od
+
+    animation.write("elevator.png")
+    animation.show("elevator.png")
+si
