@@ -1,5 +1,4 @@
 use default
-use System.Text.Json.JsonSerializer
 
 class ENTRY(
     name: string public,
@@ -15,7 +14,7 @@ let zoo = LIST()
 zoo.add(ENTRY("spider", 8, LIST(["small", "hairy"])))
 zoo.add(ENTRY("ostrich", 2, LIST(["large", "fast"])))
 
-let text = JsonSerializer.serialize[LIST[ENTRY]](zoo, null)
+let text = Json.write(Json.to_json(zoo))
 
 write_line(text)
 
@@ -24,8 +23,9 @@ let path = IO.Path.combine(IO.Path.get_temp_path(), "zoo.json")
 try
     IO.File.write_all_text(path, text)
 
-    let json = IO.File.read_all_text(path)
-    let read_back = JsonSerializer.deserialize[LIST[ENTRY]](json, null)!
+    let json = Json.parse(IO.File.read_all_text(path))
+    let read_back =
+        cast LIST[ENTRY]?(Json.from_json(json, typeof LIST[ENTRY]))!
 
     read_back |> each(entry => write_line("{entry}"))
 

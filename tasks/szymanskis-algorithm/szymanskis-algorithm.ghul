@@ -1,101 +1,77 @@
 use default
-use System.Threading.Interlocked
-use System.Threading.Thread
-use System.Threading.Volatile
-
-class FLAG is
-    state: int field
-
-    init() is
-        state = 0
-    si
-
-    read() -> int => Volatile.read(state ref)
-
-    // The algorithm needs each flag a process sets to be visible before it
-    // reads the others. A volatile write may still be overtaken by a later
-    // read, which lets two processes each miss the other and both wait for
-    // ever; an interlocked exchange is a full fence.
-    write(value: int) is
-        Interlocked.exchange(state ref, value)
-    si
-si
+use Concurrency.Future
+use Concurrency.pause
 
 let workers = 4
 let rounds = 500
 
-let flags = 0..workers |> map(i => FLAG()) |> ARRAY()
+let flags = repeat(0) |> VECTOR(workers)
 
-let counter = LIST([0])
-let occupancy = LIST([0, 0])
+let counter mut = 0
+let inside mut = 0
+let most_inside mut = 0
 
 all_within(from: int, to: int, allowed: int[]) -> bool =>
-    from..to |> all(i => allowed |> any(value => value == flags[i].read()))
+    from..to |> all(i => allowed |> any(value => value == flags[i]))
 
-any_is(value: int) -> bool =>
-    0..workers |> any(i => flags[i].read() == value)
+any_is(value: int) -> bool => flags |> any(flag => flag == value)
 
-enter(me: int) is
-    flags[me].write(1)
+enter(me: int) -> Future is
+    flags[me] = 1
 
     while !all_within(0, workers, [0, 1, 2]) do
-        Thread.`yield()
+        await pause()
     od
 
-    flags[me].write(3)
+    flags[me] = 3
+    await pause()
 
     if any_is(1) then
-        flags[me].write(2)
+        flags[me] = 2
 
         while !any_is(4) do
-            Thread.`yield()
+            await pause()
         od
     fi
 
-    flags[me].write(4)
+    flags[me] = 4
+    await pause()
 
     while !all_within(0, me, [0, 1]) do
-        Thread.`yield()
+        await pause()
     od
 si
 
-leave(me: int) is
+leave(me: int) -> Future is
     while !all_within(me + 1, workers, [0, 1, 4]) do
-        Thread.`yield()
+        await pause()
     od
 
-    flags[me].write(0)
+    flags[me] = 0
 si
 
-work(me: int) is
-    for round in 0..rounds do
-        enter(me)
+work(me: int) -> Future is
+    for _ in 0..rounds do
+        await enter(me)
 
-        let inside = occupancy[0] + 1
+        inside = inside + 1
+        most_inside = max(most_inside, inside)
 
-        occupancy[0] = inside
+        // The other workers run during the pause, so an update would be
+        // lost if one of them were in here too.
+        let seen = counter
+        await pause()
+        counter = seen + 1
 
-        if inside > occupancy[1] then
-            occupancy[1] = inside
-        fi
+        inside = inside - 1
 
-        counter[0] = counter[0] + 1
-
-        occupancy[0] = occupancy[0] - 1
-
-        leave(me)
+        await leave(me)
     od
 si
 
-let threads =
-    0..workers
-        |> map(i => Thread(System.Threading.ThreadStart(() => work(i))))
-        |> list()
-
-threads |> each(thread => thread.start())
-threads |> each(thread => thread.join())
+await Future.when_all(0..workers |> map(work))
 
 write_line("workers: {workers}, rounds each: {rounds}")
-write_line("counter: {counter[0]}, expected {workers * rounds}")
-write_line("most workers inside at once: {occupancy[1]}")
+write_line("counter: {counter}, expected {workers * rounds}")
+write_line("most workers inside at once: {most_inside}")
 write_line("every flag back to zero: {all_within(0, workers, [0])}")

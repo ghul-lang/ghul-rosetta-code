@@ -16,8 +16,10 @@ listing(names: string[]) -> string =>
 renames(edited: string) -> MAP[int, string] =>
     edited.split(['\n'])
         |> filter(line => line.contains('\t'))
-        |> map(line => line.split(['\t'], 2))
-        |> map(parts => (int.parse(parts[0].trim()), parts[1].trim()))
+        |> map(line =>
+            let tab = line.index_of('\t') in
+            (int.parse(line[0..tab].trim()), line[tab + 1..<0].trim())
+        )
         |> MAP()
 
 vidir(directory: string, edit: (string) -> Future[string]) -> Future is
@@ -56,8 +58,8 @@ si
 
 // The listing is edited as a file, with the command $EDITOR holds, or vi.
 in_editor(text: string) -> Future[string] is
-    let path = Path.get_temp_file_name()
-    let setting = System.Environment.get_environment_variable("EDITOR")
+    let path = Path.combine(Path.get_temp_path(), "vidir-listing.txt")
+    let setting = Ghul.environment()["EDITOR"]
     let editor =
         (setting ?? "vi").split([' '])
             |> filter(word => word.length > 0)

@@ -1,29 +1,16 @@
 use default
-use System.Diagnostics.Process
-use System.Diagnostics.ProcessStartInfo
 
-let arguments = System.Environment.get_command_line_args()
-
-if arguments |> skip(1) |> any(argument => argument =~ "child") then
+if Process.arguments() |> any(argument => argument =~ "child") then
     write_line("child: running on my own now")
 else
-    let start = ProcessStartInfo("dotnet")
+    let command = Process.Command(Process.path()!, ["child"])
+    let child = use await Process.start(command)!
 
-    start.argument_list.add(arguments[0])
-    start.argument_list.add("child")
-    start.redirect_standard_output = true
+    write_line("parent: the child has started")
 
-    let child = Process.start(start)
+    IO.Std.write(await child.output.receive_all()!)
 
-    if !child? then
-        write_line("parent: could not start a child")
-    else
-        write_line("parent: the child has started")
+    let status = await child.exited
 
-        IO.Std.write(child.standard_output.read_to_end())
-
-        child.wait_for_exit()
-
-        write_line("parent: the child ended with status {child.exit_code}")
-    fi
+    write_line("parent: the child ended with status {status}")
 fi
