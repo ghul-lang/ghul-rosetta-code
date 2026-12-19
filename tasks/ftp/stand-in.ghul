@@ -33,7 +33,10 @@ serve(listener: Tcp.Listener) -> Concurrency.Future is
         when "CWD" then await reply(client, "250 directory changed")
         when "TYPE" then await reply(client, "200 type set")
         when "PASV" then
-            await reply(client, "227 passive (127,0,0,1,{port / 256},{port % 256})")
+            await reply(
+                client,
+                "227 passive (127,0,0,1,{port / 256},{port % 256})"
+            )
         when "NLST" then await transfer("readme.txt\r\n")
         when "RETR" then await transfer("Hello from FTP\n")
         when "QUIT" then

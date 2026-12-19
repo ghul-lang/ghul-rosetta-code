@@ -23,7 +23,8 @@ serve(listener: Tcp.Listener) -> Concurrency.Future is
             while let text = await client.receive_line()! do
                 if text =~ "." then break fi
 
-                let shown = text.starts_with("Subject:") \/ !text.contains(':')
+                let shown =
+                    text.starts_with("Subject:") \/ !text.contains(':')
 
                 if shown /\ text.length > 0 then
                     write_line("  | {text}")

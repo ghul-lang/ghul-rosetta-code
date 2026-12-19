@@ -72,7 +72,8 @@ answer(
     let length =
         if headers.contains_key("content-length") then
             int.parse(headers["content-length"])
-        else 0 fi
+        else 0
+        fi
     let body = await connection.receive_bytes(length)! ?? []
 
     let response = shortener.handle(

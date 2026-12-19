@@ -16,9 +16,10 @@ fetch(
         "Content-Length: {body.length}\r\n\r\n{body}"
     )!
 
-    return (await connection.receive_all()!).split(['\n'])
-        |> map(line => line.trim())
-        |> list()
+    return
+        (await connection.receive_all()!).split(['\n'])
+            |> map(line => line.trim())
+            |> list()
 si
 
 status(reply: string[]) -> string => reply[0].split([' '])[1]

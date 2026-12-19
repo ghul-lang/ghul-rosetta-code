@@ -52,7 +52,7 @@ class FtpClient(_control: Tcp.Connection, _host: string) is
 
         await command(text)
 
-        while await data.receive()! > 0 do od
+        while await data.receive()! > 0 do  od
 
         await _reply()
 
@@ -70,7 +70,11 @@ si
 
 // The task: through FTP in passive mode, change to a directory, list it,
 // and download a file from it as binary.
-show(client: FtpClient, directory: string, file: string) -> Concurrency.Future is
+show(
+    client: FtpClient,
+    directory: string,
+    file: string
+) -> Concurrency.Future is
     await client.command("CWD {directory}")
 
     write_line("listing:")
