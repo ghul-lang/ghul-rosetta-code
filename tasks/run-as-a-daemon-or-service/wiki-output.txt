@@ -1,0 +1,10 @@
+$ dotnet run-as-a-daemon-or-service.exe beats.txt
+daemon 3572510 started, writing to beats.txt
+$ sleep 3.5; cat beats.txt
+daemon 3572510: 14:10:55
+daemon 3572510: 14:10:56
+daemon 3572510: 14:10:57
+daemon 3572510: 14:10:58
+$ ps -o pid,ppid,sid,tty -p 3572510
+    PID    PPID     SID TT
+3572510       1 3572510 ?
