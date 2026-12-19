@@ -1,42 +1,55 @@
-use System.Net.HttpListener
-use System.Net.IPAddress
-use System.Net.IPEndPoint
-use System.Net.Sockets.TcpListener
-use Text.Encoding
+use default
+use Net
 
-// The test's entry: serves a page of its own on the loopback interface and
-// fetches that, so the output is the same on every run and needs no
-// network. Not part of the published solution.
+// The test's entry: serves a page of its own and fetches that, so the
+// output is the same on every run and needs no network. Not part of the
+// published solution.
+
+// Serves what `answer` gives for each request's first line and body, on the
+// loopback interface, and returns the server's address.
+serve(
+    answer: (string, string) -> (status: string, body: string)
+) -> Concurrency.Future[string] is
+    let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
+
+    accept_all() -> Concurrency.Future is
+        do
+            let connection = use await listener.accept()!
+            let request = await connection.receive_line()! ?? ""
+            let length mut = 0
+
+            while let line = await connection.receive_line()! do
+                if line =~ "" then break fi
+
+                if line.starts_with("Content-Length: ") then
+                    length = int.parse(line.substring(16))
+                fi
+            od
+
+            let bytes =
+                if length == 0 then null
+                else await connection.receive_bytes(length)!
+                fi
+            let sent = Text.Encoding.utf8.get_string(bytes ?? [])
+            let (status, body) = answer(request, sent)
+            let size = Text.Encoding.utf8.get_bytes(body).count
+
+            await connection.send(
+                "HTTP/1.1 {status}\r\nContent-Length: {size}\r\n"
+                "Connection: close\r\n\r\n{body}"
+            )!
+        od
+    si
+
+    Concurrency.detach(accept_all())
+
+    return "http://{listener.endpoint}"
+si
+
 @entry()
-test_entry() is
-    let probe = TcpListener(IPAddress.loopback, 0)
+test_entry() -> Concurrency.Future is
+    let site =
+        await serve((_, _) => ("200 OK", "Hello from a local page\n"))
 
-    probe.start()
-
-    let port =
-        if let bound: IPEndPoint = probe.local_endpoint then
-            bound.port
-        else throw Ghul.Exception("the probe has no address")
-        fi
-
-    probe.stop()
-
-    let prefix = "http://127.0.0.1:{port}/"
-    let listener = HttpListener()
-
-    listener.prefixes.add(prefix)
-    listener.start()
-
-    let server = Concurrency.Future.run(() is
-        let context = listener.get_context()
-        let body = Encoding.utf8.get_bytes("Hello from a local page\n")
-
-        context.response.content_type = "text/plain"
-        context.response.output_stream.write(body, 0, body.count)
-        context.response.close()
-    si)
-
-    Concurrency.detach(server)
-
-    IO.Std.write(fetch(prefix))
+    IO.Std.write(await fetch(site))
 si

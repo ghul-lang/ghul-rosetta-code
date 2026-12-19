@@ -1,10 +1,9 @@
 use default
-use System.Net.Http.HttpClient
-use System.Net.Http.HttpClientHandler
+use Http
 
-// The handler decides which server certificates are trusted: a plain one
-// checks them against the system's own store.
-fetch(url: string, handler: HttpClientHandler) -> string =>
-    HttpClient(handler).get_string_async(url).result
+// The server's certificate is checked against the system's own, unless the
+// request names others to trust.
+fetch(request: Request) -> Concurrency.Future[string] =>
+    (await send(request))!.text
 
-IO.Std.write(fetch("https://www.example.com", HttpClientHandler()))
+IO.Std.write(await fetch(Request("https://www.example.com")))

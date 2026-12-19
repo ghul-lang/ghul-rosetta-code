@@ -1,50 +1,66 @@
 use default
-use Time.DateTime
-use System.Net.HttpListener
-use System.Net.IPAddress
-use System.Net.IPEndPoint
-use System.Net.Sockets.TcpListener
+use Net
 
 // The test's entry: serves the logs as they stood on the day
-// logs/CAPTURED.txt names, on the loopback interface, and searches back
-// from that day. Not part of the published solution.
-stand_in() -> string is
-    let probe = TcpListener(IPAddress.loopback, 0)
+// logs/CAPTURED.txt names, and searches back from that day. Not part of the
+// published solution.
 
-    probe.start()
+// Serves what `answer` gives for each request's first line and body, on the
+// loopback interface, and returns the server's address.
+serve(
+    answer: (string, string) -> (status: string, body: string)
+) -> Concurrency.Future[string] is
+    let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
 
-    let port =
-        if let bound: IPEndPoint = probe.local_endpoint then
-            bound.port
-        else throw Ghul.Exception("the probe has no address")
-        fi
-
-    probe.stop()
-
-    let prefix = "http://127.0.0.1:{port}/conferences/tcl/"
-    let listener = HttpListener()
-
-    listener.prefixes.add(prefix)
-    listener.start()
-
-    let server = Concurrency.Future.run(() is
+    accept_all() -> Concurrency.Future is
         do
-            let context = listener.get_context()
-            let path = context.request.url?.absolute_path ?? ""
-            let name = IO.Path.get_file_name(path) ?? ""
-            let body = IO.File.read_all_bytes(IO.Path.combine("logs", name))
+            let connection = use await listener.accept()!
+            let request = await connection.receive_line()! ?? ""
+            let length mut = 0
 
-            context.response.output_stream.write(body, 0, body.count)
-            context.response.close()
+            while let line = await connection.receive_line()! do
+                if line =~ "" then break fi
+
+                if line.starts_with("Content-Length: ") then
+                    length = int.parse(line.substring(16))
+                fi
+            od
+
+            let bytes =
+                if length == 0 then null
+                else await connection.receive_bytes(length)!
+                fi
+            let sent = Text.Encoding.utf8.get_string(bytes ?? [])
+            let (status, body) = answer(request, sent)
+            let size = Text.Encoding.utf8.get_bytes(body).count
+
+            await connection.send(
+                "HTTP/1.1 {status}\r\nContent-Length: {size}\r\n"
+                "Connection: close\r\n\r\n{body}"
+            )!
         od
-    si)
+    si
 
-    Concurrency.detach(server)
+    Concurrency.detach(accept_all())
 
-    prefix
+    return "http://{listener.endpoint}"
 si
 
 @entry()
-test_entry(args: string[]) is
-    search(stand_in(), DateTime(2026, 9, 25), args[0])
+test_entry(args: string[]) -> Concurrency.Future is
+    let site =
+        await serve((request, _) => (
+            let path = request.split([' '])[1]
+
+            (
+                "200 OK",
+                IO.File.read_all_text("logs/{IO.Path.get_file_name(path)}")
+            )
+        ))
+
+    await search(
+        "{site}/conferences/tcl/",
+        Time.DateTime(2026, 9, 25),
+        args[0]
+    )
 si

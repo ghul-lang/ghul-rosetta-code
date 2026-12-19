@@ -1,7 +1,8 @@
 use default
+use Http.Request
+use Http.send
 use IO.File
 use IO.Path
-use System.Net.Http.HttpClient
 use Text.Regex
 use Text.RegexOptions
 
@@ -20,23 +21,20 @@ tool_for(language: string) -> Tool? =>
     else null
     esac
 
-download(site: string, task: string) -> string? is
-    let client = HttpClient()
+// The page's wikitext, or null if it can't be fetched.
+download(site: string, task: string) -> Concurrency.Future[string?] is
     let title = IO.Uri.escape_data_string(task.replace(" ", "_"))
+    let request = Request("{site}/w/index.php?title={title}&action=raw")
 
     // The wiki refuses a request that does not say what is making it.
-    client.default_request_headers.user_agent.parse_add(
-        "ghul-rosetta-code/1.0"
-    )
+    request.headers.add("User-Agent", "ghul-rosetta-code/1.0")
 
-    try
-        return
-            client.get_string_async(
-                "{site}/w/index.php?title={title}&action=raw"
-            ).get_awaiter().get_result()
-    catch e: System.Net.Http.HttpRequestException
-        return null
-    yrt
+    let result = await send(request)
+
+    return
+        if result? /\ result!.is_success then result!.text
+        else null
+        fi
 si
 
 // The first example in the language's section of the page.
@@ -57,7 +55,7 @@ installed(tool: string) -> Concurrency.Future[bool] is
 si
 
 run(source: string, tool: Tool) -> Concurrency.Future is
-    let name = "example-{System.Environment.process_id}.{tool.ending}"
+    let name = "example-{Ghul.Random().next(1_000_000)}.{tool.ending}"
     let path = Path.combine(Path.get_temp_path(), name)
 
     File.write_all_text(path, "{source}\n")
@@ -91,7 +89,7 @@ run_example(
         return
     fi
 
-    let page = download(site, task)
+    let page = await download(site, task)
 
     if !page? then
         write_line("Can't download {task}")

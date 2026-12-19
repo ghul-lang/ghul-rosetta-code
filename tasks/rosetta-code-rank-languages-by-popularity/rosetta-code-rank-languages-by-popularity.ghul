@@ -1,88 +1,106 @@
 use default
-use System.Net.Http.HttpClient
-use System.Text.Json.JsonDocument
-use System.Text.Json.JsonDocumentOptions
+use Http.Request
+use Http.send
+use Json.Value
+
+// One reply from the wiki's API, which refuses a request that does not say
+// what is making it.
+ask(api: string, query: string) -> Concurrency.Future[Value] is
+    let request = Request("{api}?{query}")
+
+    request.headers.add("User-Agent", "ghul-rosetta-code/1.0")
+
+    return Json.parse((await send(request))!.text)
+si
+
+// The value at the end of a path of field names.
+`field(value: Value, path: string[]) -> Value =>
+    path |> reduce(value, (inner, name) => Json.get(inner, name)!)
+
+text(value: Value, path: string[]) -> string =>
+    Json.as_string(`field(value, path)) ?? ""
+
+items(value: Value, path: string[]) -> Value[] =>
+    Json.as_array(`field(value, path)) ?? []
+
+// What to add to a query to get the batch after this reply, or nothing if
+// this is the last.
+continuation(reply: Value) -> string =>
+    if let more = Json.get(reply, "continue") then
+        (Json.as_object(more) ?? [])
+            |> map(f =>
+                "&{f.key}={IO.Uri.escape_data_string(text(f.value, []))}"
+            )
+            |> string()
+    else
+        ""
+    fi
 
 // The task: rank the languages by how many tasks each solves, which is the
 // size of each language's category. The categories are the subcategories of
 // Category:Programming Languages, fetched from the wiki's API a batch at a
 // time, following its continuation until there is no more.
-languages(api: string) -> (name: string, tasks: int){} is
-    let client = HttpClient()
-
-    // The wiki refuses a request that does not say what is making it.
-    client.default_request_headers.user_agent.parse_add(
-        "ghul-rosetta-code/1.0"
-    )
-
-    let found = LIST()
+languages(api: string) -> Concurrency.Future[LIST[(
+    name: string,
+    tasks: int
+)]] is
+    let found = LIST[(name: string, tasks: int)]()
     let query =
-        "{api}?action=query&generator=categorymembers"
+        "action=query&generator=categorymembers"
         "&gcmtitle=Category:Programming_Languages&gcmtype=subcat"
         "&gcmlimit=500&prop=categoryinfo&format=json&formatversion=2"
     let next mut = ""
 
     do
-        let text = client.get_string_async("{query}{next}").result
-        let reply = JsonDocument.parse(text, _[JsonDocumentOptions])
-        let root = reply.root_element
+        let reply = await ask(api, "{query}{next}")
 
-        for
-            page in root.get_property("query").get_property(
-                "pages"
-            ).enumerate_array()
-        do
-            let title = page.get_property("title").get_string() ?? ""
-            let info = page.get_property("categoryinfo")
+        for page in items(reply, ["query", "pages"]) do
+            let title = text(page, ["title"])
+            let pages = `field(page, ["categoryinfo", "pages"])
 
             found.add(
                 (
                     title.substring("Category:".length),
-                    info.get_property("pages").get_int32()
+                    int(Json.as_number(pages)!)
                 )
             )
         od
 
-        let more: System.Text.Json.JsonElement mut = _
-
-        if !root.try_get_property("continue", more ref) then
-            break
-        fi
-
-        let token = more.get_property("gcmcontinue").get_string() ?? ""
-
-        next =
-            "&gcmcontinue={IO.Uri.escape_data_string(token)}"
-            "&continue=gcmcontinue||"
+        next = continuation(reply)
+        if next =~ "" then return found fi
     od
-
-    found
 si
 
-let ranked =
-    languages("https://rosettacode.org/w/api.php")
-        |> sort((a, b) =>
-            if a.tasks != b.tasks then b.tasks <> a.tasks
-            else string.compare_ordinal(a.name, b.name)
-            fi
+print_ranking(api: string) -> Concurrency.Future is
+    let ranked =
+        await languages(api)
+            |> sort((a, b) =>
+                if a.tasks != b.tasks then b.tasks <> a.tasks
+                else string.compare_ordinal(a.name, b.name)
+                fi
+            )
+            |> list()
+
+    let rank mut = 0
+
+    for (i, (name, tasks)) in ranked |> take(25) |> index() do
+        if i == 0 \/ tasks != ranked[i - 1].tasks then
+            rank = i + 1
+        fi
+
+        write_line("Rank: {rank,3} ({tasks,5:N0} entries) {name}")
+    od
+
+    write_line("... and {ranked.count - 25} more")
+
+    if let
+        place = ranked |> index() |> find(p => p.value.name =~ "Ghul")
+    then
+        write_line(
+            "Ghul is at position {place.index + 1}, "
+            "with {place.value.tasks:N0}"
         )
-        |> list()
-
-let rank mut = 0
-
-for (i, (name, tasks)) in ranked |> take(25) |> index() do
-    if i == 0 \/ tasks != ranked[i - 1].tasks then
-        rank = i + 1
     fi
+si
 
-    write_line("Rank: {rank,3} ({tasks,5:N0} entries) {name}")
-od
-
-write_line("... and {ranked.count - 25} more")
-
-if let place = ranked |> index() |> find(p => p.value.name =~ "Ghul") then
-    write_line(
-        "Ghul is at position {place.index + 1}, "
-        "with {place.value.tasks:N0}"
-    )
-fi
+await print_ranking("https://rosettacode.org/w/api.php")

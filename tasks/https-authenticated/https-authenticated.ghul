@@ -1,36 +1,21 @@
 use default
-use System.Net.Http.HttpClient
-use System.Net.Http.HttpClientHandler
-use Text.Encoding
+use Http
 
 // The task: an HTTPS request carrying a user name and password, as HTTP
 // basic authentication.
 fetch(
-    url: string,
+    request: Request,
     user: string,
-    password: string,
-    handler: HttpClientHandler
-) -> string is
-    let client = HttpClient(handler)
-    let pair = Encoding.utf8.get_bytes("{user}:{password}")
+    password: string
+) -> Concurrency.Future[string] is
+    request.user = user
+    request.password = password
 
-    client.default_request_headers.authorization =
-        System.Net.Http.Headers.AuthenticationHeaderValue(
-            "Basic",
-            Text.to_base64(pair)
-        )
+    let response = await send(request)!
 
-    let response = client.get_async(url).result
-    let body = response.content.read_as_string_async().result
-
-    "{cast int(response.status_code)} {body}"
+    return "{response.status} {response.text}"
 si
 
-IO.Std.write(
-    fetch(
-        "https://httpbin.org/basic-auth/rosetta/code",
-        "rosetta",
-        "code",
-        HttpClientHandler()
-    )
-)
+let request = Request("https://httpbin.org/basic-auth/rosetta/code")
+
+IO.Std.write(await fetch(request, "rosetta", "code"))

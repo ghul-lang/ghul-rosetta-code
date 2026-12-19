@@ -1,36 +1,24 @@
 use default
-use System.Net.Http.ClientCertificateOption
-use System.Net.Http.HttpClient
-use System.Net.Http.HttpClientHandler
-use System.Security.Cryptography.X509Certificates.X509Certificate2
-use System.Security.Cryptography.X509Certificates.X509CertificateLoader
-use System.Security.Cryptography.X509Certificates.X509KeyStorageFlags
+use Http
 
 // The task: an HTTPS request that proves who the client is with a
-// certificate of its own. badssl.com publishes exactly such a certificate
-// and key, reachable only by presenting it.
+// certificate of its own, read with its key from a file.
 fetch(
-    url: string,
-    identity: X509Certificate2,
-    handler: HttpClientHandler
-) -> string is
-    handler.client_certificate_options = ClientCertificateOption.MANUAL
-    handler.client_certificates.add(identity)
+    request: Request,
+    identity: string,
+    password: string?
+) -> Concurrency.Future[string] is
+    request.client_certificate = identity
+    request.client_key_password = password
 
-    HttpClient(handler).get_string_async(url).result
+    return (await send(request))!.text
 si
 
-let pfx =
-    HttpClient().get_byte_array_async(
-        "https://badssl.com/certs/badssl.com-client.p12"
-    ).result
-let identity = X509CertificateLoader.load_pkcs12(
-    pfx,
-    cast string?("badssl.com"),
-    X509KeyStorageFlags.DEFAULT_KEY_SET,
-    null
-)
+// badssl.com publishes a certificate and key for trying this with.
+let identity = await get("https://badssl.com/certs/badssl.com-client.pem")!
 
-IO.Std.write(
-    fetch("https://client.badssl.com/", identity, HttpClientHandler())
-)
+IO.File.write_all_text("badssl.com-client.pem", identity.text)
+
+let request = Request("https://client.badssl.com/")
+
+IO.Std.write(await fetch(request, "badssl.com-client.pem", "badssl.com"))

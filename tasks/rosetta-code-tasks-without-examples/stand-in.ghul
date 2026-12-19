@@ -1,49 +1,59 @@
 use default
-use System.Net.HttpListener
-use System.Net.IPAddress
-use System.Net.IPEndPoint
-use System.Net.Sockets.TcpListener
-use Text.Encoding
+use Net
 
 // The test's entry: answers from replies the wiki gave on the date
-// api-replies.txt names, one reply a request, served on the loopback
-// interface. Not part of the published solution.
-stand_in() -> string is
-    let replies = IO.File.read_all_lines("api-replies.txt") |> skip(1)
-    let probe = TcpListener(IPAddress.loopback, 0)
+// api-replies.txt names, one reply a request. Not part of the published
+// solution.
 
-    probe.start()
+// Serves what `answer` gives for each request's first line and body, on the
+// loopback interface, and returns the server's address.
+serve(
+    answer: (string, string) -> (status: string, body: string)
+) -> Concurrency.Future[string] is
+    let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
 
-    let port =
-        if let bound: IPEndPoint = probe.local_endpoint then
-            bound.port
-        else throw Ghul.Exception("the probe has no address")
-        fi
+    accept_all() -> Concurrency.Future is
+        do
+            let connection = use await listener.accept()!
+            let request = await connection.receive_line()! ?? ""
+            let length mut = 0
 
-    probe.stop()
+            while let line = await connection.receive_line()! do
+                if line =~ "" then break fi
 
-    let prefix = "http://127.0.0.1:{port}/"
-    let listener = HttpListener()
+                if line.starts_with("Content-Length: ") then
+                    length = int.parse(line.substring(16))
+                fi
+            od
 
-    listener.prefixes.add(prefix)
-    listener.start()
+            let bytes =
+                if length == 0 then null
+                else await connection.receive_bytes(length)!
+                fi
+            let sent = Text.Encoding.utf8.get_string(bytes ?? [])
+            let (status, body) = answer(request, sent)
+            let size = Text.Encoding.utf8.get_bytes(body).count
 
-    let server = Concurrency.Future.run(() is
-        for reply in replies do
-            let context = listener.get_context()
-            let body = Encoding.utf8.get_bytes(reply)
-
-            context.response.output_stream.write(body, 0, body.count)
-            context.response.close()
+            await connection.send(
+                "HTTP/1.1 {status}\r\nContent-Length: {size}\r\n"
+                "Connection: close\r\n\r\n{body}"
+            )!
         od
-    si)
+    si
 
-    Concurrency.detach(server)
+    Concurrency.detach(accept_all())
 
-    "{prefix}w/api.php"
+    return "http://{listener.endpoint}"
+si
+
+stand_in() -> Concurrency.Future[string] is
+    let replies =
+        (IO.File.read_all_lines("api-replies.txt") |> skip(1)).iterator
+
+    return await serve((_, _) => ("200 OK", (replies |> next())!))
 si
 
 @entry()
-test_entry() is
-    tasks_without_examples(stand_in())
+test_entry() -> Concurrency.Future is
+    await tasks_without_examples(await stand_in())
 si

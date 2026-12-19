@@ -1,19 +1,21 @@
 use default
+use Http
 use Time.DateTime
-use System.Net.Http.HttpClient
 
 // The task: fetch the last ten days of the Tcl chatroom's logs and print
 // the lines that mention a string, under the address of the log each came
 // from. The logs are named for the day in the server's own time zone, so
 // the days are counted back from today there rather than here.
-search(base: string, today: DateTime, wanted: string) is
-    let client = HttpClient()
-
+search(
+    base: string,
+    today: DateTime,
+    wanted: string
+) -> Concurrency.Future is
     for back in (0..10) |> reverse() do
         let url =
             "{base}"
             "{today.add_days(double(-back)):yyyy-MM-dd}.tcl"
-        let log = client.get_string_async(url).result
+        let log = (await get(url))!.text
 
         write_line(url)
         write_line("------")
@@ -26,13 +28,23 @@ search(base: string, today: DateTime, wanted: string) is
     od
 si
 
-let wanted = args[0]
-let berlin = System.TimeZoneInfo.find_system_time_zone_by_id(
-    "Europe/Berlin"
-)
-let now = System.TimeZoneInfo.convert_time_from_utc(
-    DateTime.utc_now,
-    berlin
-)
+// 01:00 on the last Sunday of March or October, which is when the clocks
+// change in Germany, in UTC.
+clock_change(year: int, month: int) -> DateTime is
+    let last = DateTime(year, month, 31, 1, 0, 0)
 
-search("http://tclers.tk/conferences/tcl/", now, wanted)
+    return last.add_days(double(-cast int(last.day_of_week)))
+si
+
+berlin_time(utc: DateTime) -> DateTime is
+    let summer =
+        utc >= clock_change(utc.year, 3) /\ utc < clock_change(utc.year, 10)
+
+    return utc.add_hours(if summer then 2.0 else 1.0 fi)
+si
+
+await search(
+    "http://tclers.tk/conferences/tcl/",
+    berlin_time(DateTime.utc_now),
+    args[0]
+)
