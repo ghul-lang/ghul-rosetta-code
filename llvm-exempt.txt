@@ -92,6 +92,10 @@ sql-based-authentication               Microsoft.Data.Sqlite
 table-creation                         Microsoft.Data.Sqlite
 table-creation-postal-addresses        Microsoft.Data.Sqlite
 
+# Xlib, which the static musl link does not have: the program needs
+# --llvm-link-mode dynamic and --native-library X11.
+window-creation-x11                    libX11
+
 # Output that differs on llvm.
 show-the-epoch                         DateTimeKind prints UTC, not Utc
 thiele-s-interpolation-formula         core trig differs from glibc by 1 ulp
