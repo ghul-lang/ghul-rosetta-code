@@ -1,0 +1,37 @@
+use default
+use Gui
+
+click(x: int, y: int) -> Event{} => [
+    Event.POINTER_DOWN(x, y, 1),
+    Event.POINTER_UP(x, y, 1)
+]
+
+type(text: string) -> Event{} =>
+    text
+        |> map(c =>
+            Event.KEY_DOWN(
+                IO.Key(IO.KeyCode.CHARACTER, c, false, false, false)
+            )
+        )
+
+@entry()
+test_entry() is
+    let window = SCRIPTED_WINDOW(
+        240,
+        114,
+        click(100, 30) ++
+        type("4x2") ++
+        click(60, 80) ++
+        click(170, 80) ++
+        click(70, 70)
+    )
+
+    edit_value(window, Ghul.Random(1))
+
+    for
+        (name, at) in [("incremented", 7), ("question", 9), ("random", 11)]
+    do
+        window.frames[at].write("{name}.png")
+        window.frames[at].show("{name}.png")
+    od
+si

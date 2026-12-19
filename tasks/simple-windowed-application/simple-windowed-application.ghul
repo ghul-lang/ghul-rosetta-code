@@ -1,0 +1,19 @@
+use default
+use Gui
+
+count_clicks(window: Window) is
+    let form = Form(window)
+    let label = form.add(Label(20, 20, "There have been no clicks yet"))
+    let clicks mut = 0
+
+    form.add(
+        Button(20, 60, 100, "click me", () is
+            clicks = clicks + 1
+            label.text = "Clicks: {clicks}"
+        si)
+    )
+
+    form.run()
+si
+
+count_clicks(use open_window("Clicks", 300, 110)!)

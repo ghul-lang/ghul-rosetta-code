@@ -271,7 +271,13 @@ jobs:
         fi
 
         sudo apt-get update
-        sudo apt-get install -y libx11-6 libxext6 libxfixes3 libxrandr2 libxtst6 libgl1
+        # What each program's manifest says Debian installs. libx11-6 is
+        # ghul-gui's.
+        sudo apt-get install -y libx11-6 $(
+            for program in $PROGRAMS ; do
+                jq -r '.llvm.native // {} | .[].install.debian // empty' "$program/ghul-project.json"
+            done | tr ' ' '\n' | sort -u
+        )
 
         curl -fsSL --retry 5 https://raw.githubusercontent.com/ghul-lang/ghul-cli/main/install.sh | sh
         export PATH="$HOME/.local/bin:$PATH"
