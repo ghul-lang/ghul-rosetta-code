@@ -1,0 +1,33 @@
+use default
+use System.Runtime.InteropServices.Marshal
+use System.Runtime.InteropServices.GCHandle
+use System.Runtime.InteropServices.GCHandleType
+
+// The integer object lives in a one-element array, pinned so the garbage
+// collector cannot move it while its address is in use. A ghūl ARRAY is
+// read-only, so the origin is changed by filling its one element.
+let origin = [42] |> ARRAY()
+let handle = GCHandle.alloc(origin, GCHandleType.PINNED)
+let address = handle.addr_of_pinned_object()
+
+write_line(
+    "the origin holds {origin[0]} at address 0x{address.to_int64():X}"
+)
+
+// A second integer at the same address: reading and writing it goes
+// through the address, to the same memory as the origin.
+read_at(address: word) -> int => Marshal.read_int32(address)
+
+write_line("the integer at that address holds {read_at(address)}")
+
+System.Array.fill(origin, 1234)
+write_line(
+    "after changing the origin to {origin[0]}, it holds {read_at(address)}"
+)
+
+Marshal.write_int32(address, 99)
+write_line(
+    "after writing 99 through the address, the origin holds {origin[0]}"
+)
+
+handle.free()
