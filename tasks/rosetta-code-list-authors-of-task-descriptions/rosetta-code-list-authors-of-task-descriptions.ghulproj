@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+
+    <AssemblyName>binary</AssemblyName>
+    <GhulCompiler>dotnet ghul-compiler --test-run</GhulCompiler>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+
+    <!-- stand-in.ghul carries the test: only rosetta-code-list-authors-of-task-descriptions.ghul is published -->
+    <GhulNoWarn>top-level-statements-not-run</GhulNoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <GhulSources Include="**/*.ghul" />
+  </ItemGroup>
+</Project>
