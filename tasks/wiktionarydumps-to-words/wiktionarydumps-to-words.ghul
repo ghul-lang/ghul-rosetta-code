@@ -1,0 +1,54 @@
+use default
+use System.Xml.XmlReader
+use System.Xml.XmlNodeType
+
+// The dump, once bunzip2 has decompressed it, is one XML document of many
+// gigabytes, so it is read as a stream rather than loaded. A page is a
+// word in a language when it is in the main namespace (0) and its text
+// has a heading for that language.
+words_in(dump: string, language: string) -> string{} is
+    let heading = "=={language}=="
+    let use reader = XmlReader.create(dump)
+    let title mut = ""
+    let main mut = false
+
+    reader.read()
+
+    // Reading an element's content moves the reader past it, so the
+    // reader only moves on by itself at any other node.
+    while !reader.eof do
+        if reader.node_type != XmlNodeType.ELEMENT then
+            reader.read()
+            continue
+        fi
+
+        case reader.name
+        when "title" then
+            title = reader.read_element_content_as_string()
+        when "ns" then
+            main = reader.read_element_content_as_string() =~ "0"
+        when "text" then
+            let lines =
+                reader.read_element_content_as_string().split(['\n'])
+
+            if main /\ lines |> any(line => line.trim() =~ heading) then
+                yield title
+            fi
+        else
+            reader.read()
+        esac
+    od
+si
+
+let words =
+    words_in("enwiktionary-latest-pages-articles.xml", "Spanish")
+        |> sort((a, b) => string.compare_ordinal(a, b))
+        |> list()
+
+IO.File.write_all_lines("spanish", words)
+
+write_line("{words.count} Spanish words written to spanish:")
+
+for word in IO.File.read_lines("spanish") do
+    write_line(word)
+od
