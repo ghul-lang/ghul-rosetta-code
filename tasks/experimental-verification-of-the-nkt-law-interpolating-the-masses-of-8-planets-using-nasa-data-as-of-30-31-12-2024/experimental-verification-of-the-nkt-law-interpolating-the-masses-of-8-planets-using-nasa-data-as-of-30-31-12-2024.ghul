@@ -1,0 +1,29 @@
+use default
+
+let planets = [
+    ("Mercury", 69_817_930.0, 38.86, 8.951e32, 3.301e23),
+    ("Venus", 108_939_000.0, 35.02, 1.858e34, 4.867e24),
+    ("Earth", 147_100_000.0, 29.29, 2.571e34, 5.972e24),
+    ("Mars", 249_230_000.0, 24.07, 3.850e33, 6.417e23),
+    ("Jupiter", 816_620_000.0, 13.06, 2.024e37, 1.898e27),
+    ("Saturn", 1_506_530_000.0, 9.69, 8.303e36, 5.683e26),
+    ("Uranus", 3_001_390_000.0, 6.8, 1.772e36, 8.681e25),
+    ("Neptune", 4_558_900_000.0, 5.43, 2.534e36, 1.024e26)
+]
+
+write_line(
+    "planet       m (kg)  p (kg km/s)   known (kg)"
+    "   difference       %"
+)
+
+for (planet, x, v, xp, known) in planets do
+    let m = xp / (x * v)
+    let p = m * v
+    let difference = abs(known - m)
+    let percent = difference / known * 100.0
+
+    write_line(
+        "{planet,-8}{m,11:E3}{p,13:E3}{known,13:E3}"
+        "{difference,13:E3}{percent,8:F3}"
+    )
+od
