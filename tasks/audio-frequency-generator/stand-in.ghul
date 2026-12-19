@@ -1,0 +1,59 @@
+use default
+use Gui
+use Raster.ANIMATION
+
+press(code: IO.KeyCode, character: char) -> Event =>
+    Event.KEY_DOWN(IO.Key(code, character, false, false, false))
+
+// Counts the cycles that start in a second of samples.
+cycles(generator: Generator) -> int is
+    let bytes = generator.samples(RATE)
+    let was_high mut = false
+    let count mut = 0
+
+    for i in 0..RATE do
+        let is_high = bytes[i * 2 + 1] < 128ub
+
+        if is_high /\ !was_high then count = count + 1 fi
+        was_high = is_high
+    od
+
+    return count
+si
+
+@entry()
+test_entry() -> Concurrency.Future is
+    let generator = Generator()
+
+    for octave in 0..3 do
+        write_line(
+            "{generator.frequency:F1} Hz: {cycles(generator)} cycles"
+        )
+
+        for semitone in 0..12 do
+            generator.press(
+                IO.Key(IO.KeyCode.RIGHT, '\u0000', false, false, false)
+            )
+        od
+    od
+
+    let up = press(IO.KeyCode.UP, '\u0000')
+    let right = press(IO.KeyCode.RIGHT, '\u0000')
+    let space = press(IO.KeyCode.CHARACTER, ' ')
+
+    let window = SCRIPTED_WINDOW(560, 240, [
+        up, up, up, up, up, up, right, right, space, right, right, space, up
+    ])
+
+    // Reads what it is sent, in place of the sound player.
+    await play(window, Process.Command("sh", ["-c", "cat >/dev/null"]))
+
+    let animation = ANIMATION(560, 240)
+
+    for frame in window.frames do
+        animation.add(frame, 400)
+    od
+
+    animation.write("generator.png")
+    animation.show("generator.png")
+si
