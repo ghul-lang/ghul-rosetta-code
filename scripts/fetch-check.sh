@@ -5,7 +5,9 @@
 # each, so the index, the files it lists and what ghul-cli makes of them
 # cannot drift apart unnoticed. The sample covers each kind of test file a
 # fetched project carries: plain output, standard input, arguments, files
-# read beside the program, an exit status and a fixture.
+# read beside the program, an exit status and a fixture. For llvm it also has
+# a program that uses a library, which is only built because it has no test a
+# fetched project can run.
 #
 # Usage: scripts/fetch-check.sh [--target <wasm|llvm>] [<task>...]
 #
@@ -31,6 +33,10 @@ else
         halt-and-catch-fire
         rename-a-file
     )
+
+    if [ "$target" = llvm ] ; then
+        tasks+=(simple-windowed-application)
+    fi
 fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -56,7 +62,13 @@ for task in "${tasks[@]}" ; do
         continue
     fi
 
-    if ! (cd "$directory" && ghul test --target "$target") ; then
+    command=test
+
+    if ! grep -q '"test":' "$directory/ghul-project.json" ; then
+        command=build
+    fi
+
+    if ! (cd "$directory" && ghul "$command" --target "$target") ; then
         failed+=("$task")
     fi
 done
