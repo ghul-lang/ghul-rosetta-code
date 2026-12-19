@@ -1,0 +1,46 @@
+use default
+use Gui
+
+VERTEX: string =>
+    "attribute vec2 position;"
+    "attribute vec3 color;"
+    "varying vec3 shade;"
+    "void main() {{"
+    "    gl_Position = vec4(position, 0.0, 1.0);"
+    "    shade = color;"
+    "}}"
+
+// OpenGL works out the shade of each pixel from those of the corners.
+FRAGMENT: string =>
+    "precision mediump float;"
+    "varying vec3 shade;"
+    "void main() {{"
+    "    gl_FragColor = vec4(shade, 1.0);"
+    "}}"
+
+// The position of each corner, then its red, green and blue.
+CORNERS: double[] => [
+    0.0, 0.8, 1.0, 0.0, 0.0,
+    -0.8, -0.7, 0.0, 1.0, 0.0,
+    0.8, -0.7, 0.0, 0.0, 1.0
+]
+
+let window = use open_gl_window("OpenGL", 400, 400)!
+let gl = window.gl
+let program = gl.create_program(VERTEX, FRAGMENT)
+let position = gl.attribute_location(program, "position")
+let color = gl.attribute_location(program, "color")
+let corners = gl.create_buffer(CORNERS)
+
+gl.use_program(program)
+gl.vertex_attribute(position, corners, 2, 5, 0)
+gl.vertex_attribute(color, corners, 3, 5, 2)
+gl.clear_color(0.2, 0.2, 0.2)
+
+do
+    gl.clear()
+    gl.draw(DrawMode.TRIANGLES, 0, 3)
+    window.show()
+
+    if window.next_event(100) =~ Event.CLOSE then break fi
+od

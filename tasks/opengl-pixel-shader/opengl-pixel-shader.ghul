@@ -1,0 +1,53 @@
+use default
+use Gui
+
+VERTEX: string =>
+    "attribute vec2 position;"
+    "void main() {{ gl_Position = vec4(position, 0.0, 1.0); }}"
+
+// A shader has no random numbers of its own, so each color comes from
+// scrambling the position of the pixel with a seed.
+FRAGMENT: string =>
+    "precision highp float;"
+    "uniform vec3 seed;"
+    "float scramble(float start) {{"
+    "    vec3 at = fract((gl_FragCoord.xyx + start) * 0.1031);"
+    "    at += dot(at, at.yzx + 33.33);"
+    "    return fract((at.x + at.y) * at.z);"
+    "}}"
+    "void main() {{"
+    "    gl_FragColor = vec4("
+    "        scramble(seed.r), scramble(seed.g), scramble(seed.b), 1.0"
+    "    );"
+    "}}"
+
+let window = use open_gl_window("OpenGL pixel shader", 400, 400)!
+let gl = window.gl
+
+write_line("{gl.version}, with {gl.shading_language_version}")
+
+let program = gl.create_program(VERTEX, FRAGMENT)
+let corners = gl.create_buffer([0.0, 0.8, -0.8, -0.7, 0.8, -0.7])
+let seed = gl.uniform_location(program, "seed")
+let random = Ghul.Random()
+
+gl.use_program(program)
+
+gl.vertex_attribute(
+    gl.attribute_location(program, "position"),
+    corners,
+    2,
+    2,
+    0
+)
+
+do
+    let next = () => random.next_double() * 1000.0
+
+    gl.uniform(seed, next(), next(), next())
+    gl.clear()
+    gl.draw(DrawMode.TRIANGLES, 0, 3)
+    window.show()
+
+    if window.next_event(100) =~ Event.CLOSE then break fi
+od
