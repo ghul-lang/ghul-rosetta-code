@@ -1,0 +1,40 @@
+use default
+
+let dm_dt = -1.8
+
+let year_2024 = [
+    ("1/1/2024", 1.47103e11, 3.0286e4, 5.97e24),
+    ("4/1/2024", 1.49526e11, 2.9785e4, 5.97e24),
+    ("7/1/2024", 1.52094e11, 2.9292e4, 5.97e24),
+    ("10/1/2024", 1.49599e11, 2.9782e4, 5.97e24),
+    ("12/31/2024", 1.47101e11, 3.0287e4, 5.97e24)
+]
+
+let year_2025 = [
+    ("1/1/2025", 1.471012e11, 3.0287e4),
+    ("4/1/2025", 1.494953e11, 2.9791e4),
+    ("7/1/2025", 1.520965e11, 2.9291e4),
+    ("10/1/2025", 1.496328e11, 2.9778e4),
+    ("12/31/2025", 1.471025e11, 3.0286e4)
+]
+
+write_line("date         p (kg m/s)         x * p     dm/dt * p")
+
+for (date, x, v, m) in year_2024 do
+    let p = m * v
+    write_line("{date,-10}{p,13:E4}{x * p,14:E4}{dm_dt * p,14:E4}")
+od
+
+let (_, last_x, last_v, last_m) = year_2024[4]
+let xp = last_x * last_m * last_v
+let mass = 5.97219e24
+
+write_line()
+write_line("date        v (m/s)   observed  error (%)")
+
+for (date, x, observed) in year_2025 do
+    let v = xp / (x * mass)
+    let error = (v - observed) / observed * 100.0
+
+    write_line("{date,-10}{v,9:F1}{observed,11:F1}{error,11:F4}")
+od
