@@ -35,10 +35,14 @@ namespace Rosetta is
         // program's directory and the path of the file in the repository.
         tests: LIST[(name: string, path: string)]
 
+        // The program's ghul-project.json, or null where it has a .ghulproj.
+        manifest: JsonElement?
+
         init(
             id: string, heading: string?, source: string, output: string, lines: int, playground: bool, input: bool,
             images: LIST[string], files: LIST[(name: string, path: string)], args: LIST[string], raster: bool,
-            tests: LIST[(name: string, path: string)]
+            tests: LIST[(name: string, path: string)],
+            manifest: JsonElement?
         ) is
             self.id = id
             self.heading = heading
@@ -52,6 +56,7 @@ namespace Rosetta is
             self.args = args
             self.raster = raster
             self.tests = tests
+            self.manifest = manifest
         si
     si
 
@@ -334,11 +339,38 @@ namespace Rosetta is
                 od
 
                 writer.write_end_array()
+
+                if let manifest = part.manifest then
+                    write_manifest(writer, manifest)
+                fi
+
                 writer.write_end_object()
             od
 
             writer.write_end_array()
             writer.write_end_object()
+        si
+
+        // What `ghul rosetta` can't work out for itself from a
+        // ghul-project.json: the libraries other than ghul-runtime, which
+        // every project has, and the llvm settings.
+        write_manifest(writer: Utf8JsonWriter, manifest: JsonElement) is
+            let section: JsonElement mut
+
+            if manifest.try_get_property("dependencies", section ref) then
+                writer.write_start_object("dependencies")
+
+                for dependency in section.enumerate_object() |> filter(d => d.name !~ "ghul-runtime") do
+                    dependency.write_to(writer)
+                od
+
+                writer.write_end_object()
+            fi
+
+            if manifest.try_get_property("llvm", section ref) then
+                writer.write_property_name("llvm")
+                section.write_to(writer)
+            fi
         si
 
         // Whether the playground runs `part` compiled to WebAssembly: every
@@ -355,20 +387,7 @@ namespace Rosetta is
 
         // The programs llvm-exempt.txt lists as not building or passing as
         // native executables, by part id. Every other program does.
-        native_exempt(root: string) -> SET[string] is
-            let result = listed(root, ["llvm-exempt.txt"])
-            let tasks = IO.Path.combine(root, "tasks")
-
-            // `ghul rosetta` can't make a project yet for a program that has
-            // a ghul-project.json.
-            for manifest in IO.Directory.get_files(tasks, "ghul-project.json", IO.SearchOption.ALL_DIRECTORIES) do
-                let program = IO.Path.get_relative_path(tasks, IO.Path.get_directory_name(manifest) ?? tasks)
-
-                result.add(program.replace('\\', '/'))
-            od
-
-            return result
-        si
+        native_exempt(root: string) -> SET[string] => listed(root, ["llvm-exempt.txt"])
 
         // The part ids the given lists name: the first word of each line,
         // with anything after a # ignored. A missing file lists none.
@@ -478,16 +497,36 @@ namespace Rosetta is
                     files_of(directory, id),
                     lines_of(IO.Path.combine(directory, "run.args")),
                     _uses_raster(IO.Path.combine(directory, "{name}.ghulproj")),
-                    tests_of(directory)
+                    tests_of(directory),
+                    json_of(IO.Path.combine(directory, "ghul-project.json"))
                 )
+        si
+
+        json_of(path: string) -> JsonElement? =>
+            if IO.File.exists(path) then JsonDocument.parse(IO.File.read_all_text(path), _).root_element else null fi
+
+        is_only_built(directory: string) -> bool is
+            let run: JsonElement mut
+
+            if let options = json_of(IO.Path.combine(directory, "test.json")) then
+                return options.try_get_property("run", run ref) /\ run.value_kind == JsonValueKind.FALSE
+            fi
+
+            return false
         si
 
         // The files ghul-test reads to run and judge the program: what it is
         // expected to print, write and exit with, on any target or one alone,
         // what it is given to read and run with, and the directory it runs
-        // in. A symbolic link is followed, as for playground-files.
+        // in. A symbolic link is followed, as for playground-files. There are
+        // none where the test runs a stand-in or only builds the program,
+        // since neither says what the program itself prints.
         tests_of(directory: string) -> LIST[(name: string, path: string)] is
             let tests = LIST[(name: string, path: string)]()
+
+            if IO.File.exists(IO.Path.combine(directory, "stand-in.ghul")) \/ is_only_built(directory) then
+                return tests
+            fi
 
             let add = (full: string) is
                 let target = IO.File.resolve_link_target(full, true)

@@ -406,7 +406,8 @@ written. It is null in an index generated without one. `compiler_version`, `runt
 tested with, read from `.config/dotnet-tools.json` and `Directory.Packages.props`. `diagnostics` is
 the diagnostic options every task is built with, read from `Directory.Build.props` and keyed as a
 `ghul-project.json`'s `diagnostics` section is: `suppress`, `warn-as-error`, `warn` and
-`warn-as-hint`, each a list of diagnostic names.
+`warn-as-hint`, each a list of diagnostic names. A part that has a `ghul-project.json` also has
+that file's `dependencies`, without ghul-runtime, and its `llvm` section.
 
 One comes from the ledger as well: `ahead_of_wiki` is true for a published task whose section, as
 `rosetta section` renders it now, is not the one `publish` last posted, so the site can say that

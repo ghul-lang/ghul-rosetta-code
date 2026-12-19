@@ -1,0 +1,105 @@
+use default
+use Gui
+use Raster
+
+PLAIN: string => "`1234567890-=[]\\;',./"
+SHIFTED: string => "~!@#$%^&*()_+{{}}|:\"<>?"
+
+rows() -> string{}[] => [
+    split("`1234567890-=") ++ ["Back"],
+    ["Tab"] ++ split("qwertyuiop[]\\"),
+    split("asdfghjkl;'") ++ ["Enter"],
+    split("zxcvbnm,./") ++ ["Space"]
+]
+
+units(name: string) -> int =>
+    case name
+    when "Back", "Tab" then 2
+    when "Enter" then 4
+    when "Space" then 5
+    else 1
+    esac
+
+split(letters: string) -> string{} => letters |> map(c => "{c}")
+
+key_name(key: IO.Key) -> string =>
+    case key.code
+    when IO.KeyCode.CHARACTER then
+        let at = SHIFTED.index_of(key.character)
+
+        if key.character == ' ' then "Space"
+        elif at >= 0 then "{PLAIN[at]}"
+        else "{char.to_lower_invariant(key.character)}"
+        fi
+    when IO.KeyCode.BACKSPACE then "Back"
+    when IO.KeyCode.TAB then "Tab"
+    when IO.KeyCode.ENTER then "Enter"
+    else ""
+    esac
+
+draw(size: int, held: SET[string]) -> IMAGE is
+    let image = IMAGE(size * 15, size * 4)
+
+    for (row, names) in rows() |> index() do
+        let x mut = 0.0
+
+        for name in names do
+            let width = double(units(name) * size)
+            let y = double(row * size)
+            let shade = if held.contains(name) then 0ub else 225ub fi
+
+            image.color(shade, shade, shade)
+
+            image.fill([
+                (x + 1.0, y + 1.0),
+                (x + width - 1.0, y + 1.0),
+                (x + width - 1.0, y + size - 1.0),
+                (x + 1.0, y + size - 1.0)
+            ])
+
+            image.color(255ub - shade, 255ub - shade, 255ub - shade)
+
+            image.text(
+                x + width / 2.0,
+                y + size * 0.65,
+                size * 0.3,
+                1.2,
+                name,
+                Anchor.CENTER
+            )
+
+            x = x + width
+        od
+    od
+
+    return image
+si
+
+show_keyboard(window: Window) is
+    let size = window.width / 15
+    let held = SET[string]()
+    let hidden mut = false
+    let open mut = true
+
+    while open do
+        window.present(
+            if hidden then IMAGE(window.width, window.height)
+            else draw(size, held)
+            fi
+        )
+
+        case window.next_event()
+        when down: Event.KEY_DOWN then
+            if down.key.code == IO.KeyCode.ESCAPE then
+                hidden = !hidden
+            else
+                held.add(key_name(down.key))
+            fi
+        when up: Event.KEY_UP then held.remove(key_name(up.key))
+        when c: Event.CLOSE then open = false
+        else
+        esac
+    od
+si
+
+show_keyboard(use open_window("Keyboard", 600, 160)!)

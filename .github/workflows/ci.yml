@@ -360,6 +360,8 @@ jobs:
             ghul install node
         else
             ghul install llvm
+            apt-get update
+            apt-get install -y libx11-6
         fi
 
     - name: Fetch and test a sample of solutions
