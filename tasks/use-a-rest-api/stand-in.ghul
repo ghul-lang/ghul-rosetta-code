@@ -1,8 +1,9 @@
 use default
 use Net
 
-// The test's entry: answers its own calls, since the API the task names
-// needs a key. Not part of the published solution.
+// The test's entry: answers from replies httpbin.org gave on the date
+// api-replies.txt names, one reply a request. Not part of the published
+// solution.
 
 // Serves what `answer` gives for each request's first line and body, on the
 // loopback interface, and returns the server's address.
@@ -47,26 +48,20 @@ si
 
 @entry()
 test_entry() -> Concurrency.Future is
-    let events =
-        "{{\"results\": ["
-        "{{\"name\": \"Chess night\", \"event_url\": \"/event/1\"}}, "
-        "{{\"name\": \"Go for beginners\", \"event_url\": \"/event/2\"}}"
-        "]}}"
-
-    let member =
-        "{{\"name\": \"Ada\", \"bio\": \"I play & teach board games\"}}"
+    // The line that says where the replies are from, then one for each
+    // request.
+    let replies = IO.File.read_all_text("api-replies.txt").split('\n')
+    let next mut = 0
 
     // Each request is shown as it arrives, so the test covers what was
     // sent.
     let site =
         await serve((request, sent) => (
             write_line("{request} {sent}".trim())
+            next = next + 1
 
-            let body =
-                if request.starts_with("GET ") then events else member fi
-
-            ("200 OK", body)
+            ("200 OK", replies[next])
         ))
 
-    await show(Api(site, "test key"))
+    await show(site)
 si

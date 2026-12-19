@@ -1,75 +1,51 @@
 use default
 
-// An API at an address, called with a key. Every call gives its answer as
-// JSON.
-class Api(address: string, key: string) is
-    // The details go in the address, after a question mark.
-    get(
-        details: (string, string)[],
-        url: string
-    ) -> Concurrency.Future[Json.Value] is
-        let response =
-            (await Http.get("{address}{url}?{_encoded(details)}"))!
+// Details go to a service as a web form writes them, whether they're in the
+// address or the body.
+encoded(details: (string, string)[]) -> string =>
+    details
+        |> map((name, value) => "{name}={IO.Uri.escape_data_string(value)}")
+        |> join("&")
 
-        return Json.parse(response.text)
-    si
+// Sends the details in the address, after a question mark.
+get(
+    details: (string, string)[],
+    url: string
+) -> Concurrency.Future[Json.Value] is
+    let response = (await Http.get("{url}?{encoded(details)}"))!
 
-    // The details go in the body, as a web form sends them.
-    post(
-        details: (string, string)[],
-        url: string
-    ) -> Concurrency.Future[Json.Value] is
-        let response =
-            (
-                await Http.post(
-                    "{address}{url}",
-                    _encoded(details),
-                    "application/x-www-form-urlencoded"
-                )
-            )!
-
-        return Json.parse(response.text)
-    si
-
-    _encoded(details: (string, string)[]) -> string =>
-        [("key", key)] ++ details
-            |> map((name, value) =>
-                "{name}={IO.Uri.escape_data_string(value)}"
-            )
-            |> join("&")
+    return Json.parse(response.text)
 si
 
-text_of(value: Json.Value, name: string) -> string =>
-    Json.as_string(Json.get(value, name)!) ?? ""
+// Sends the details in the body.
+post(
+    details: (string, string)[],
+    url: string
+) -> Concurrency.Future[Json.Value] is
+    let form = "application/x-www-form-urlencoded"
+    let response = (await Http.post(url, encoded(details), form))!
 
-// Lists the open events about a topic, then changes the member's own
-// introduction.
-show(api: Api) -> Concurrency.Future is
-    let events =
-        await api.get(
-            [
-                ("topic", "board games"),
-                ("city", "Dublin"),
-                ("country", "ie")
-            ],
-            "/2/open_events"
-        )
-
-    for event in Json.as_array(Json.get(events, "results")!)! do
-        write_line(
-            "{text_of(event, "name")}: {text_of(event, "event_url")}"
-        )
-    od
-
-    let member =
-        await api.post(
-            [("bio", "I play & teach board games")],
-            "/2/member/self"
-        )
-
-    write_line("{text_of(member, "name")}: {text_of(member, "bio")}")
+    return Json.parse(response.text)
 si
 
-let key = IO.File.read_all_text("api_key.txt").trim()
+// Looks for events, then adds one. The service returns what it's sent: the
+// details of a get as "args", and those of a post as "form".
+show(service: string) -> Concurrency.Future is
+    let found =
+        await get(
+            [("topic", "board games"), ("city", "Dublin")],
+            "{service}/get"
+        )
 
-await show(Api("https://api.meetup.com", key))
+    write_line("get:  {Json.write(Json.get(found, "args")!)}")
+
+    let added =
+        await post(
+            [("name", "Chess & Go night"), ("city", "Dublin")],
+            "{service}/post"
+        )
+
+    write_line("post: {Json.write(Json.get(added, "form")!)}")
+si
+
+await show("https://httpbin.org")
