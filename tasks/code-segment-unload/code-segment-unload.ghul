@@ -1,0 +1,53 @@
+@@suppress("unsafe-pointer")
+
+use default
+
+@extern("libc", "dlopen")
+load(name: string, flags: int) -> word
+
+@extern("libc", "dlsym")
+find_function(library: word, name: string) -> word
+
+@extern("libc", "dlclose")
+unload(library: word) -> int
+
+let library_name = "libz.so.1"
+
+// The system lists the files whose code is in this program's memory.
+is_loaded() -> bool =>
+    IO.File.read_all_text("/proc/self/maps").contains("/libz.so")
+
+// Work the program does once, as it starts: here, the checksums of some
+// words, calculated by code from a library that nothing else uses.
+start_up(words: string[]) -> int[] is
+    let library = load(library_name, 2)
+
+    assert library != 0w else "{library_name} isn't installed"
+
+    let crc32 =
+        cast (word, ARRAY[ubyte], int) -> word(find_function(library, "crc32"))
+    let sums =
+        words
+            |> map(w => Text.Encoding.ascii.get_bytes(w))
+            |> map(bytes => int(crc32(0w, bytes, bytes.count)))
+            |> ARRAY()
+
+    write_line("loaded during start-up: {is_loaded()}")
+
+    unload(library)
+
+    return sums
+si
+
+let words = ["segment", "overlay", "unload"]
+
+write_line("loaded before start-up: {is_loaded()}")
+
+let sums = start_up(words)
+
+write_line("loaded after start-up: {is_loaded()}")
+
+// The checksums are the program's own data, so they outlive the code.
+for (word, sum) in words |> zip(sums) do
+    write_line("{word,-8} {sum:X8}")
+od
