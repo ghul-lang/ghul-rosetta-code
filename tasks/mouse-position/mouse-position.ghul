@@ -1,5 +1,6 @@
+@@suppress("unsafe-pointer")
+
 use default
-use Ghul.Interop.read
 
 // These are the functions the program calls in Xlib, the C library for
 // X11. A display or a window is a word because the program only passes it
@@ -77,7 +78,7 @@ active_window(display: word) -> word? is
         return null
     fi
 
-    let window = if count > 0uw then read[word](value, 0) else 0w fi
+    let window = if count > 0uw then (cast word ptr(value))! else 0w fi
 
     free(value)
 

@@ -2,10 +2,7 @@ use default
 use Ghul.Result
 
 @extern("libc", "daemon", errno = -1)
-leave_terminal(
-    keep_directory: int,
-    keep_streams: int
-) -> Result[int, int]
+leave_terminal(keep_directory: int, keep_streams: int) -> Result[int, int]
 
 @extern("libc", "getpid")
 process_id() -> int
