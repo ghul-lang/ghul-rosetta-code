@@ -1,0 +1,81 @@
+use default
+use System.DirectoryServices.Protocols.AuthType
+use System.DirectoryServices.Protocols.LdapConnection
+use System.DirectoryServices.Protocols.LdapDirectoryIdentifier
+use System.DirectoryServices.Protocols.SearchRequest
+use System.DirectoryServices.Protocols.SearchResponse
+use System.DirectoryServices.Protocols.SearchScope
+use System.Net.NetworkCredential
+
+connect(
+    server: string,
+    port: int,
+    user: string,
+    password: string
+) -> LdapConnection is
+    let connection = LdapConnection(LdapDirectoryIdentifier(server, port))
+
+    connection.auth_type = AuthType.BASIC
+    connection.session_options.protocol_version = 3
+    connection.bind(NetworkCredential(user, password))
+
+    return connection
+si
+
+// In a filter, these characters are written as a backslash and their
+// code, so that a name can't add conditions of its own.
+escaped(name: string) -> string =>
+    name
+        |> map(c =>
+            if "\\*()\u0000" |> any(special => special == c) then
+                "\\{int(c):x2}"
+            else
+                "{c}"
+            fi
+        )
+        |> string()
+
+// Active Directory keeps the name a user logs in with in
+// sAMAccountName, and most other directories keep it in uid.
+find_user(connection: LdapConnection, base: string, name: string) is
+    let wanted = escaped(name)
+    let request = SearchRequest(
+        base,
+        "(|(uid={wanted})(sAMAccountName={wanted}))",
+        SearchScope.SUBTREE,
+        ARRAY(["cn", "mail"])
+    )
+
+    if let reply: SearchResponse = connection.send_request(request) then
+        write_line("{name}: {reply.entries.count} found")
+
+        for at in 0..reply.entries.count do
+            let entry = reply.entries[at]
+
+            write_line("  {entry.distinguished_name}")
+
+            for attribute in ["cn", "mail"] do
+                if entry.attributes.contains(attribute) then
+                    let value = entry.attributes[attribute][0]
+
+                    write_line("  {attribute}: {value}")
+                fi
+            od
+        od
+    fi
+si
+
+// A public server for testing LDAP clients, which gives out this
+// password.
+let base = "dc=example,dc=com"
+let connection =
+    use connect(
+        "ldap.forumsys.com",
+        389,
+        "cn=read-only-admin,{base}",
+        "password"
+    )
+
+for name in ["einstein", "nobody", "*"] do
+    find_user(connection, base, name)
+od
