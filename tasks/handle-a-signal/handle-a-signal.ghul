@@ -1,38 +1,20 @@
 use default
-use System.Runtime.InteropServices.PosixSignal
-use System.Runtime.InteropServices.PosixSignalRegistration
 
-let interrupted = System.Threading.ManualResetEventSlim(false)
+let clock = Time.Stopwatch.start_new()
+let interrupt = Process.next_signal(Process.Signal.INTERRUPT)
+let count mut = 0
 
-let registration = PosixSignalRegistration.create(PosixSignal.SIGINT,
-    context is
-    context.cancel = true
-    interrupted.set()
-si)
+while !interrupt.is_completed do
+    count = count + 1
 
-interrupt_this_program() is
-    let sender = System.Diagnostics.ProcessStartInfo("/bin/kill")
+    write_line("{count}")
 
-    sender.argument_list.add("-INT")
-    sender.argument_list.add("{System.Environment.process_id}")
-
-    System.Diagnostics.Process.start(sender)
-si
-
-let ticks mut = 0
-
-while !interrupted.is_set do
-    ticks = ticks + 1
-
-    write_line("{ticks}")
-
-    if ticks == 3 then
-        interrupt_this_program()
+    // This stands in for somebody pressing Ctrl-C.
+    if count == 3 then
+        await Process.run("kill", ["-INT", "{Process.id()}"])!
     fi
 
     await Concurrency.sleep(500)
 od
 
-write_line("interrupted after {ticks} ticks")
-
-registration.dispose()
+write_line("The program ran for {clock.elapsed.total_seconds:F1} seconds")

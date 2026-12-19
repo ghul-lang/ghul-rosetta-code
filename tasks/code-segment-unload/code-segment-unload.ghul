@@ -1,0 +1,46 @@
+@@suppress("unsafe-pointer")
+
+use default
+
+@extern("libc", "dlopen")
+load(name: string, flags: int) -> word
+
+@extern("libc", "dlsym")
+find_function(library: word, name: string) -> word
+
+@extern("libc", "dlclose")
+unload(library: word) -> int
+
+let library_name = "libm.so.6"
+
+// The system lists the files whose code is in this program's memory.
+is_loaded() -> bool =>
+    IO.File.read_all_text("/proc/self/maps").contains("/{library_name}")
+
+// Work the program does once, as it starts: here, a table of values of a
+// Bessel function, from a library that nothing else in the program uses.
+start_up() -> double[] is
+    let library = load(library_name, 2)
+
+    assert library != 0w else "{library_name} isn't installed"
+
+    let bessel = cast (double) -> double(find_function(library, "j0"))
+    let table = 0..5 |> map(x => bessel(double(x))) |> ARRAY()
+
+    write_line("loaded during start-up: {is_loaded()}")
+
+    unload(library)
+
+    return table
+si
+
+write_line("loaded before start-up: {is_loaded()}")
+
+let table = start_up()
+
+write_line("loaded after start-up: {is_loaded()}")
+
+// The table is the program's own data, so it outlives the code.
+for (x, value) in table |> index() do
+    write_line("J0({x}) = {value:F6}")
+od
