@@ -1,12 +1,5 @@
 use default
-use System.Diagnostics
 
-let info = ProcessStartInfo("ls", "ls-sample")
-info.redirect_standard_output = true
-info.use_shell_execute = false
+let listing = await Process.run("ls", ["ls-sample"])!
 
-let process = Process.start(info)!
-
-write_line(process.standard_output.read_to_end().trim())
-
-process.wait_for_exit()
+write_line(listing.output.trim())

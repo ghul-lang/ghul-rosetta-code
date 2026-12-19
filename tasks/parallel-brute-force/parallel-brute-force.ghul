@@ -1,8 +1,7 @@
 use default
 
+use Concurrency.Future
 use Crypto.sha256
-use System.Threading.Tasks.Parallel
-use System.Collections.Concurrent.ConcurrentDictionary
 
 let hashes = [
     "1115dd800feaacefdf481f1f9070374a2a81e27880f187396db67958b207cbad",
@@ -12,9 +11,8 @@ let hashes = [
 
 let targets = hashes |> map(Text.from_hex) |> ARRAY()
 
-let found = ConcurrentDictionary[int, string]()
-
-search(first) is
+search(first: int) -> LIST[(int, string)] is
+    let found = LIST[(int, string)]()
     let word = LIST(repeat(ubyte(97), 5))
     word[0] = ubyte(97 + first)
 
@@ -31,20 +29,33 @@ search(first) is
 
                     for (i, target) in targets |> index() do
                         if hash =~ target then
-                            found[i] = Text.Encoding.ascii.get_string(
+                            let text = Text.Encoding.ascii.get_string(
                                 word.to_array()
                             )
+
+                            found.add((i, text))
                         fi
                     od
                 od
             od
         od
     od
+
+    return found
 si
 
 write_line("hashing every candidate password, in parallel")
 
-Parallel.`for(0, 26, search)
+let searches =
+    0..26 |> map(first => Future.run(() => search(first))) |> ARRAY()
+
+let found = MAP[int, string]()
+
+for part in searches do
+    for (i, password) in await part do
+        found[i] = password
+    od
+od
 
 for (i, hex) in hashes |> index() do
     write_line("{hex}  {found[i]}")

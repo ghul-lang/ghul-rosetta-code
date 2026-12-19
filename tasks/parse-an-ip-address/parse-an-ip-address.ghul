@@ -1,8 +1,8 @@
 use default
 
-use System.Net.IPAddress
+use Net.Address
 
-use Parsed = (address: IPAddress, port: int?)
+use Parsed = (address: Address, port: int?)
 
 after(text: string, index: int) -> string => text[index + 1..<0]
 
@@ -18,11 +18,11 @@ bracketed(text: string) -> Parsed =>
                 null
             fi
         in
-        (IPAddress.parse(text[1..close]), port)
+        (Address.parse(text[1..close])!, port)
 
 with_port(text: string) -> Parsed =>
     let colon = text.index_of(':') in
-    (IPAddress.parse(text[0..colon]), int.parse(after(text, colon)))
+    (Address.parse(text[0..colon])!, int.parse(after(text, colon)))
 
 split_port(text: string) -> Parsed =>
     if text.starts_with("[") then
@@ -30,7 +30,7 @@ split_port(text: string) -> Parsed =>
     elif text |> count(* == ':') == 1 then
         with_port(text)
     else
-        (IPAddress.parse(text), null)
+        (Address.parse(text)!, null)
     fi
 
 hex(bytes: ubyte[]) -> string =>
@@ -41,7 +41,7 @@ hex(bytes: ubyte[]) -> string =>
 describe(text: string) -> string =>
     let
         (address, port) = split_port(text),
-        bytes = address.get_address_bytes(),
+        bytes = address.bytes,
         space = if bytes.count == 4 then "IPv4" else "IPv6" fi,
         port_text = if let p = port then "{p}" else "none" fi
     in
