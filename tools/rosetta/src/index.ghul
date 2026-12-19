@@ -355,7 +355,20 @@ namespace Rosetta is
 
         // The programs llvm-exempt.txt lists as not building or passing as
         // native executables, by part id. Every other program does.
-        native_exempt(root: string) -> SET[string] => listed(root, ["llvm-exempt.txt"])
+        native_exempt(root: string) -> SET[string] is
+            let result = listed(root, ["llvm-exempt.txt"])
+            let tasks = IO.Path.combine(root, "tasks")
+
+            // `ghul rosetta` can't make a project yet for a program that has
+            // a ghul-project.json.
+            for manifest in IO.Directory.get_files(tasks, "ghul-project.json", IO.SearchOption.ALL_DIRECTORIES) do
+                let program = IO.Path.get_relative_path(tasks, IO.Path.get_directory_name(manifest) ?? tasks)
+
+                result.add(program.replace('\\', '/'))
+            od
+
+            return result
+        si
 
         // The part ids the given lists name: the first word of each line,
         // with anything after a # ignored. A missing file lists none.
