@@ -23,22 +23,30 @@
 #                          of one area of it
 #   pointer_frame <ms>     takes a picture of the screen and draws the mouse
 #                          pointer where it is, since xwd leaves it out
+#   build <slug>           builds another task, and writes its program's path
 #   step_frames <ms>       runs the program, taking a picture after each line
 #                          it writes; the program is held at each line while
 #                          the picture is taken
 #
-# Needs xvfb, x11-apps (xwd), imagemagick, strace for step_frames and xdotool
+# Needs ghul, xvfb, x11-apps (xwd), imagemagick, strace for step_frames and xdotool
 # for pointer_frame.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-for tool in Xvfb xwd convert; do
+for tool in ghul Xvfb xwd convert; do
     command -v "$tool" > /dev/null || { echo "x11-capture: $tool is not installed" >&2; exit 1; }
 done
 
+# Builds a task and writes the path of its program.
+build() {
+    local log
+    log="$(cd "$root/tasks/$1" && ghul build --target llvm 2>&1)" || { echo "$log" >&2; return 1; }
+    echo "$root/tasks/$1/out/llvm/$1"
+}
+
 start() {
-    dotnet "$program" "$@" > "$work/output.txt" &
+    "$program" "$@" > "$work/output.txt" &
     sleep 1
 }
 
@@ -64,13 +72,14 @@ pointer_frame() {
 }
 
 # The delay goes on the return of each write to standard output, so the
-# program draws nothing more until the picture is taken.
+# program draws nothing more until the picture is taken. The program writes a
+# line at a time only to a terminal, so `script` gives it one.
 step_frames() {
     while IFS= read -r line; do
         echo "$line"
         sleep 0.2
         frame "$1"
-    done < <(strace -f -qq -o /dev/null -e trace=write -e inject=write:delay_exit=600000 dotnet "$program")
+    done < <(script -qfc "strace -f -qq -o /dev/null -e trace=write -e inject=write:delay_exit=600000 '$program'" /dev/null | tr -d '\r')
 }
 
 capture() (
@@ -79,8 +88,7 @@ capture() (
     work="$(mktemp -d)"
     count=0
 
-    dotnet build "$task" --nologo -v quiet > "$work/build.txt" || { cat "$work/build.txt" >&2; exit 1; }
-    program="$(echo "$task"/bin/Debug/*/binary.dll)"
+    program="$(build "$slug")"
 
     source "$task/x11-capture"
 

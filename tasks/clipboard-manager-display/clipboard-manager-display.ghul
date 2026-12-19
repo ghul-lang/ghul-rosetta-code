@@ -1,5 +1,5 @@
 use default
-use System.Runtime.InteropServices.Marshal
+use Ghul.Interop.read_utf8
 
 // These are the Xlib and XFixes functions the program calls. XFixes is the
 // X extension that sends an event when the clipboard gets a new owner. The
@@ -239,7 +239,7 @@ read_copy() -> string? is
         return null
     fi
 
-    let text = Marshal.ptr_to_string_u_t_f8(data, int(count))
+    let text = read_utf8(data, int(count))
 
     free(data)
 
