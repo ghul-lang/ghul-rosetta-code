@@ -1,52 +1,45 @@
 use default
-use System.Diagnostics.Process
-use System.Environment
 use Text.Regex
 
-class LIBC_SESSIONS is
-    @System.Runtime.InteropServices.DllImport("libc")
-    getsid(pid: int) -> int static
+@extern("libc", "getsid", errno = -1)
+session_of(process: int) -> Ghul.Result[int, int]
 
-    init() is si
-si
+@extern("libc", "kill", errno = -1)
+send_signal(process: int, signal: int) -> Ghul.Result[int, int]
 
 // The test's entry: starts the daemon on a file of its own, waits for it
 // to write three lines, then stops it. Not part of the published
 // solution.
 @entry()
-test_entry() is
-    let arguments = Environment.get_command_line_args() |> skip(1) |> list()
-
-    if let ["--daemon", file] = arguments then
-        serve(file)
+test_entry() -> Concurrency.Future is
+    if let [file] = Process.arguments() then
+        await serve(file)
         return
     fi
 
-    if arguments.count > 0 then
-        throw Ghul.Exception("unexpected arguments: {arguments}")
-    fi
+    let name = "daemon-{Ghul.Random().next(1_000_000)}.log"
+    let file = IO.Path.combine(IO.Path.get_temp_path(), name)
 
-    let file = IO.Path.get_temp_file_name()
-    let pid = daemonize(file)
+    // The program ends at once, and leaves the daemon running.
+    await Process.run(Process.Command(Process.path()!, [file]))!
 
     // Three lines take two seconds or so; a slow machine gets longer.
     let waited = Time.Stopwatch.start_new()
 
     while
+        !IO.File.exists(file) \/
         IO.File.read_all_lines(file).count < 3 /\
         waited.elapsed_milliseconds < 30_000
     do
-        System.Threading.Thread.sleep(250)
+        await Concurrency.sleep(250)
     od
 
-    let detached = LIBC_SESSIONS.getsid(pid) != LIBC_SESSIONS.getsid(0)
-    let daemon = Process.get_process_by_id(pid)
-
-    daemon.kill()
-    daemon.wait_for_exit()
-
     let lines = IO.File.read_all_lines(file)
-    let pattern = "^daemon {pid}: \\d\\d:\\d\\d:\\d\\d$"
+    let pattern = "^daemon (\\d+): \\d\\d:\\d\\d:\\d\\d$"
+    let daemon = int.parse(Regex.match(lines[0], pattern).groups[1].value)
+    let detached = session_of(daemon)! != session_of(0)!
+
+    send_signal(daemon, 15)!
 
     write_line("it left this program's session: {detached}")
     write_line("it wrote at least three lines: {lines.count >= 3}")

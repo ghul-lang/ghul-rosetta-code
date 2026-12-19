@@ -1,34 +1,41 @@
+@@suppress("unsafe-pointer")
+
 use default
 
-use System.Runtime.InteropServices.Marshal
+@extern("libc", "malloc")
+allocate(size: word) -> int ptr
 
-// Managed memory is never freed explicitly: constructing an object or
-// an array takes it from the garbage-collected heap, and the collector
-// reclaims it once nothing refers to it. A struct held in a local
-// variable lives on the stack. Memory outside the collector's reach is
-// taken and given back by hand through Marshal, which also reads and
-// writes it.
+@extern("libc", "free")
+free(memory: int ptr)
 
-struct POINT(x: int, y: int)
+struct Point(x: int, y: int)
 
-let on_heap = repeat(0, 1000) |> list()
-let on_stack = POINT(3, 4)
+// An object or an array goes on the heap, and the garbage collector frees
+// it once nothing refers to it.
+let on_heap = repeat(0, 1000) |> ARRAY()
+write_line("heap: an array of {on_heap.count} ints")
 
-write_line("managed array of {on_heap.count} ints, left to the collector")
-write_line("struct in a local: {on_stack.x}, {on_stack.y}")
+// A struct in a function's local variable is on the stack, and is gone
+// when the function returns.
+show_stack() is
+    let point = Point(3, 4)
+    write_line("stack: a struct holding {point.x} and {point.y}")
+si
 
-let size = 4 * 10
-let block = Marshal.alloc_h_global(size)
+show_stack()
 
-for i in 0..10 do
-    Marshal.write_int32(block, 4 * i, i * i)
+// The collector doesn't manage what the C library allocates, so the
+// program frees it.
+let count = 10
+let block = allocate(word(count) * 4w)
+assert block != null else "out of memory"
+
+for i in 0..count do
+    (block + word(i))! = i * i
 od
 
-let squares =
-    0..10 |> map(i => Marshal.read_int32(block, 4 * i)) |> join(" ")
+let squares = 0..count |> map(i => (block + word(i))!) |> join(" ")
+write_line("C library: a block holding {squares}")
 
-write_line("unmanaged block of {size} bytes holds: {squares}")
-
-Marshal.free_h_global(block)
-
-write_line("unmanaged block freed")
+free(block)
+write_line("C library: the block is freed")

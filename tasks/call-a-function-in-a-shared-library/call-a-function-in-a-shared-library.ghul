@@ -1,31 +1,41 @@
+@@suppress("unsafe-pointer")
+
 use default
-use System.Runtime.InteropServices.NativeLibrary
 
-class LIBC is
-    @System.Runtime.InteropServices.DllImport("libc")
-    abs(value: int) -> int static
+@extern("libc", "dlopen")
+open_library(name: string, flags: int) -> word
 
-    init() is si
-si
+@extern("libc", "dlsym")
+find_symbol(library: word, name: string) -> word
+
+// find the functions the library needs now, rather than as each is called
+let bind_now = 2
 
 own_abs(value: int) -> int => if value < 0 then -value else value fi
 
-use Choice = (source: string, absolute: (int) -> int)
+// The library's abs, or null if the library can't be loaded or has none.
+library_abs(name: string) -> ((int) -> int)? is
+    let library = open_library(name, bind_now)
 
-chosen(library: string) -> Choice =>
-    if NativeLibrary.try_load(library, _) then
-        ("the shared library", LIBC.abs)
-    else
-        ("an internal equivalent", own_abs)
+    if library == 0w then
+        return null
     fi
 
+    let address = find_symbol(library, "abs")
+
+    return if address != 0w then cast (int) -> int(address) else null fi
+si
+
 report(library: string) is
-    let (source, absolute) = chosen(library)
+    let found = library_abs(library)
+    let absolute = found ?? own_abs
+    let source =
+        if found? then "the shared library" else "an internal equivalent" fi
 
     write_line("{library}: {source}")
 
     [-7, 0, 42] |> each(v => write_line("  abs({v}) = {absolute(v)}"))
 si
 
-report("libc")
-report("libnosuchthing")
+report("libc.so.6")
+report("libnosuchthing.so")

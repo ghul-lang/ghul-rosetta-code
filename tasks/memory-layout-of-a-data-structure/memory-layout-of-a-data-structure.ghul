@@ -1,31 +1,42 @@
 use default
-use System.Runtime.InteropServices.Marshal
-use System.Runtime.InteropServices.LayoutKind
 
-@System.Runtime.InteropServices.StructLayout(LayoutKind.SEQUENTIAL)
-struct FLAGS(
-    carry: byte field,
-    zero: byte field,
-    interrupt: byte field,
-    decimal_mode: byte field
-)
-
-@System.Runtime.InteropServices.StructLayout(LayoutKind.SEQUENTIAL)
-struct HEADER(kind: int field, length: short field, checksum: byte field)
-
-layout[T: struct](name: string) is
-    write_line("{name}: {Marshal.size_of[T]()} bytes")
-
-    for member in (typeof T).get_fields() do
-        let offset = Marshal.offset_of[T](member.name)
-
-        write_line("  {member.name,-14} at {offset}")
-    od
+// The pins of a 9-pin RS-232 plug, by number.
+enum Pin is
+    CARRIER_DETECT = 1,
+    RECEIVED_DATA = 2,
+    TRANSMITTED_DATA = 3,
+    DATA_TERMINAL_READY = 4,
+    SIGNAL_GROUND = 5,
+    DATA_SET_READY = 6,
+    REQUEST_TO_SEND = 7,
+    CLEAR_TO_SEND = 8,
+    RING_INDICATOR = 9
 si
 
-layout[FLAGS]("FLAGS")
-layout[HEADER]("HEADER")
+// The plug as two bytes: pin n is bit n - 1, and the other seven bits are
+// always zero.
+struct Plug(bits: ushort public) is
+    [pin: Pin]: bool
+        => bits & mask(pin) != 0us,
+        = on is
+            bits = if on then bits | mask(pin) else bits & \mask(pin) fi
+        si
 
-let flags = FLAGS(1b, 0b, 1b, 0b)
+    mask(pin: Pin) -> ushort static => 1us << (cast int(pin) - 1)
+si
 
-write_line("carry is set: {flags.carry == 1b}")
+let plug mut = Plug(0us)
+
+plug[Pin.DATA_TERMINAL_READY] = true
+plug[Pin.REQUEST_TO_SEND] = true
+write_line("ready to send:  {plug.bits:X4}")
+
+plug[Pin.CLEAR_TO_SEND] = true
+plug[Pin.REQUEST_TO_SEND] = false
+write_line("clear to send:  {plug.bits:X4}")
+
+for number in 1::9 do
+    let pin = cast Pin(number)
+
+    write_line("{number} {pin,-19} {if plug[pin] then "on" else "off" fi}")
+od

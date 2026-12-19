@@ -1,63 +1,41 @@
 use default
-use System.Diagnostics.ProcessStartInfo
-use System.Environment
-use System.Runtime.InteropServices.DllImport
+use Ghul.Result
 
-class LIBC is
-    // Starts a new session, with no controlling terminal.
-    @DllImport("libc")
-    setsid() -> int static
+@extern("libc", "daemon", errno = -1)
+leave_terminal(
+    keep_directory: int,
+    keep_streams: int
+) -> Result[int, int]
 
-    init() is si
-si
+@extern("libc", "getpid")
+process_id() -> int
 
-// A .NET process can't fork, so the program starts a copy of itself to be
-// the daemon, with its standard streams on pipes rather than the
-// terminal. The pipes close when this program exits, and the copy carries
-// on.
-daemonize(file: string) -> int is
-    let host = Environment.process_path!
-    let how = ProcessStartInfo(host)
+@extern("libc", "open", variadic = 2, errno = -1)
+open(path: string, flags: int, mode: int) -> Result[int, int]
 
-    how.redirect_standard_input = true
-    how.redirect_standard_output = true
-    how.redirect_standard_error = true
+@extern("libc", "dup2", errno = -1)
+redirect(from: int, to: int) -> Result[int, int]
 
-    // Under `dotnet program.dll` the program is the host's first argument.
-    if IO.Path.get_file_name_without_extension(host) =~ "dotnet" then
-        how.argument_list.add(Environment.get_command_line_args()[0])
-    fi
+serve(file: string) -> Concurrency.Future is
+    // Linux's numbers for writing to the end of a file, creating it if it
+    // doesn't exist, and for the permissions rw-r--r-- on a new file.
+    let append = 0x1 | 0x40 | 0x400
+    let permissions = 0x1A4
+    let log = open(file, append, permissions)!
 
-    how.argument_list.add("--daemon")
-    how.argument_list.add(file)
-
-    return System.Diagnostics.Process.start(how)!.id
-si
-
-// The daemon: it leaves the terminal's session, sends its standard output
-// to the file, and writes to it once a second until it is stopped.
-serve(file: string) is
-    LIBC.setsid()
-
-    let out = IO.StreamWriter(file, true)
-
-    out.auto_flush = true
-    IO.Std.set_out(out)
+    // The C library carries on in a copy of the program with no terminal,
+    // and ends this one.
+    leave_terminal(1, 0)!
+    redirect(log, 1)!
 
     do
-        write_line(
-            "daemon {Environment.process_id}: {Time.DateTime.now:HH:mm:ss}"
-        )
-        System.Threading.Thread.sleep(1000)
+        write_line("daemon {process_id()}: {Time.DateTime.now:HH:mm:ss}")
+        IO.Std.out.flush()
+        await Concurrency.sleep(1000)
     od
 si
 
-let arguments = Environment.get_command_line_args() |> skip(1) |> list()
-
-case arguments
-when ["--daemon", file] then serve(file)
-when [file] then
-    write_line("daemon {daemonize(file)} started, writing to {file}")
-else
-    write_line("usage: run-as-a-daemon-or-service <file>")
+case Process.arguments()
+when [file] then await serve(file)
+else write_line("usage: run-as-a-daemon-or-service <file>")
 esac
