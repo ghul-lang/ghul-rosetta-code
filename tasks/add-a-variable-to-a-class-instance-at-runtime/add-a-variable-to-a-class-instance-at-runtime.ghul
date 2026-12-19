@@ -1,0 +1,23 @@
+use default
+
+class Person(name: string) is
+    _variables: MAP[string, object]
+
+    init(..) is
+        _variables = MAP()
+    si
+
+    [variable: string]: object
+        => _variables[variable],
+        = value is
+            _variables[variable] = value
+        si
+si
+
+let person = Person("Ada")
+
+for (variable, value) in [("born", "1815"), ("city", "London")] do
+    person[variable] = value
+od
+
+write_line("{person.name}, {person["born"]}, {person["city"]}")

@@ -1,0 +1,15 @@
+use default
+
+traced[A, R](name: string, function: (A) -> R) -> (A) -> R =>
+    argument => (
+        write_line("{name}({argument}) called")
+        let result = function(argument)
+        write_line("{name}({argument}) returned {result}")
+        result
+    )
+
+square(n: int) -> int => n * n
+
+let traced_square = traced("square", square)
+
+write_line(traced_square(5))

@@ -133,7 +133,7 @@ namespace Rosetta is
             let source = IO.Path.combine(directory, "{name}.ghul")
 
             if !IO.File.exists(source) then
-                return false
+                return words_alone(text, slug, directory)
             fi
 
             let output = output_of(directory)
@@ -192,6 +192,33 @@ namespace Rosetta is
                 else
                     output_block(text, slug, directory, output)
                 fi
+            fi
+
+            return true
+        si
+
+        // Whether a task or part is answered in words, with no program: it has
+        // a notes.md and no source.
+        is_words_alone(directory: string, name: string) -> bool =>
+            !IO.File.exists(IO.Path.combine(directory, "{name}.ghul")) /\
+            IO.File.exists(IO.Path.combine(directory, "notes.md"))
+
+        // The body of an entry with no program: its notes, then the output
+        // wiki-output.txt records, if there is one. False where there are no
+        // notes, since there is nothing to post.
+        words_alone(text: StringBuilder, slug: string, directory: string) -> bool is
+            let notes = IO.Path.combine(directory, "notes.md")
+
+            if !IO.File.exists(notes) then
+                return false
+            fi
+
+            text.append(MARKDOWN_TO_WIKI().render(IO.File.read_all_text(notes)))
+            text.append("\n\n")
+
+            if let output = output_of(directory) then
+                text.append("{{{{out}}}}\n")
+                output_block(text, slug, directory, output)
             fi
 
             return true

@@ -177,7 +177,13 @@ namespace Rosetta is
             directories.sort((a: string, b: string) -> int => string.compare_ordinal(a, b))
 
             for directory in directories do
-                if IO.File.exists(IO.Path.combine(directory, "task.json")) then
+                let name = IO.Path.get_file_name(directory) ?? ""
+
+                // A task answered in words has no program to index.
+                if
+                    IO.File.exists(IO.Path.combine(directory, "task.json")) /\
+                    !_section.is_words_alone(directory, name)
+                then
                     write_task(writer, directory)
                 fi
             od

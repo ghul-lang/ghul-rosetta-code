@@ -1,0 +1,1 @@
+ghūl doesn't have a sandbox: a program can do whatever the process that runs it is allowed to do. To run untrusted code, use a sandbox from outside the language, such as a container, or compile the program to WebAssembly and run it in a browser.

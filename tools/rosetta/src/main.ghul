@@ -74,13 +74,16 @@ local_tasks(root: string) -> MAP[string, string] is
     fi
 
     for directory in IO.Directory.get_directories(tasks) do
+        let name = IO.Path.get_file_name(directory) ?? ""
         let descriptor = IO.Path.combine(directory, "task.json")
 
-        if IO.File.exists(descriptor) then
+        // ghul-test copies a task it builds for wasm or llvm to a directory
+        // beside it whose name starts with a dot.
+        if !name.starts_with('.') /\ IO.File.exists(descriptor) then
             let document = System.Text.Json.JsonDocument.parse(IO.File.read_all_text(descriptor), _)
 
             if let title = document.root_element.get_property("task").get_string() then
-                by_title[title] = IO.Path.get_file_name(directory) ?? ""
+                by_title[title] = name
             fi
         fi
     od

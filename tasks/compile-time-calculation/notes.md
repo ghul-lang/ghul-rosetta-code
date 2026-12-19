@@ -1,0 +1,1 @@
+ghūl doesn't have a way to require a calculation at compile time. In a native build at the default optimization level, LLVM calculates this factorial while compiling, and the executable contains the result.
