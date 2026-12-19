@@ -1,4 +1,4 @@
-- `T[,]` to `T[,,,,,,]` are the array types of two to seven dimensions, and a nested array literal builds one where one is expected. Seven is the most: beyond that, use arrays of arrays.
+- `T[,]` to `T[,,,,,,]` are the array types of two to seven dimensions. In an array literal `;` ends a row, `;;` a plane and `;;;` a three-dimensional part, so `[1, 2; 3, 4;;; 5, 6; 7, 8]` is a 2 by 1 by 2 by 2 `int[,,,]`. Seven is the most: beyond that, use arrays of arrays.
 - An array is stored row-major in one contiguous block: the last index varies fastest, and `elements` reads the block in order.
 - Indices start at 0, the extents are fixed when the array is made, and every index is checked: an index out of range throws an exception.
 - Fixing the first index, `cells[4]`, gives a view of the same storage with one dimension fewer, without copying it.
