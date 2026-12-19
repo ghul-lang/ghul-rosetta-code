@@ -1,10 +1,11 @@
 use default
 use System.Runtime.InteropServices.Marshal
 
-// Xlib, and XFixes, the X11 extension that reports when the clipboard
-// changes hands. The program never owns the clipboard: Ctrl+C in any
-// program works as it always does, and each time it does, this program
-// asks the new owner for the text.
+// These are the Xlib and XFixes functions the program calls. XFixes is the
+// X extension that sends an event when the clipboard gets a new owner. The
+// program never owns the clipboard itself. When another program copies
+// text, this one asks that program for it.
+
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 
@@ -110,14 +111,13 @@ get_property(
 @extern("libX11.so.6", "XFree")
 free(data: word) -> int
 
-// An XEvent is a C union of up to 24 longs.
 @extern("libX11.so.6", "XNextEvent")
 next_event(display: word, event: ARRAY[ubyte]) -> int
 
 @extern("libX11.so.6", "XCloseDisplay")
 close_display(display: word) -> int
 
-// A field of an event, little-endian as on x86-64 and Arm.
+// The fields of an event are little-endian integers.
 read_field(event: ARRAY[ubyte], offset: int, size: int) -> long =>
     0..size
         |> reduce(0L, (value, i) =>
@@ -172,7 +172,6 @@ fi
 watch_selection(display, window, clipboard, set_selection_owner_mask)
 map_window(display, window)
 
-// The ten most recent copies, newest first.
 let copies = LIST[string]()
 let gc = default_gc(display, screen)
 
@@ -247,6 +246,7 @@ read_copy() -> string? is
     return text
 si
 
+// XNextEvent copies an event into this array. An XEvent is 192 bytes.
 let event = repeat(0ub, 192) |> ARRAY()
 
 do
@@ -266,7 +266,8 @@ do
             redraw()
         fi
     elif kind == fixes_event then
-        // The clipboard has a new owner: ask it for the text.
+        // This field is the clipboard's new owner, or 0 if it has no
+        // owner.
         if read_field(event, 48, 8) != 0L then
             convert_selection(
                 display,
