@@ -1,127 +1,100 @@
 use default
-use System.Net.HttpListener
-use System.Net.Http.HttpClient
-use System.Net.Http.StringContent
-use Text.Encoding
-use System.Text.Json.JsonDocument
-use System.Text.Json.JsonDocumentOptions
-use System.Text.Json.JsonElement
-use System.Text.Json.JsonSerializer
-use System.Text.Json.JsonSerializerOptions
+use Net
 
-// The two sides speak JSON-RPC 2.0 over HTTP. Run one copy as
-// `serve http://+:8080/` and another with that address to call it.
-
-json(value: object) -> string =>
-    JsonSerializer.serialize(value, JsonSerializerOptions())
+// The two sides speak JSON-RPC 2.0 over TCP, with one message on each line.
+// Run one copy as `serve 8080`, and another with the first one's host name
+// and that port to call it.
 
 call(
-    client: HttpClient,
-    url: string,
+    server: Tcp.Connection,
     method: string,
-    arguments: object
-) -> string is
-    let request = MAP()
+    arguments: Json.Value{}
+) -> Concurrency.Future[string] is
+    let request = Json.object()
 
-    request["jsonrpc"] = "2.0"
-    request["method"] = method
-    request["params"] = arguments
-    request["id"] = 1
+    Json.set(request, "jsonrpc", Json.of("2.0"))
+    Json.set(request, "method", Json.of(method))
+    Json.set(request, "params", Json.array(arguments))
+    Json.set(request, "id", Json.of(1))
 
-    let content = StringContent(
-        json(request),
-        Encoding.utf8,
-        "application/json"
-    )
+    await server.send_line(Json.write(request))!
 
-    let text =
-        client.post_async(
-            url,
-            content
-        ).result.content.read_as_string_async().result
+    let reply = Json.parse(await server.receive_line()! ?? "null")
 
-    let reply =
-        JsonDocument.parse(text, _[JsonDocumentOptions]).root_element
-
-    if reply.try_get_property("error", _) then
-        "error: {reply.get_property("error").get_property("message")}"
-    else
-        reply.get_property("result").get_raw_text()
-    fi
-si
-
-client(url: string) is
-    let http = HttpClient()
-
-    write_line("sum(1, 2, 3, 4) = {call(http, url, "sum", [1, 2, 3, 4])}")
-    write_line("upper(\"hello\") = {call(http, url, "upper", ["hello"])}")
-    write_line("square(7) = {call(http, url, "square", [7])}")
-si
-
-procedures() -> Map[string, (JsonElement) -> object] is
-    let offered = MAP()
-
-    offered["sum"] =
-        p => cast(p.enumerate_array() |> sum_by(e => e.get_int32()))
-
-    offered["upper"] = p => (p[0].get_string() ?? "").to_upper_invariant()
-
-    offered
-si
-
-serve(listener: HttpListener) is
-    let offered = procedures()
-
-    do
-        let context = listener.get_context()
-        let body =
-            IO.StreamReader(context.request.input_stream).read_to_end()
-
-        let request =
-            JsonDocument.parse(body, _[JsonDocumentOptions]).root_element
-
-        let method = request.get_property("method").get_string() ?? ""
-        let arguments = request.get_property("params")
-        let reply = MAP()
-
-        reply["jsonrpc"] = "2.0"
-        reply["id"] = request.get_property("id").get_int32()
-
-        if offered.contains_key(method) then
-            reply["result"] = offered[method](arguments)
+    return
+        if let error = Json.get(reply, "error") then
+            "error: {Json.as_string(Json.get(error, "message")!)}"
         else
-            let error = MAP()
-
-            error["code"] = -32601
-            error["message"] = "method not found"
-            reply["error"] = error
+            Json.write(Json.get(reply, "result")!)
         fi
+si
 
-        let bytes = Encoding.utf8.get_bytes(json(reply))
+client(host: string, port: int) -> Concurrency.Future is
+    let server = use await Tcp.connect(host, port)!
+    let numbers = [1, 2, 3, 4] |> map(n => Json.of(n))
+    let sum = await call(server, "sum", numbers)
+    let upper = await call(server, "upper", [Json.of("hello")])
+    let square = await call(server, "square", [Json.of(7)])
 
-        context.response.content_type = "application/json"
-        context.response.output_stream.write(bytes, 0, bytes.count)
-        context.response.close()
+    write_line("sum(1, 2, 3, 4) = {sum}")
+    write_line("upper(\"hello\") = {upper}")
+    write_line("square(7) = {square}")
+si
+
+// The result of a procedure, or null if the server doesn't have it.
+run(method: string, arguments: Json.Value[]) -> Json.Value? =>
+    case method
+    when "sum" then
+        Json.of(arguments |> map(a => Json.as_number(a) ?? 0.0) |> sum())
+    when "upper" then
+        Json.of((Json.as_string(arguments[0]) ?? "").to_upper_invariant())
+    else null
+    esac
+
+answer(line: string) -> string is
+    let request = Json.parse(line)
+    let method = Json.as_string(Json.get(request, "method")!) ?? ""
+    let arguments = Json.as_array(Json.get(request, "params")!) ?? LIST()
+    let reply = Json.object()
+
+    Json.set(reply, "jsonrpc", Json.of("2.0"))
+    Json.set(reply, "id", Json.get(request, "id")!)
+
+    if let result = run(method, arguments) then
+        Json.set(reply, "result", result)
+    else
+        let error = Json.object()
+
+        Json.set(error, "code", Json.of(-32601))
+        Json.set(error, "message", Json.of("method not found"))
+        Json.set(reply, "error", error)
+    fi
+
+    Json.write(reply)
+si
+
+talk(connection: Tcp.Connection) -> Concurrency.Future is
+    use connection
+
+    while let line = await connection.receive_line()! do
+        await connection.send_line(answer(line))!
     od
 si
 
-listen(prefix: string) -> HttpListener is
-    let listener = HttpListener()
-
-    listener.prefixes.add(prefix)
-    listener.start()
-
-    listener
+serve(listener: Tcp.Listener) -> Concurrency.Future is
+    do
+        Concurrency.detach(talk(await listener.accept()!))
+    od
 si
 
 case args
-when ["serve", prefix, ..] then
-    serve(listen(prefix))
-when [url, ..] then
-    client(url)
+when ["serve", port, ..] then
+    await serve(await Tcp.listen(int.parse(port))!)
+when [host, port, ..] then
+    await client(host, int.parse(port))
 else
     write_line(
-        "usage: distributed-programming serve <prefix> | "
-        "distributed-programming <url>"
+        "usage: distributed-programming serve <port> | "
+        "distributed-programming <host> <port>"
     )
 esac
