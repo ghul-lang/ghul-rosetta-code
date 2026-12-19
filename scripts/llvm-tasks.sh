@@ -9,7 +9,8 @@
 #   scripts/llvm-tasks.sh --others   # the programs left out instead
 #
 # A program is a directory holding a source named after it. Its id is its
-# path under tasks/, as the index writes it.
+# path under tasks/, as the index writes it. One with a ghul-project.json
+# is in scripts/project-tasks.sh's list instead.
 
 set -euo pipefail
 
@@ -26,7 +27,8 @@ programs() {
     for dir in "$@" ; do
         find "$ROOT/$dir" -name '.*' -prune -o -type d -print
     done | while read -r candidate ; do
-        if [ -f "$candidate/$(basename "$candidate").ghul" ] ; then
+        if [ -f "$candidate/$(basename "$candidate").ghul" ] \
+            && [ ! -f "$candidate/ghul-project.json" ] ; then
             echo "${candidate#"$ROOT"/}"
         fi
     done | sort -u
