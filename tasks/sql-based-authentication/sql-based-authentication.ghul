@@ -28,7 +28,8 @@ create_user(db: Connection, username: string, password: string) -> bool is
     let salt = random_bytes(16)
     let use insert =
         db.prepare(
-            "insert into users (username, pass_salt, pass_md5) values (?, ?, ?)"
+            "insert into users (username, pass_salt, pass_md5) "
+            "values (?, ?, ?)"
         )!
 
     insert.bind(1, username).bind(2, salt).bind(3, digest(salt, password))

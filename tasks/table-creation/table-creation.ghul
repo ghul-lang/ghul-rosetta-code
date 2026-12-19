@@ -49,8 +49,8 @@ db.execute(
 let use select =
     db.prepare(
         "select id, name, email, salary, rating, full_time, "
-        "typeof(hired) as hired_is, length(photo) as photo_bytes, department "
-        "from employees"
+        "typeof(hired) as hired_is, length(photo) as photo_bytes, "
+        "department from employees"
     )!
 
 write_line()
