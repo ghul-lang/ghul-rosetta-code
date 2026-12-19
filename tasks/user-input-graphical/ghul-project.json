@@ -1,0 +1,27 @@
+{
+    "name": "user-input-graphical",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        },
+        "ghul-gui": {
+            "git": "https://github.com/ghul-lang/ghul-gui",
+            "version": ">=0.2.0"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic"
+    },
+    "diagnostics": {
+        "suppress": [
+            "top-level-statements-not-run"
+        ]
+    }
+}

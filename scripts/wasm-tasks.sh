@@ -14,7 +14,8 @@
 #   scripts/wasm-tasks.sh --slow     # wasm-slow.txt's programs alone
 #
 # A program is a directory holding a source named after it. Its id is its
-# path under tasks/, as the index writes it. A program with a
+# path under tasks/, as the index writes it. One with a ghul-project.json
+# is in scripts/project-tasks.sh's list instead. A program with a
 # playground-unsupported file is not run in the playground at all, so it
 # needs no exemption.
 
@@ -41,7 +42,8 @@ programs() {
     for dir in "$@" ; do
         find "$ROOT/$dir" -name '.*' -prune -o -type d -print
     done | while read -r candidate ; do
-        if [ -f "$candidate/$(basename "$candidate").ghul" ] ; then
+        if [ -f "$candidate/$(basename "$candidate").ghul" ] \
+            && [ ! -f "$candidate/ghul-project.json" ] ; then
             echo "${candidate#"$ROOT"/}"
         fi
     done | sort -u

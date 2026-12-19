@@ -1,0 +1,23 @@
+use default
+use Gui
+
+click(x: int, y: int) -> Event{} => [
+    Event.POINTER_DOWN(x, y, 1),
+    Event.POINTER_UP(x, y, 1)
+]
+
+@entry()
+test_entry() is
+    let window = SCRIPTED_WINDOW(
+        300,
+        110,
+        click(70, 70) ++ click(200, 70) ++ click(70, 70)
+    )
+
+    count_clicks(window)
+
+    for (name, at) in [("before", 0), ("after", 6)] do
+        window.frames[at].write("{name}.png")
+        window.frames[at].show("{name}.png")
+    od
+si

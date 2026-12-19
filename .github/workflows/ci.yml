@@ -234,6 +234,58 @@ jobs:
         "$GHUL_TEST" --config ci-wasm $PROGRAMS
 
 
+  # The programs with a ghul-project.json, each built by the released ghul as
+  # a native executable linked with the system libraries it names. The ones
+  # that need a display are built and not run.
+  projects:
+    name: Tasks with a project
+
+    needs: changes
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Build and test the programs
+      shell: bash
+      env:
+        FULL: ${{ needs.changes.outputs.full }}
+        TASKS: ${{ needs.changes.outputs.tasks }}
+      run: |
+        set -euo pipefail
+
+        if [ "$FULL" = true ] ; then
+            PROGRAMS=$(scripts/project-tasks.sh)
+        elif [ -n "${TASKS// /}" ] ; then
+            PROGRAMS=$(scripts/project-tasks.sh $TASKS)
+        else
+            PROGRAMS=
+        fi
+
+        if [ -z "$PROGRAMS" ] ; then
+            echo "no program to build"
+            exit 0
+        fi
+
+        sudo apt-get update
+        # What each program's manifest says Debian installs. libx11-6 is
+        # ghul-gui's.
+        sudo apt-get install -y libx11-6 $(
+            for program in $PROGRAMS ; do
+                jq -r '.llvm.native // {} | .[].install.debian // empty' "$program/ghul-project.json"
+            done | tr ' ' '\n' | sort -u
+        )
+
+        curl -fsSL --retry 5 https://raw.githubusercontent.com/ghul-lang/ghul-cli/main/install.sh | sh
+        export PATH="$HOME/.local/bin:$PATH"
+
+        GHUL_TEST=$(scripts/native-tools.sh)
+        "$GHUL_TEST" --config projects $PROGRAMS
+
+
   # index.json is what ghul.dev's explorer reads. It is generated from the
   # task directories and published by index.yml on each push to main; here a
   # task whose tags or interest score do not validate fails before it lands.
@@ -358,7 +410,7 @@ jobs:
   # `always()` is load-bearing: a skipped job satisfies a required check, so
   # without it anything that skipped the shards would show green here.
   build:
-    needs: [changes, task_shards, touched_tasks, wasm_shards, wasm_touched, index, fetch, hygiene]
+    needs: [changes, task_shards, touched_tasks, wasm_shards, wasm_touched, projects, index, fetch, hygiene]
 
     if: always()
 
@@ -375,6 +427,7 @@ jobs:
         TOUCHED: ${{ needs.touched_tasks.result }}
         WASM: ${{ needs.wasm_shards.result }}
         WASM_TOUCHED: ${{ needs.wasm_touched.result }}
+        PROJECTS: ${{ needs.projects.result }}
         INDEX: ${{ needs.index.result }}
         FETCH: ${{ needs.fetch.result }}
         HYGIENE: ${{ needs.hygiene.result }}
@@ -386,6 +439,7 @@ jobs:
         echo "touched: $TOUCHED"
         echo "wasm shards: $WASM"
         echo "wasm touched: $WASM_TOUCHED"
+        echo "projects: $PROJECTS"
         echo "index: $INDEX"
         echo "fetch: $FETCH"
         echo "hygiene: $HYGIENE"
@@ -411,6 +465,7 @@ jobs:
             && [ "$OTHER" = skipped ] \
             && [ "$WASM_WANTED" = success ] \
             && [ "$WASM_OTHER" = skipped ] \
+            && [ "$PROJECTS" = success ] \
             && [ "$INDEX" = success ] \
             && [ "$FETCH" = success ] \
             && [ "$HYGIENE" = success ]

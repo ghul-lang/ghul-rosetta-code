@@ -1,0 +1,37 @@
+use default
+use Gui
+
+ask(window: Window) -> string? is
+    let form = Form(window)
+    let answer: string? mut = null
+
+    form.add(Label(20, 22, "A string"))
+    form.add(Label(20, 62, "75000"))
+
+    let text = form.add(TextField(120, 20, 180, ""))
+    let number = form.add(TextField(120, 60, 180, ""))
+    let message = form.add(Label(120, 102, ""))
+
+    form.add(
+        Button(20, 100, 80, "OK", () is
+            if parse[int](number.text) =~ 75000 then
+                answer = text.text
+                form.close()
+            else
+                message.text = "Enter 75000"
+            fi
+        si)
+    )
+
+    form.run()
+
+    return answer
+si
+
+let window = use open_window("Input", 320, 148)!
+
+if let answer = ask(window) then
+    write_line("the string is {answer}, and the number is 75000")
+else
+    write_line("the window was closed")
+fi
