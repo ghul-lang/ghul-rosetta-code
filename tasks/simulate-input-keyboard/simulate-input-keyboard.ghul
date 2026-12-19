@@ -1,0 +1,52 @@
+use default
+
+// XTest, the X11 extension for simulated input, through Xlib. Each key
+// event goes to whichever window has the keyboard focus, which can belong
+// to any program.
+@extern("libX11.so.6", "XOpenDisplay")
+open_display(name: word) -> word
+
+@extern("libX11.so.6", "XKeysymToKeycode")
+keycode_of(display: word, keysym: uword) -> ubyte
+
+@extern("libX11.so.6", "XStringToKeysym")
+keysym_named(name: string) -> uword
+
+@extern("libXtst.so.6", "XTestFakeKeyEvent")
+fake_key(display: word, keycode: uint, is_press: int, delay: uword) -> int
+
+@extern("libX11.so.6", "XFlush")
+flush(display: word) -> int
+
+@extern("libX11.so.6", "XCloseDisplay")
+close_display(display: word) -> int
+
+// Presses and releases a key, holding Shift for the shifted characters.
+// A printable ASCII character's keysym is its code.
+type(display: word, text: string) is
+    let shift = keycode_of(display, keysym_named("Shift_L"))
+    let shifted = "~!@#$%^&*()_+{{}}|:\"<>?"
+
+    for c in text do
+        let key = keycode_of(display, uword(int(c)))
+        let needs_shift = c.is_upper \/ shifted.contains(c)
+
+        if needs_shift then fake_key(display, uint(shift), 1, 0uw) fi
+
+        fake_key(display, uint(key), 1, 0uw)
+        fake_key(display, uint(key), 0, 0uw)
+
+        if needs_shift then fake_key(display, uint(shift), 0, 0uw) fi
+    od
+
+    flush(display)
+si
+
+let display = open_display(0w)
+
+if display == 0w then
+    throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
+fi
+
+type(display, "Hello, World!")
+close_display(display)

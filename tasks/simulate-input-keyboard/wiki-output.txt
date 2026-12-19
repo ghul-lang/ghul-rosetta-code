@@ -1,0 +1,19 @@
+$ xev -geometry 200x100+10+10 > xev.log &
+$ xdotool mousemove 60 60; simulate-input-keyboard
+$ grep -A2 ^KeyPress xev.log | grep -o 'keysym [^)]*'
+keysym 0xffe1, Shift_L
+keysym 0x48, H
+keysym 0x65, e
+keysym 0x6c, l
+keysym 0x6c, l
+keysym 0x6f, o
+keysym 0x2c, comma
+keysym 0x20, space
+keysym 0xffe1, Shift_L
+keysym 0x57, W
+keysym 0x6f, o
+keysym 0x72, r
+keysym 0x6c, l
+keysym 0x64, d
+keysym 0xffe1, Shift_L
+keysym 0x21, exclam
