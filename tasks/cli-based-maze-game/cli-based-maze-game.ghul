@@ -1,0 +1,250 @@
+use default
+use Concurrency.Channel
+use IO.Keyboard
+use IO.KeyCode
+
+let height = 9
+let width = 21
+
+// A seed plays the same maze again, and a second argument sets how many
+// milliseconds the monsters wait for a key before they move.
+let random =
+    if args.count > 0 then Ghul.Random(int.parse(args[0]))
+    else Ghul.Random()
+    fi
+
+let patience = if args.count > 1 then int.parse(args[1]) else 400 fi
+
+let grid = repeat('X') |> MATRIX(height, width)
+let directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+
+let hero mut = (row = 1, column = 1)
+let bombs mut = 0
+let treasure mut = 0
+let alive mut = true
+
+pick[T](items: T[]) -> T => items[random.next(items.count)]
+
+inside(row: int, column: int) -> bool =>
+    row ~ 1..height - 1 /\ column ~ 1..width - 1
+
+carve(row: int, column: int) is
+    grid[row, column] = ' '
+
+    do
+        let ways = [
+            (down, across)
+            for (down, across) in directions
+            if inside(row + 2 * down, column + 2 * across) /\
+            grid[row + 2 * down, column + 2 * across] == 'X'
+        ]
+
+        if ways.count == 0 then
+            return
+        fi
+
+        let (down, across) = pick(ways)
+
+        grid[row + down, column + across] = ' '
+        carve(row + 2 * down, column + 2 * across)
+    od
+si
+
+// A door turns about its o, in the corner between four squares.
+add_door() is
+    let corners = [
+        (row, column)
+        for row in 2..height - 2
+        for column in 2..width - 2
+        if row % 2 == 0 /\
+        column % 2 == 0 /\
+        grid[row, column] == 'X' /\
+        !(
+            directions
+                |> any(((down, across): (int, int)) =>
+                    "|-".contains(grid[row + down, column + across])
+                )
+        )
+    ]
+
+    let (row, column) = pick(corners)
+
+    grid[row, column] = 'o'
+    grid[row, column - 1] = '-'
+    grid[row, column + 1] = '-'
+    grid[row - 1, column] = ' '
+    grid[row + 1, column] = ' '
+si
+
+scatter(symbol: char, count: int) is
+    for _ in 0..count do
+        let free = [
+            (row, column)
+            for row in 1..height
+            for column in 1..width
+            if row % 2 == 1 /\
+            column % 2 == 1 /\
+            row + column > 6 /\
+            grid[row, column] == ' '
+        ]
+
+        let (row, column) = pick(free)
+        grid[row, column] = symbol
+    od
+si
+
+show() is
+    IO.Std.write("\u001B[H")
+
+    for row in 0..height do
+        write_line(0..width |> map(column => grid[row, column]) |> join(""))
+    od
+
+    write_line("treasure left: {treasure}  bombs: {bombs}")
+si
+
+// The monsters run on their own, and take a step for each turn they are
+// sent.
+monsters(
+    turns: Channel[bool],
+    moved: Channel[bool]
+) -> Concurrency.Future is
+    while await turns.receive() do
+        let places = [
+            (row, column)
+            for row in 1..height
+            for column in 1..width
+            if "*.".contains(grid[row, column])
+        ]
+
+        for (row, column) in places do
+            let (down, across) = pick(directions)
+            let ahead = grid[row + down, column + across]
+            let monster = grid[row, column]
+
+            if ahead == ' ' \/ ahead == '@' /\ monster == '*' then
+                alive = alive /\ ahead != '@'
+                grid[row + down, column + across] = monster
+                grid[row, column] = ' '
+            fi
+        od
+
+        moved.send(true)
+    od
+si
+
+// Pushes the arm of a door, and returns whether it turned out of the way.
+push(row: int, column: int) -> bool is
+    let level = grid[row, column] == '-'
+    let (down, across) = if level then (0, 1) else (1, 0) fi
+    let side = if grid[row + down, column + across] == 'o' then 1 else -1 fi
+    let pivot_row = row + side * down, pivot_column = column + side * across
+
+    if
+        grid[pivot_row + across, pivot_column + down] != ' ' \/
+        grid[pivot_row - across, pivot_column - down] != ' '
+    then
+        return false
+    fi
+
+    for end in [-1, 1] do
+        grid[pivot_row + end * down, pivot_column + end * across] = ' '
+
+        grid[pivot_row + end * across, pivot_column + end * down] =
+            if level then '|' else '-' fi
+    od
+
+    return true
+si
+
+step(down: int, across: int) is
+    let row = hero.row + down, column = hero.column + across
+
+    case grid[row, column]
+    when ' ', '.' then
+    when '*' then alive = false
+    when '$' then treasure = treasure - 1
+    when 'b' then bombs = bombs + 1
+    when '-', '|' then if !push(row, column) then return fi
+    else return
+    esac
+
+    grid[hero.row, hero.column] = ' '
+    hero = (row, column)
+
+    if alive then
+        grid[row, column] = '@'
+    fi
+si
+
+explode() is
+    if bombs == 0 then
+        return
+    fi
+
+    bombs = bombs - 1
+
+    for row in hero.row - 1::hero.row + 1 do
+        for column in hero.column - 1::hero.column + 1 do
+            if inside(row, column) /\ "X*.".contains(grid[row, column]) then
+                grid[row, column] = ' '
+            fi
+        od
+    od
+si
+
+carve(1, 1)
+
+for _ in 0..4 do add_door() od
+
+treasure = 3
+scatter('$', treasure)
+scatter('*', 2)
+scatter('.', 4)
+scatter('b', 2)
+grid[1, 1] = '@'
+
+let turns = Channel[bool]()
+let moved = Channel[bool]()
+
+Concurrency.detach(monsters(turns, moved))
+
+IO.Std.write("\u001B[2J")
+show()
+write_line("arrows move, b sets off a bomb, q gives up")
+
+while alive /\ treasure > 0 do
+    if let key = Keyboard.read(patience) then
+        case key.code
+        when KeyCode.UP then step(-1, 0)
+        when KeyCode.DOWN then step(1, 0)
+        when KeyCode.LEFT then step(0, -1)
+        when KeyCode.RIGHT then step(0, 1)
+        when KeyCode.CHARACTER then
+            if key.character == 'q' then
+                break
+            elif key.character == 'b' then
+                explode()
+            fi
+        else
+        esac
+    elif Keyboard.available then
+        break
+    fi
+
+    if alive then
+        turns.send(true)
+        await moved.receive()
+    fi
+
+    show()
+od
+
+turns.send(false)
+
+write_line(
+    if !alive then "a strong monster killed you"
+    elif treasure == 0 then "you have all the treasure"
+    else "you gave up"
+    fi
+)

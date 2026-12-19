@@ -1,0 +1,18 @@
+use default
+use IO.Keyboard
+
+flush() is
+    while Keyboard.read(0)? do  od
+si
+
+IO.Std.write("press some keys: ")
+Keyboard.read()
+await Concurrency.sleep(500)
+
+flush()
+
+IO.Std.write("flushed, now press one more: ")
+
+if let key = Keyboard.read() then
+    write_line("read {key.character}")
+fi

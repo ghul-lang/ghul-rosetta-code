@@ -1,0 +1,52 @@
+use default
+use IO.Key
+use IO.KeyCode
+use IO.Keyboard
+
+let bindings = MAP[Key, () -> void]()
+let text mut = ""
+
+control(letter: char) -> Key =>
+    Key(KeyCode.CHARACTER, letter, false, true, false)
+
+plain(code: KeyCode) -> Key => Key(code, '\u0000', false, false, false)
+
+press(key: Key) is
+    if bindings.contains_key(key) then
+        bindings[key]()
+        write_line(text)
+    elif key.code == KeyCode.CHARACTER /\ !key.control then
+        type("{key.character}")
+    fi
+si
+
+type(more: string) is
+    text = "{text}{more}"
+si
+
+upper_case() is
+    text = text.to_upper()
+si
+
+delete_word() is
+    text = text |> words() |> reverse() |> skip(1) |> reverse() |> join(" ")
+si
+
+bindings[control('u')] = upper_case
+bindings[control('w')] = delete_word
+bindings[plain(KeyCode.F2)] = () => type(", world")
+
+write_line("these keys are bound in this program only:")
+write_line("  Control-U  change the text to upper case")
+write_line("  Control-W  delete the last word")
+write_line("  F2         type \", world\"")
+write_line("  Escape     stop")
+write_line("type some text, then press one of them")
+
+while let key = Keyboard.read() do
+    if key.code == KeyCode.ESCAPE then
+        break
+    fi
+
+    press(key)
+od

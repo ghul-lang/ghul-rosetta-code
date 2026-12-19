@@ -1,0 +1,23 @@
+use default
+use IO.Keyboard
+
+yes_or_no(question: string) -> bool? is
+    while Keyboard.read(0)? do  od
+
+    IO.Std.write("{question} (Y/N) ")
+
+    while let key = Keyboard.read() do
+        case key.character
+        when 'y', 'Y' then return true
+        when 'n', 'N' then return false
+        else
+        esac
+    od
+
+    return null
+si
+
+let answer = yes_or_no("Delete everything?")
+
+write_line()
+write_line(if answer ?? false then "deleting" else "keeping it" fi)
