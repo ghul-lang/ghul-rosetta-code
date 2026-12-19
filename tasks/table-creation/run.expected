@@ -1,0 +1,24 @@
+column       type           not null  default       primary key
+id           INTEGER        false                   true
+name         TEXT           true                    false
+email        TEXT           false                   false
+salary       numeric(10, 2) false                   false
+rating       REAL           false                   false
+full_time    boolean        true      1             false
+hired        date           true      current_date  false
+photo        BLOB           false                   false
+department   INTEGER        false                   false
+
+id                1
+name              Ada
+email             ada@example.com
+salary            5200.5
+rating            4.5
+full_time         1
+hired_is          text
+photo_bytes       4
+department        1
+
+negative salary: SQLite Error 19: 'CHECK constraint failed: salary >= 0'.
+repeated email: SQLite Error 19: 'UNIQUE constraint failed: employees.email'.
+missing name: SQLite Error 19: 'NOT NULL constraint failed: employees.name'.

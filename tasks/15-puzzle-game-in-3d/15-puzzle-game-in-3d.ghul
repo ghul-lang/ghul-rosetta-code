@@ -1,0 +1,157 @@
+use default
+use Raster.IMAGE
+use Raster.Anchor
+
+let side = 4
+let squares = side * side
+
+let random = Ghul.Random(20261219)
+
+let board = 1::squares |> map(* % squares) |> LIST()
+
+let colors = [
+    (210, 60, 60), (230, 130, 40), (220, 190, 40), (130, 190, 50),
+    (50, 160, 80), (40, 170, 160), (50, 140, 210), (70, 90, 200),
+    (120, 70, 190), (170, 70, 180), (210, 70, 140), (150, 100, 60),
+    (100, 120, 130), (90, 150, 110), (180, 120, 160)
+]
+
+blank() -> int => board |> find_index(* == 0)!
+
+neighbours(square: int) -> int[] => (
+    let found = LIST()
+    let row = square / side
+    let column = square % side
+
+    if row > 0 then found.add(square - side) fi
+    if row < side - 1 then found.add(square + side) fi
+    if column > 0 then found.add(square - 1) fi
+    if column < side - 1 then found.add(square + 1) fi
+
+    found
+)
+
+slide(square: int) is
+    let empty = blank()
+
+    board[empty] = board[square]
+    board[square] = 0
+si
+
+solved() -> bool =>
+    0..squares |> all(square => board[square] == (square + 1) % squares)
+
+shade(c: int, scale: double) -> ubyte =>
+    ubyte(
+        if scale > 1.0 then c + int((255 - c) * (scale - 1.0))
+        else int(c * scale)
+        fi
+    )
+
+face(
+    image: IMAGE,
+    corners: (double, double)[],
+    rgb: (int, int, int),
+    scale: double
+) is
+    let (r, g, b) = rgb
+
+    image.color(shade(r, scale), shade(g, scale), shade(b, scale))
+    image.fill(corners)
+    image.color(30ub, 30ub, 40ub)
+    image.line(corners ++ [corners[0]] |> list())
+si
+
+let spacing = 1.5
+let depth = 0.35
+
+cube(image: IMAGE, square: int, tile: int) is
+    let x = (square % side) * spacing
+    let y = (side - 1 - square / side) * spacing
+    let rgb = if tile == 0 then (235, 235, 235) else colors[tile - 1] fi
+
+    face(
+        image,
+        [
+            (x, y + 1.0), (x + 1.0, y + 1.0),
+            (x + 1.0 + depth, y + 1.0 + depth), (x + depth, y + 1.0 + depth)
+        ],
+        rgb,
+        1.35
+    )
+    face(
+        image,
+        [
+            (x + 1.0, y), (x + 1.0 + depth, y + depth),
+            (x + 1.0 + depth, y + 1.0 + depth), (x + 1.0, y + 1.0)
+        ],
+        rgb,
+        0.65
+    )
+    face(
+        image,
+        [(x, y), (x + 1.0, y), (x + 1.0, y + 1.0), (x, y + 1.0)],
+        rgb,
+        0.95
+    )
+
+    if tile != 0 then
+        image.color(255ub, 255ub, 255ub)
+        image.text(x + 0.5, y + 0.5, 26.0, "{tile}", Anchor.CENTER)
+    fi
+si
+
+draw() is
+    let image = IMAGE(400, 400)
+
+    image.view(-0.4, -0.4, side * spacing + 0.2, side * spacing + 0.2)
+    image.clear(250ub, 248ub, 240ub)
+
+    for square in 0..squares do
+        cube(image, square, board[square])
+    od
+
+    image.write("cubes.png")
+    image.show("cubes.png")
+si
+
+for _ in 0..12 do
+    let choices = neighbours(blank())
+
+    slide(choices[random.next(choices.count)])
+od
+
+write_line("slide a cube next to the white one by typing its number")
+write_line("q gives up")
+
+draw()
+
+let moves mut = 0
+
+while !solved() do
+    write_line("cube:")
+
+    let typed = IO.Std.read_line()
+
+    if !typed? \/ typed.trim().to_lower() =~ "q" then
+        write_line("  giving up")
+        break
+    fi
+
+    let wanted = board |> find_index(* =~ int.parse(typed.trim()))
+
+    if !wanted? then
+        write_line("  there is no cube {typed.trim()}")
+    elif !(blank() |> neighbours() |> contains(wanted)) then
+        write_line("  cube {typed.trim()} is not next to the white one")
+    else
+        slide(wanted)
+        moves = moves + 1
+        write_line("  moved {typed.trim()}")
+        draw()
+    fi
+od
+
+if solved() then
+    write_line("solved in {moves} moves")
+fi

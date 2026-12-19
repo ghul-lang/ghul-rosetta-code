@@ -1,0 +1,53 @@
+use default
+use Ghul.Repl.Host.HOST_SESSIONS
+use Ghul.Repl.Host.COMPILER_STORE
+use Ghul.Repl.Host.COMPILER_DOWNLOAD
+
+note(text: string) is
+    IO.Std.error.write_line(text)
+si
+
+let store = COMPILER_STORE.managed_for_this_user()
+
+let version =
+    store.highest_version() ??
+    (
+        let download = COMPILER_DOWNLOAD.of(store)
+        let latest = download.latest_release()!
+
+        download.install(latest, note)!
+
+        latest
+    )
+
+let session = HOST_SESSIONS.start(
+    store.command(version),
+    store.runtime_assembly(version),
+    false,
+    true,
+    note
+)
+
+evaluate(source: string) is
+    write_line("> {source}")
+
+    let result = session.submit(source)
+
+    if !result.is_accepted then
+        write_line("  rejected with {result.diagnostics.count} error(s)")
+    elif let error = result.run_error then
+        write_line("  threw: {error.split(['\n'])[0]}")
+    elif let value = result.value then
+        write_line("  = {value}")
+    fi
+si
+
+evaluate("6 * 7")
+evaluate("let greeting = \"hello\"")
+evaluate("square(n: int) -> int => n * n")
+evaluate("square(greeting.length)")
+evaluate("for i in 1::3 do write_line(\"  printed {{i}}\") od")
+evaluate("square(\"four\")")
+evaluate("throw Ghul.Exception(\"stopped\")")
+
+session.close()

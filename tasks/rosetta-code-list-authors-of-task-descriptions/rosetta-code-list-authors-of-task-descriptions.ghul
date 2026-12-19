@@ -1,0 +1,129 @@
+use default
+use System.Net.Http.HttpClient
+use System.Text.Json.JsonDocument
+use System.Text.Json.JsonDocumentOptions
+use System.Text.Json.JsonElement
+
+// The task: who wrote each task description. The API lists the tasks a
+// batch at a time, and gives a page's revisions oldest first, with the
+// text of section 0 - the description, before the first heading - in
+// each. A revision whose description differs from the one before it is
+// one its author wrote.
+list_authors(api: string) is
+    let client = HttpClient()
+
+    // The wiki refuses a request that does not say what is making it.
+    client.default_request_headers.user_agent.parse_add(
+        "ghul-rosetta-code/1.0"
+    )
+
+    let get =
+        query =>
+            let text = client.get_string_async("{api}?{query}").result in
+            JsonDocument.parse(text, _[JsonDocumentOptions]).root_element
+
+    // Follows a query's continuation, yielding each batch.
+    batches(query: string, key: string) -> JsonElement{} is
+        let next mut = ""
+
+        do
+            let batch = get("{query}{next}")
+
+            yield batch
+
+            let more: JsonElement mut = _
+
+            if !batch.try_get_property("continue", more ref) then
+                break
+            fi
+
+            let token = more.get_property(key).get_string() ?? ""
+
+            next = "&{key}={IO.Uri.escape_data_string(token)}&continue=||"
+        od
+    si
+
+    // Missing when the revision's text or author has been hidden.
+    text_of(element: JsonElement, name: string) -> string? is
+        let value: JsonElement mut = _
+
+        if element.try_get_property(name, value ref) then
+            return value.get_string()
+        fi
+
+        return null
+    si
+
+    let tally = MAP[string, int]()
+
+    let listing =
+        "action=query&list=categorymembers"
+        "&cmtitle=Category:Programming_Tasks"
+        "&cmlimit=50&cmprop=title&format=json&formatversion=2"
+
+    for batch in batches(listing, "cmcontinue") do
+        let tasks =
+            batch.get_property("query").get_property("categorymembers")
+
+        for task in tasks.enumerate_array() do
+            let title = task.get_property("title").get_string() ?? ""
+            let history =
+                "action=query&prop=revisions&rvprop=user|content"
+                "&rvslots=main&rvsection=0&rvdir=newer&rvlimit=50"
+                "&format=json&formatversion=2"
+                "&titles={IO.Uri.escape_data_string(title)}"
+            let authors = LIST[string]()
+            let previous: string mut = ""
+
+            for revisions in batches(history, "rvcontinue") do
+                let query = revisions.get_property("query")
+                let page = query.get_property("pages")[0]
+                let edits = page.get_property("revisions")
+
+                for revision in edits.enumerate_array() do
+                    let main =
+                        revision.get_property("slots").get_property("main")
+
+                    if let text = text_of(main, "content") then
+                        if !(text =~ previous) then
+                            let author =
+                                text_of(revision, "user") ?? "(hidden)"
+
+                            if !authors.contains(author) then
+                                authors.add(author)
+                            fi
+
+                            previous = text
+                        fi
+                    fi
+                od
+            od
+
+            write_line("{title}: {authors |> join(", ")}")
+
+            for author in authors do
+                tally[author] =
+                    if tally.contains_key(author) then tally[author] + 1
+                    else 1
+                    fi
+            od
+        od
+    od
+
+    write_line()
+    write_line("Most descriptions edited:")
+
+    let ranked =
+        tally
+            |> sort((a, b) =>
+                if a.value != b.value then b.value - a.value
+                else string.compare_ordinal(a.key, b.key)
+                fi
+            )
+
+    for author in ranked |> take(10) do
+        write_line("{author.value,5}  {author.key}")
+    od
+si
+
+list_authors("https://rosettacode.org/w/api.php")

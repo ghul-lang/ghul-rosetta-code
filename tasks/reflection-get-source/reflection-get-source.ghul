@@ -1,0 +1,46 @@
+use default
+use IO.Path
+use Ghul.Reflection.MethodInfo
+use System.Reflection.Metadata.MetadataReaderProvider
+use System.Reflection.Metadata.MetadataStreamOptions
+use System.Reflection.Metadata.MetadataReaderOptions
+use System.Reflection.Metadata.SequencePoint
+use System.Reflection.Metadata.Ecma335.MetadataTokens
+
+source_of(method: MethodInfo) -> (file: string, line: int) is
+    let assembly = method.module.assembly.location
+    let pdb = Path.change_extension(assembly, ".pdb")!
+    let provider =
+        use MetadataReaderProvider.from_portable_pdb_stream(
+            IO.File.open_read(pdb),
+            MetadataStreamOptions.DEFAULT,
+            0
+        )
+    let reader = provider.get_metadata_reader(
+        MetadataReaderOptions.DEFAULT,
+        null
+    )
+    let token = method.metadata_token
+    let handle = MetadataTokens.method_debug_information_handle(token)
+    let points =
+        reader.get_method_debug_information(handle).get_sequence_points()
+    let start =
+        for point: SequencePoint in points do
+            if !point.is_hidden then break point fi
+        od!
+    let document = reader.get_document(start.document)
+    let file = Path.get_file_name(reader.get_string(document.name))!
+
+    return (file, start.start_line)
+si
+
+class Greeter is
+    init() is si
+
+    greet(name: string) -> string => "hello {name}"
+si
+
+let greet = (typeof Greeter).get_method("greet")!
+let (file, line) = source_of(greet)
+
+write_line("Greeter.greet is defined in {file} at line {line}")
