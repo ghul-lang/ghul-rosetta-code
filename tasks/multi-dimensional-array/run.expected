@@ -1,6 +1,8 @@
-4 dimensions, extents 2 by 3 by 4 by 5
-cells[1][2][3][4] = 42
-cells[0][0][0][0] = 0
-stored row-major in one list of 120
-offset 119 holds 42
-its neighbour 118 holds 0
+4 dimensions, extents 5 by 4 by 3 by 2
+cells[4, 3, 2, 1] = 42
+cells[4, 3, 2, 1] = 7
+cells[0, 0, 0, 0] = 0
+small is 2 by 1 by 2 by 2: [[[[1, 2], [3, 4]]], [[[5, 6], [7, 8]]]]
+its elements in memory: 1 2 3 4 5 6 7 8
+cells[4] is 4 by 3 by 2, and its row [3][2] is [-1, 7]
+cells[5, 0, 0, 0] is out of range
