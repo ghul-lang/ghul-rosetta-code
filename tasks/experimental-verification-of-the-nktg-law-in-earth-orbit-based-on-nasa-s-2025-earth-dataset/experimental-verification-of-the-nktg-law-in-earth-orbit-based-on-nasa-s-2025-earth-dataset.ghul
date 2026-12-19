@@ -18,23 +18,26 @@ let year_2025 = [
     ("12/31/2025", 1.471025e11, 3.0286e4)
 ]
 
-write_line("date         p (kg m/s)         x * p     dm/dt * p")
+write_line("date               m * v     x * m * v  dm/dt * m * v")
 
 for (date, x, v, m) in year_2024 do
     let p = m * v
-    write_line("{date,-10}{p,13:E4}{x * p,14:E4}{dm_dt * p,14:E4}")
+    write_line("{date,-10}{p,14:E4}{x * p,14:E4}{dm_dt * p,15:E4}")
 od
 
-let (_, last_x, last_v, last_m) = year_2024[4]
-let xp = last_x * last_m * last_v
-let mass = 5.97219e24
+let (_, x0, v0, m0) = year_2024[4]
+let k = x0 * m0 * v0
+let m = 5.97219e24
 
 write_line()
-write_line("date        v (m/s)   observed  error (%)")
+write_line("12/31/2024: k = x0 * m0 * v0 = {k:E5}, m0 = {m0:E5}")
+write_line("2025: m = {m:E5}, m0 / m = {m0 / m:F6}")
+write_line()
+write_line("date        v = k / (x * m)  observed v  error (%)")
 
 for (date, x, observed) in year_2025 do
-    let v = xp / (x * mass)
+    let v = k / (x * m)
     let error = (v - observed) / observed * 100.0
 
-    write_line("{date,-10}{v,9:F1}{observed,11:F1}{error,11:F4}")
+    write_line("{date,-10}{v,17:F1}{observed,12:F1}{error,11:F4}")
 od

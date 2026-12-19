@@ -1,31 +1,19 @@
 use default
 
-by_sign(value: double, positive: string, negative: string) -> string =>
-    if value > 0.0 then positive
-    elif value < 0.0 then negative
-    else "no tendency"
+sign_of(value: double) -> string =>
+    if value > 0.0 then "positive"
+    elif value < 0.0 then "negative"
+    else "zero"
     fi
 
 report(x: double, v: double, m: double, dm_dt: double) is
     let p = m * v
     let xp = x * p, rp = dm_dt * p
 
-    let motion = by_sign(
-        xp,
-        "moving away from stable state",
-        "moving toward stable state"
-    )
-
-    let variation = by_sign(
-        rp,
-        "mass variation supports motion",
-        "mass variation resists motion"
-    )
-
     write_line("x = {x}, v = {v}, m = {m}, dm/dt = {dm_dt}")
-    write_line("  p         = {p}")
-    write_line("  x * p     = {xp}, {motion}")
-    write_line("  dm/dt * p = {rp}, {variation}")
+    write_line("  m * v         = {p}")
+    write_line("  x * m * v     = {xp}, {sign_of(xp)}")
+    write_line("  dm/dt * m * v = {rp}, {sign_of(rp)}")
 si
 
 report(2.0, 3.0, 4.0, -0.5)

@@ -11,19 +11,39 @@ let planets = [
     ("Neptune", 4_558_900_000.0, 5.43, 2.534e36, 1.024e26)
 ]
 
-write_line(
-    "planet       m (kg)  p (kg km/s)   known (kg)"
-    "   difference       %"
-)
+percent(value: double, from: double) -> double =>
+    abs(value - from) / from * 100.0
 
-for (planet, x, v, xp, known) in planets do
-    let m = xp / (x * v)
-    let p = m * v
-    let difference = abs(known - m)
-    let percent = difference / known * 100.0
+write_line("planet       m (kg)  x * m * v    given k  difference (%)")
+
+for (planet, x, v, k, m) in planets do
+    let product = x * m * v
 
     write_line(
-        "{planet,-8}{m,11:E3}{p,13:E3}{known,13:E3}"
-        "{difference,13:E3}{percent,8:F3}"
+        "{planet,-8}{m,11:E3}{product,11:E3}{k,11:E3}"
+        "{percent(k, product),16:F3}"
     )
+od
+
+write_line()
+
+write_line(
+    "planet       m (kg)  k / (x * v)  difference (kg)"
+    "  difference (%)"
+)
+
+for (planet, x, v, k, m) in planets do
+    let quotient = k / (x * v)
+
+    write_line(
+        "{planet,-8}{m,11:E3}{quotient,13:E3}"
+        "{abs(m - quotient),17:E3}{percent(quotient, m),16:F3}"
+    )
+od
+
+write_line()
+write_line("planet   k / (x * v) * v")
+
+for (planet, x, v, k, _) in planets do
+    write_line("{planet,-8}{k / (x * v) * v,16:E3}")
 od

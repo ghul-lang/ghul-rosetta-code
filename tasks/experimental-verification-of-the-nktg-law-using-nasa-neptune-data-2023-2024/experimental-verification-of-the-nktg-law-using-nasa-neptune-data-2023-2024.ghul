@@ -12,28 +12,31 @@ let year_2023 = [
     ("2023-12-31", 4498396440.0, 1.02429920e26)
 ]
 
-// days since the date before
+// days since 2023-12-31
 let year_2024 = [
     ("2024-01-01", 4498396440.0, 1),
-    ("2024-04-01", 4503443661.0, 91),
-    ("2024-07-01", 4553946490.0, 91),
-    ("2024-10-01", 4503443661.0, 92),
-    ("2024-12-31", 4498396440.0, 91)
+    ("2024-04-01", 4503443661.0, 92),
+    ("2024-07-01", 4553946490.0, 183),
+    ("2024-10-01", 4503443661.0, 275),
+    ("2024-12-31", 4498396440.0, 366)
 ]
 
 heading() =>
     write_line(
-        "date         p (kg km/s)       x * p"
-        "   dm/dt * p   magnitude"
+        "date             m * v  a = x * m * v"
+        "  b = dm/dt * m * v  sqrt(a^2 + b^2)"
     )
 
 products(date: string, x: double, m: double) is
-    let p = m * v
-    let xp = x * p, rp = dm_dt * p
-    let magnitude = sqrt(xp * xp + rp * rp)
+    let a = x * m * v, b = dm_dt * m * v
 
-    write_line("{date}{p,14:E4}{xp,12:E3}{rp,12:E3}{magnitude,12:E3}")
+    write_line(
+        "{date}{m * v,12:E4}{a,15:E3}{b,19:E3}"
+        "{sqrt(a * a + b * b),17:E3}"
+    )
 si
+
+change(days: int) -> double => dm_dt * double(days) * 86400.0
 
 heading()
 
@@ -41,23 +44,24 @@ for (date, x, m) in year_2023 do
     products(date, x, m)
 od
 
-let (_, _, start) = year_2023[4]
-let change mut = 0.0
-let masses = LIST[(string, double, double)]()
+let (_, _, m0) = year_2023[4]
 
 write_line()
 heading()
 
 for (date, x, days) in year_2024 do
-    change = change + dm_dt * double(days) * 86400.0
-    products(date, x, start + change)
-    masses.add((date, change, start + change))
+    products(date, x, m0 + change(days))
 od
 
-write_line()
-write_line("date        change (kg)       mass (kg)   error (%)")
+error_of(m: double) => (m - observed_mass) / observed_mass * 100.0
 
-for (date, lost, m) in masses do
-    let error = (m - observed_mass) / observed_mass * 100.0
-    write_line("{date}{lost,13:F3}{m,16:E8}{error,12:F8}")
+write_line()
+write_line("2023-12-31: m0 = {m0:E8}, error = {error_of(m0):F8}%")
+write_line()
+write_line("date        dm/dt * t (kg)  m = m0 + dm/dt * t    error (%)")
+
+for (date, _, days) in year_2024 do
+    let m = m0 + change(days)
+
+    write_line("{date}{change(days),16:F3}{m,21:E8}{error_of(m),13:F8}")
 od
