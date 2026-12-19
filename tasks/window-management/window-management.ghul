@@ -1,0 +1,175 @@
+use default
+
+// Xlib, the C library for the X11 protocol, called directly. A window's
+// identity is the number the server gave it, so it is a word that can be
+// stored, passed around and compared like any other.
+@extern("libX11.so.6", "XOpenDisplay")
+open_display(name: word) -> word
+
+@extern("libX11.so.6", "XDefaultScreen")
+default_screen(display: word) -> int
+
+@extern("libX11.so.6", "XRootWindow")
+root_window(display: word, screen: int) -> word
+
+@extern("libX11.so.6", "XDisplayWidth")
+display_width(display: word, screen: int) -> int
+
+@extern("libX11.so.6", "XDisplayHeight")
+display_height(display: word, screen: int) -> int
+
+@extern("libX11.so.6", "XCreateSimpleWindow")
+create_window(
+    display: word,
+    parent: word,
+    x: int,
+    y: int,
+    width: uint,
+    height: uint,
+    border_width: uint,
+    border: uword,
+    background: uword
+) -> word
+
+@extern("libX11.so.6", "XMapWindow")
+map_window(display: word, window: word) -> int
+
+@extern("libX11.so.6", "XUnmapWindow")
+unmap_window(display: word, window: word) -> int
+
+@extern("libX11.so.6", "XMoveWindow")
+move_window(display: word, window: word, x: int, y: int) -> int
+
+@extern("libX11.so.6", "XResizeWindow")
+resize_window(display: word, window: word, width: uint, height: uint) -> int
+
+@extern("libX11.so.6", "XMoveResizeWindow")
+move_resize_window(
+    display: word,
+    window: word,
+    x: int,
+    y: int,
+    width: uint,
+    height: uint
+) -> int
+
+@extern("libX11.so.6", "XIconifyWindow")
+iconify_window(display: word, window: word, screen: int) -> int
+
+@extern("libX11.so.6", "XDestroyWindow")
+destroy_window(display: word, window: word) -> int
+
+@extern("libX11.so.6", "XSync")
+sync(display: word, discard: int) -> int
+
+// An XWindowAttributes, field for field.
+@layout("c")
+struct ATTRIBUTES is
+    x: int public field
+    y: int public field
+    width: int public field
+    height: int public field
+    border_width: int public field
+    depth: int public field
+    visual: word public field
+    root: word public field
+    window_class: int public field
+    bit_gravity: int public field
+    window_gravity: int public field
+    backing_store: int public field
+    backing_planes: uword public field
+    backing_pixel: uword public field
+    save_under: int public field
+    colormap: word public field
+    map_installed: int public field
+    map_state: int public field
+    all_event_masks: long public field
+    your_event_mask: long public field
+    do_not_propagate_mask: long public field
+    override_redirect: int public field
+    screen: word public field
+
+    init() is si
+si
+
+@extern("libX11.so.6", "XGetWindowAttributes")
+get_attributes(display: word, window: word, result: ATTRIBUTES ref) -> int
+
+@extern("libX11.so.6", "XCloseDisplay")
+close_display(display: word) -> int
+
+let display = open_display(0w)
+
+if display == 0w then
+    throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
+fi
+
+let screen = default_screen(display)
+let root = root_window(display, screen)
+
+new_window(x: int, y: int) -> word =>
+    create_window(display, root, x, y, 100u, 60u, 1u, 0uw, \0uw)
+
+// What the server says about a window, once it has done what was asked.
+report(name: string, window: word, action: string) is
+    sync(display, 0)
+
+    let attributes mut = ATTRIBUTES()
+
+    get_attributes(display, window, attributes ref)
+
+    let state =
+        case attributes.map_state
+        when 0 then "hidden"
+        when 1 then "hidden with its parent"
+        else "shown"
+        esac
+
+    write_line(
+        "{action,-10} {name}: {state} at ({attributes.x}, {attributes.y}), "
+        "{attributes.width} x {attributes.height}"
+    )
+si
+
+let first = new_window(10, 10)
+let second = new_window(130, 10)
+let same = first
+
+write_line(
+    "first == same: {first == same}, first == second: {first == second}"
+)
+
+map_window(display, first)
+map_window(display, second)
+report("first", first, "show")
+report("second", second, "show")
+
+move_window(display, first, 40, 80)
+report("first", first, "move")
+
+resize_window(display, first, 160u, 90u)
+report("first", first, "resize")
+
+// With no window manager there is nobody to ask, so maximizing means
+// covering the screen.
+let width = uint(display_width(display, screen))
+let height = uint(display_height(display, screen))
+
+move_resize_window(display, first, 0, 0, width - 2u, height - 2u)
+report("first", first, "maximize")
+
+// Minimizing is a request to the window manager, which hides the window.
+iconify_window(display, same, screen)
+report("first", same, "minimize")
+
+unmap_window(display, second)
+report("second", second, "hide")
+
+map_window(display, second)
+report("second", second, "show")
+
+destroy_window(display, second)
+sync(display, 0)
+write_line("close      second")
+
+close_display(display)
