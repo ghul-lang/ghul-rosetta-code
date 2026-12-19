@@ -1,28 +1,22 @@
 use default
 
-use Microsoft.Data.Sqlite.SqliteConnection
-use Microsoft.Data.Sqlite.SqliteException
+use Sqlite
 use Crypto.md5
 use Crypto.random_bytes
 use Text.Encoding
 
-// SQLite, through Microsoft.Data.Sqlite, stands in for MySQL: an
-// in-memory database needs no server, and the table and the three
-// operations are the ones the task gives.
-connect_db() -> SqliteConnection is
-    let db = SqliteConnection("Data Source=:memory:")
-    db.open()
+// SQLite stands in for MySQL: an in-memory database needs no server, and
+// the table and the three operations are the ones the task gives.
+connect_db() -> Connection is
+    let db = open(":memory:")!
 
-    let use create = db.create_command()
-
-    create.command_text =
+    db.execute(
         "create table users ("
         "    userid integer primary key autoincrement,"
         "    username varchar(32) unique not null,"
         "    pass_salt blob not null,"
         "    pass_md5 blob not null)"
-
-    create.execute_non_query()
+    )!
 
     return db
 si
@@ -30,52 +24,33 @@ si
 digest(salt: ubyte[], password: string) -> ubyte[] =>
     md5(salt |> cat(Encoding.utf8.get_bytes(password)) |> ARRAY())
 
-create_user(
-    db: SqliteConnection,
-    username: string,
-    password: string
-) -> bool is
+create_user(db: Connection, username: string, password: string) -> bool is
     let salt = random_bytes(16)
-    let use insert = db.create_command()
+    let use insert =
+        db.prepare(
+            "insert into users (username, pass_salt, pass_md5) values (?, ?, ?)"
+        )!
 
-    insert.command_text =
-        "insert into users (username, pass_salt, pass_md5) "
-        "values ($user, $salt, $md5)"
+    insert.bind(1, username).bind(2, salt).bind(3, digest(salt, password))
 
-    insert.parameters.add_with_value("$user", username)
-    insert.parameters.add_with_value("$salt", salt)
-    insert.parameters.add_with_value("$md5", digest(salt, password))
-
-    try
-        insert.execute_non_query()
-        return true
-    catch e: SqliteException
-        return false
-    yrt
+    return insert.run()?
 si
 
 authenticate_user(
-    db: SqliteConnection,
+    db: Connection,
     username: string,
     password: string
 ) -> bool is
-    let use select = db.create_command()
+    let use select =
+        db.prepare(
+            "select pass_salt, pass_md5 from users where username = ?"
+        )!
 
-    select.command_text =
-        "select pass_salt, pass_md5 from users where username = $user"
+    for row in select.bind(1, username).rows do
+        return digest(row.blob(0)!, password) =~ row.blob(1)!
+    od
 
-    select.parameters.add_with_value("$user", username)
-
-    let use row = select.execute_reader()
-
-    if !row.read() then
-        return false
-    fi
-
-    let salt = row.get_field_value(0)
-    let stored = row.get_field_value[ubyte[]](1)
-
-    return digest(salt, password) =~ stored
+    return false
 si
 
 let use db = connect_db()

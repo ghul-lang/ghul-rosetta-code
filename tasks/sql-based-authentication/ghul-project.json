@@ -1,0 +1,22 @@
+{
+    "name": "sql-based-authentication",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        },
+        "ghul-sqlite": {
+            "git": "https://github.com/ghul-lang/ghul-sqlite",
+            "version": ">=0.1.0"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic"
+    }
+}
