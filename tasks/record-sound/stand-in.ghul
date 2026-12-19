@@ -1,0 +1,14 @@
+use default
+
+// The test's entry: printf in place of the recorder, writing the bytes of
+// six samples. Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let recorder = Process.Command("printf", [
+        "\\000\\000\\001\\000\\377\\377\\350\\003\\000\\200\\377\\177"
+    ])
+    let samples = await record(6, recorder)
+
+    write_line("{samples}")
+    report(samples)
+si
