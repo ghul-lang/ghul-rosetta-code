@@ -11,7 +11,7 @@ fetch(
     request.user = user
     request.password = password
 
-    let response = (await send(request))!
+    let response = await send(request)!
 
     return "{response.status} {response.text}"
 si

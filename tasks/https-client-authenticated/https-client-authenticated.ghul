@@ -15,8 +15,7 @@ fetch(
 si
 
 // badssl.com publishes a certificate and key for trying this with.
-let identity =
-    (await get("https://badssl.com/certs/badssl.com-client.pem"))!
+let identity = await get("https://badssl.com/certs/badssl.com-client.pem")!
 
 IO.File.write_all_text("badssl.com-client.pem", identity.text)
 

@@ -11,7 +11,7 @@ make_certificate(name: string) -> Concurrency.Future is
         "-subj", "/CN={name}", "-addext", "subjectAltName=DNS:{name}",
         "-keyout", "{name}.key", "-out", "{name}.pem"
     ])
-    let made = (await Process.run(command))!
+    let made = await Process.run(command)!
 
     assert made.exit_code == 0 else made.error
 si
@@ -25,45 +25,41 @@ serve(
     answer: (string) -> (status: string, body: string)
 ) -> Concurrency.Future[(site: string, server: Process.Child)] is
     let server =
-        (
-            await Process.start(
-                Process.Command(
-                    "openssl",
-                    [
-                        "s_server", "-accept", "localhost:0",
-                        "-cert", "localhost.pem", "-key", "localhost.key"
-                    ] ++ options
-                ).discarding_error()
-            )
+        await Process.start(
+            Process.Command(
+                "openssl",
+                [
+                    "s_server", "-accept", "localhost:0",
+                    "-cert", "localhost.pem", "-key", "localhost.key"
+                ] ++ options
+            ).discarding_error()
         )!
 
     wait_for(start: string) -> Concurrency.Future[string?] is
-        while let line = (await server.output.receive_line())! do
+        while let line = await server.output.receive_line()! do
             if line.starts_with(start) then return line fi
         od
 
         return null
     si
 
-    let listening = (await wait_for("ACCEPT "))!
+    let listening = await wait_for("ACCEPT ")!
     let port = listening.substring(listening.last_index_of(':') + 1)
 
     answer_all() -> Concurrency.Future is
         while (await wait_for("GET "))? do
             let headers = Text.StringBuilder()
 
-            while let line = (await server.output.receive_line())! do
+            while let line = await server.output.receive_line()! do
                 if line =~ "" then break fi
                 headers.append("{line}\n")
             od
 
             let (status, body) = answer(headers.to_string())
 
-            (
-                await server.input.send(
-                    "HTTP/1.1 {status}\r\nContent-Length: {body.length}\r\n"
-                    "Connection: close\r\n\r\n{body}"
-                )
+            await server.input.send(
+                "HTTP/1.1 {status}\r\nContent-Length: {body.length}\r\n"
+                "Connection: close\r\n\r\n{body}"
             )!
         od
     si
