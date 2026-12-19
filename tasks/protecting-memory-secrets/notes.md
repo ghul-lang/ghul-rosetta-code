@@ -1,1 +1,1 @@
-Not supported. The library doesn't have a type for secrets. Reading or writing text copies it into buffers that a program can't erase, and on .NET and wasm the garbage collector can also move an object and leave its old bytes behind.
+Not supported. ghūl doesn't have a type for secrets or a way to guarantee that memory is erased. A program can overwrite the value it holds, but it can't find the copies made along the way, such as those in input and output buffers and in strings built from it.
