@@ -1,0 +1,29 @@
+use default
+use System.DirectoryServices.Protocols.AuthType
+use System.DirectoryServices.Protocols.LdapConnection
+use System.DirectoryServices.Protocols.LdapDirectoryIdentifier
+use System.Net.NetworkCredential
+
+// A simple bind sends the password as it is, so a server that isn't for
+// testing wants TLS: session_options.secure_socket_layer, on port 636.
+connect(
+    server: string,
+    port: int,
+    user: string,
+    password: string
+) -> LdapConnection is
+    let connection = LdapConnection(LdapDirectoryIdentifier(server, port))
+
+    connection.auth_type = AuthType.BASIC
+    connection.session_options.protocol_version = 3
+    connection.bind(NetworkCredential(user, password))
+
+    return connection
+si
+
+// A public server for testing LDAP clients, which gives out this
+// password.
+let user = "cn=read-only-admin,dc=example,dc=com"
+let connection = use connect("ldap.forumsys.com", 389, user, "password")
+
+write_line("connected as {user}")

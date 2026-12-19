@@ -1,0 +1,105 @@
+use default
+use System.Runtime.InteropServices.Marshal
+
+@extern("libespeak-ng.so.1", "espeak_Initialize")
+espeak_initialize(output: int, buffer: int, path: word, options: int) -> int
+
+@extern("libespeak-ng.so.1", "espeak_SetSynthCallback")
+espeak_set_callback(callback: (word, int, word) -> int)
+
+@extern("libespeak-ng.so.1", "espeak_Synth")
+espeak_synth(
+    text: string,
+    size: word,
+    position: int,
+    position_type: int,
+    end_position: int,
+    flags: int,
+    identifier: word,
+    user_data: word
+) -> int
+
+// When a word is spoken, in milliseconds from the start, and where it
+// is in the text.
+struct Word(time: int public, start: int public, length: int public)
+
+let spoken = LIST[ubyte]()
+let words = LIST[Word]()
+
+// espeak-ng calls this with each piece of sound it makes, and a list of
+// 40-byte events that a zero type ends. Type 1 is the start of a word.
+receive(sound: word, count: int, events: word) -> int is
+    if count > 0 then
+        let piece = repeat(0ub, 2 * count) |> ARRAY()
+
+        Marshal.copy(sound, piece, 0, 2 * count)
+        spoken.add_range(piece)
+    fi
+
+    let event mut = events
+
+    while Marshal.read_int32(event) != 0 do
+        if Marshal.read_int32(event) == 1 then
+            words.add(
+                Word(
+                    Marshal.read_int32(event, 16),
+                    Marshal.read_int32(event, 8) - 1,
+                    Marshal.read_int32(event, 12)
+                )
+            )
+        fi
+
+        event = event + 40w
+    od
+
+    return 0
+si
+
+highlighted(text: string, word: Word) -> string =>
+    let end = word.start + word.length in
+    "{text.substring(0, word.start)}\u001b[7m"
+    "{text.substring(word.start, word.length)}\u001b[0m"
+    "{text.substring(end)}"
+
+// Plays the speech, and shows the text again as each word is reached.
+speak(
+    text: string,
+    speech: ARRAY[ubyte],
+    words: Word{},
+    player: Process.Command
+) -> Concurrency.Future is
+    let child = use await Process.start(player)!
+    let sending = child.input.send(speech)
+    let reached mut = 0
+
+    for word in words do
+        await Concurrency.sleep(word.time - reached)
+        IO.Std.write("\r{highlighted(text, word)}")
+        reached = word.time
+    od
+
+    await sending!
+    await child.input.close_sending()!
+    await child.exited
+    write_line("\r{text}")
+si
+
+let text = "The quick brown fox jumps over the lazy dog"
+
+// Output 2 gives the sound to the callback rather than playing it.
+let rate = espeak_initialize(2, 0, 0w, 0)
+
+espeak_set_callback(receive)
+espeak_synth(text, word(text.length + 1), 0, 1, 0, 1, 0w, 0w)
+
+let aplay = Process.Command("aplay", [
+    "-q",
+    "-f",
+    "S16_LE",
+    "-c",
+    "1",
+    "-r",
+    "{rate}"
+])
+
+await speak(text, spoken |> ARRAY(), words, aplay)

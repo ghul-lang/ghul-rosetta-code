@@ -1,0 +1,67 @@
+use default
+use System.Net.HttpListener
+use System.Net.IPAddress
+use System.Net.IPEndPoint
+use System.Net.Sockets.TcpListener
+
+// The test's entry: a page made for the test, served on the loopback
+// interface to every request for the task Greeting. Not part of the
+// published solution.
+stand_in() -> string is
+    let page = IO.File.read_all_bytes("greeting.wiki")
+    let probe = TcpListener(IPAddress.loopback, 0)
+
+    probe.start()
+
+    let port =
+        if let bound: IPEndPoint = probe.local_endpoint then
+            bound.port
+        else throw Ghul.Exception("the probe has no address")
+        fi
+
+    probe.stop()
+
+    let site = "http://127.0.0.1:{port}"
+    let listener = HttpListener()
+
+    listener.prefixes.add("{site}/")
+    listener.start()
+
+    let server = Concurrency.Future.run(() is
+        do
+            let context = listener.get_context()
+
+            if context.request.query_string["title"] =~ "Greeting" then
+                context.response.output_stream.write(page, 0, page.count)
+            else
+                context.response.status_code = 404
+            fi
+
+            context.response.close()
+        od
+    si)
+
+    Concurrency.detach(server)
+
+    return site
+si
+
+@entry()
+test_entry() -> Concurrency.Future is
+    let site = stand_in()
+
+    // The answers to the questions come from run.in.
+    for
+        (task, language) in [
+            ("Greeting", "UNIX Shell"),
+            ("Greeting", "UNIX Shell"),
+            ("Greeting", "Pike"),
+            ("Greeting", "Perl"),
+            ("Greeting", "COBOL"),
+            ("Farewell", "UNIX Shell")
+        ]
+    do
+        write_line("--- {task}, {language}")
+        await run_example(site, task, language)
+    od
+si

@@ -1,0 +1,39 @@
+use default
+
+// The test's entry: tee in place of the player, keeping the samples it
+// is given in a file, which is written out a stereo frame at a time.
+// Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let bell = read_sound("bell.wav")
+    let drum = read_sound("drum.wav")
+
+    write_line("bell: {bell.rate} Hz, {bell.samples}")
+    write_line("drum: {drum.rate} Hz, {drum.samples}")
+
+    // At 1000 samples a second, a sample is a millisecond.
+    let cues = [
+        Cue(bell, 0.0, length(bell), 1.0, 0.0),
+        Cue(bell, 0.004, length(bell), 0.5, -1.0),
+        Cue(drum, 0.004, length(drum), 0.5, 1.0),
+        Cue(drum, 0.008, 3.0 * length(drum), 1.0, 0.0),
+        Cue(bell, 0.014, 0.002, 1.0, 0.5)
+    ]
+    let marks = [
+        (0.0, () => write_line("first mark")),
+        (0.05, () => write_line("second mark"))
+    ]
+    let player = Process.Command("tee", ["mix.raw"]).discarding_output()
+
+    await play(mix(cues, 1000), marks, player)
+
+    let bytes = IO.File.read_all_bytes("mix.raw")
+
+    sample(at: int) -> short => short(
+        int(bytes[at]) | (int(bytes[at + 1]) << 8)
+    )
+
+    for at in 0..bytes.count / 4 do
+        write_line("{at,3}{sample(4 * at),7}{sample(4 * at + 2),7}")
+    od
+si

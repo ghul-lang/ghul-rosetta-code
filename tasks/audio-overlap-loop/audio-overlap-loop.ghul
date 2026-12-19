@@ -1,0 +1,97 @@
+use default
+
+// 16-bit samples, with those of the channels alternating.
+struct Wave(channels: int public, rate: int public, samples: short[] public)
+
+// A WAV file is a 12-byte header and then chunks, each a four-letter
+// name, a size and that many bytes, padded to an even count.
+read_wave(path: string) -> Wave is
+    let bytes = IO.File.read_all_bytes(path)
+
+    short_at(at: int) -> int => int(bytes[at]) | (int(bytes[at + 1]) << 8)
+
+    int_at(at: int) -> int => short_at(at) | (short_at(at + 2) << 16)
+
+    chunk(name: string, at: int) -> int =>
+        let letters = at..at + 4 |> map(i => char(int(bytes[i]))) in
+        if letters |> string() =~ name then
+            at
+        else
+            let size = int_at(at + 4) in
+            chunk(name, at + 8 + size + size % 2)
+        fi
+
+    let format = chunk("fmt ", 12)
+    let data = chunk("data", 12)
+    let count = int_at(data + 4) / 2
+
+    return Wave(
+        short_at(format + 10),
+        int_at(format + 12),
+        [short(short_at(data + 8 + 2 * at)) for at in 0..count]
+    )
+si
+
+// Each repetition starts delay seconds after the one before it, at decay
+// times its volume.
+overlap(
+    wave: Wave,
+    repetitions: int,
+    delay: double,
+    decay: double
+) -> Wave is
+    let step = int(delay * wave.rate) * wave.channels
+    let length = wave.samples.count + step * (repetitions - 1)
+    let mixed = repeat(0.0) |> VECTOR(length)
+
+    for repetition in 0..repetitions do
+        let volume = pow(decay, double(repetition))
+
+        for (at, sample) in wave.samples |> index() do
+            let to = repetition * step + at
+
+            mixed[to] = mixed[to] + volume * int(sample)
+        od
+    od
+
+    return Wave(
+        wave.channels,
+        wave.rate,
+        mixed |> map(x => short(max(-32768.0, min(32767.0, x)))) |> list()
+    )
+si
+
+little_endian(sample: short) -> ubyte[] => [
+    ubyte(int(sample) & 0xFF),
+    ubyte((int(sample) >> 8) & 0xFF)
+]
+
+play(wave: Wave, player: Process.Command) -> Concurrency.Future is
+    let child = use await Process.start(player)!
+    let bytes = wave.samples |> flat_map(little_endian) |> ARRAY()
+
+    await child.input.send(bytes)!
+    await child.input.close_sending()!
+    await child.exited
+si
+
+// The repetitions, then optionally the delay in seconds and the decay.
+let repetitions = if args.count > 0 then int.parse(args[0]) else 4 fi
+let delay = if args.count > 1 then double.parse(args[1]) else 0.5 fi
+let decay = if args.count > 2 then double.parse(args[2]) else 0.6 fi
+
+let mixed = overlap(read_wave("loop.wav"), repetitions, delay, decay)
+
+// aplay is the ALSA command line player.
+let aplay = Process.Command("aplay", [
+    "-q",
+    "-f",
+    "S16_LE",
+    "-c",
+    "{mixed.channels}",
+    "-r",
+    "{mixed.rate}"
+])
+
+write_line("loop.wav {repetitions} times, {delay} seconds apart")
+await play(mixed, aplay)

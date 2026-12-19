@@ -1,0 +1,14 @@
+use default
+
+// The search goes in the address the browser opens, so nothing is typed
+// or clicked.
+search(text: string, browser: string) -> Concurrency.Future is
+    let query = IO.Uri.escape_data_string(text)
+    let address = "https://www.google.com/search?q={query}"
+    let opener = Process.Command(browser, [address]).sharing_output()
+    let child = use await Process.start(opener)!
+
+    await child.exited
+si
+
+await search("Rosetta Code", "google-chrome")

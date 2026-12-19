@@ -1,0 +1,63 @@
+use default
+use Net
+
+// The test's entry: a directory server on the loopback interface that
+// takes one password, connected to with the right one and a wrong one.
+// Not part of the published solution.
+
+// An LDAP message is a sequence holding a number, which the reply
+// repeats, and an operation. Every length here fits in one byte.
+answer(
+    connection: Tcp.Connection,
+    password: string
+) -> Concurrency.Future is
+    use connection
+
+    let head = (await connection.receive_bytes(2)!)!
+    let body = (await connection.receive_bytes(int(head[1]))!)!
+    let text = body |> map(b => char(int(b))) |> string()
+    let result = if text.ends_with(password) then 0ub else 49ub fi
+
+    // A bind response: the result code, no matched name and no message.
+    await connection.send(
+        ARRAY([
+            0x30`ub, 12ub, 2ub, 1ub, body[2],
+            0x61`ub, 7ub, 10ub, 1ub, result, 4ub, 0ub, 4ub, 0ub
+        ])
+    )!
+si
+
+serve(listener: Tcp.Listener) -> Concurrency.Future is
+    for _ in 0..2 do
+        await answer(await listener.accept()!, "secret")
+    od
+si
+
+@entry()
+test_entry() -> Concurrency.Future is
+    let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
+    let serving = serve(listener)
+    let port = listener.endpoint.port
+
+    for password in ["secret", "guess"] do
+        let outcome =
+            await Concurrency.Future.run(() is
+                try
+                    connect(
+                        "127.0.0.1",
+                        port,
+                        "cn=reader",
+                        password
+                    ).dispose()
+
+                    return "connected"
+                catch e: System.DirectoryServices.Protocols.LdapException
+                    return "refused: {e.message}"
+                yrt
+            si)
+
+        write_line("{password}: {outcome}")
+    od
+
+    await serving
+si

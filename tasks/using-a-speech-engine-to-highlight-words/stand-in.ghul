@@ -1,0 +1,24 @@
+use default
+
+// The test's entry: words at the times espeak-ng 1.52 gave them,
+// silence for their sound, and tee in place of the player. Not part of
+// the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let text = "The quick brown fox jumps over the lazy dog"
+    let words = [
+        Word(0, 0, 3),
+        Word(139, 4, 5),
+        Word(467, 10, 5),
+        Word(754, 16, 3),
+        Word(1095, 20, 5),
+        Word(1496, 26, 4),
+        Word(1731, 31, 3),
+        Word(1848, 35, 4),
+        Word(2156, 40, 3)
+    ]
+    let silence = repeat(0ub, 109838) |> ARRAY()
+    let player = Process.Command("tee", []).discarding_output()
+
+    await speak(text, silence, words, player)
+si

@@ -1,0 +1,18 @@
+use default
+
+// The test's entry: od in place of the player, writing out the samples
+// it is given, a frame of two channels to a line. Not part of the
+// published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let player =
+        Process.Command("od", [
+            "-A", "d", "-t", "d2", "-w4", "-v"
+        ]).sharing_output()
+    let loop = read_wave("loop.wav")
+
+    write_line("{loop.channels} channels, {loop.rate} Hz: {loop.samples}")
+
+    // At 1000 frames a second, the second repetition starts at frame 2.
+    await play(overlap(loop, 3, 0.002, 0.5), player)
+si
