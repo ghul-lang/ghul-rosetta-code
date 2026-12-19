@@ -1,0 +1,23 @@
+use default
+
+let quarter_squares = 1..511 |> scan(0, (q, x) => q + (x >> 1)) |> list()
+
+×(a: int, b: int) -> int =>
+    quarter_squares[abs(a + b)] - quarter_squares[abs(a - b)]
+
+let random = Ghul.Random(2026)
+
+write_line("    a     b  quarter      a*b")
+
+for _ in 1::10 do
+    let a = random.next(256)
+    let b = random.next(256)
+    write_line("{a,5} {b,5} {a × b,8} {a * b,8}")
+od
+
+write_line()
+write_line("Negative operands work too, while |a| and |b| stay below 256:")
+
+for (a, b) in [(-12, 34), (200, -255), (-255, -255)] do
+    write_line("{a,5} {b,5} {a × b,8} {a * b,8}")
+od
