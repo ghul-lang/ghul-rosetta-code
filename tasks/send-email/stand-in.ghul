@@ -5,20 +5,20 @@ use Net
 // credentials we don't have, so this runs one of its own on the loopback
 // interface, speaking just enough SMTP to accept a message and show what
 // it was handed. Not part of the published solution.
+reply(client: Tcp.Connection, text: string) -> Concurrency.Future is
+    await client.send("{text}\r\n")!
+si
+
 serve(listener: Tcp.Listener) -> Concurrency.Future is
     let client = use await listener.accept()!
 
-    reply(text: string) -> Concurrency.Future is
-        await client.send("{text}\r\n")!
-    si
-
-    await reply("220 stand-in ready")
+    await reply(client, "220 stand-in ready")
 
     while let line = await client.receive_line()! do
         case line.split([' '])[0]
-        when "EHLO" then await reply("250-stand-in\r\n250 ok")
+        when "EHLO" then await reply(client, "250-stand-in\r\n250 ok")
         when "DATA" then
-            await reply("354 go ahead")
+            await reply(client, "354 go ahead")
 
             while let text = await client.receive_line()! do
                 if text =~ "." then break fi
@@ -30,13 +30,13 @@ serve(listener: Tcp.Listener) -> Concurrency.Future is
                 fi
             od
 
-            await reply("250 ok")
+            await reply(client, "250 ok")
         when "QUIT" then
-            await reply("221 bye")
+            await reply(client, "221 bye")
             return
         else
             write_line("  {line}")
-            await reply("250 ok")
+            await reply(client, "250 ok")
         esac
     od
 si

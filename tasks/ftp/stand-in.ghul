@@ -4,42 +4,42 @@ use Net
 // The test's entry: a minimal FTP server on the loopback interface holding
 // one directory with one file, speaking just enough FTP for the task's
 // requests. Not part of the published solution.
+reply(client: Tcp.Connection, text: string) -> Concurrency.Future is
+    await client.send("{text}\r\n")!
+si
+
 serve(listener: Tcp.Listener) -> Concurrency.Future is
     let client = use await listener.accept()!
     let data = use await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
     let port = data.endpoint.port
 
-    reply(text: string) -> Concurrency.Future is
-        await client.send("{text}\r\n")!
-    si
-
     transfer(text: string) -> Concurrency.Future is
         let connection = await data.accept()!
 
-        await reply("150 sending")
+        await reply(client, "150 sending")
         await connection.send(text)!
 
         connection.close()
 
-        await reply("226 done")
+        await reply(client, "226 done")
     si
 
-    await reply("220-stand-in\r\n220 ready")
+    await reply(client, "220-stand-in\r\n220 ready")
 
     while let line = await client.receive_line()! do
         case line.split([' '])[0]
-        when "USER" then await reply("331 password please")
-        when "PASS" then await reply("230 logged in")
-        when "CWD" then await reply("250 directory changed")
-        when "TYPE" then await reply("200 type set")
+        when "USER" then await reply(client, "331 password please")
+        when "PASS" then await reply(client, "230 logged in")
+        when "CWD" then await reply(client, "250 directory changed")
+        when "TYPE" then await reply(client, "200 type set")
         when "PASV" then
-            await reply("227 passive (127,0,0,1,{port / 256},{port % 256})")
+            await reply(client, "227 passive (127,0,0,1,{port / 256},{port % 256})")
         when "NLST" then await transfer("readme.txt\r\n")
         when "RETR" then await transfer("Hello from FTP\n")
         when "QUIT" then
-            await reply("221 bye")
+            await reply(client, "221 bye")
             return
-        else await reply("502 not here")
+        else await reply(client, "502 not here")
         esac
     od
 si
