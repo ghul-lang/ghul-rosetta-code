@@ -1,0 +1,11 @@
+use default
+
+speak(text: string, engine: string) -> Concurrency.Future is
+    let speech = Process.Command(engine, [text]).sharing_output()
+    let child = use await Process.start(speech)!
+
+    await child.exited
+si
+
+// espeak-ng speaks its arguments through the default sound device.
+await speak("This is an example of speech synthesis", "espeak-ng")
