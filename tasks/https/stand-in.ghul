@@ -7,11 +7,12 @@ use Http
 
 // Makes a certificate that vouches for itself, and its key.
 make_certificate(name: string) -> Concurrency.Future is
-    let made = (await Process.run(Process.Command("openssl", [
+    let command = Process.Command("openssl", [
         "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
         "-subj", "/CN={name}", "-addext", "subjectAltName=DNS:{name}",
         "-keyout", "{name}.key", "-out", "{name}.pem"
-    ])))!
+    ])
+    let made = (await Process.run(command))!
 
     assert made.exit_code == 0 else made.error
 si
@@ -24,12 +25,18 @@ serve(
     options: string[],
     answer: (string) -> (status: string, body: string)
 ) -> Concurrency.Future[(site: string, server: Process.Child)] is
-    let server = (await Process.start(
-        Process.Command("openssl", [
-            "s_server", "-accept", "localhost:0",
-            "-cert", "localhost.pem", "-key", "localhost.key"
-        ] ++ options).discarding_error()
-    ))!
+    let server =
+        (
+            await Process.start(
+                Process.Command(
+                    "openssl",
+                    [
+                        "s_server", "-accept", "localhost:0",
+                        "-cert", "localhost.pem", "-key", "localhost.key"
+                    ] ++ options
+                ).discarding_error()
+            )
+        )!
 
     wait_for(start: string) -> Concurrency.Future[string?] is
         while let line = (await server.output.receive_line())! do
@@ -53,10 +60,12 @@ serve(
 
             let (status, body) = answer(headers.to_string())
 
-            (await server.input.send(
-                "HTTP/1.1 {status}\r\nContent-Length: {body.length}\r\n"
-                "Connection: close\r\n\r\n{body}"
-            ))!
+            (
+                await server.input.send(
+                    "HTTP/1.1 {status}\r\nContent-Length: {body.length}\r\n"
+                    "Connection: close\r\n\r\n{body}"
+                )
+            )!
         od
     si
 

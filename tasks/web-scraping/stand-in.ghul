@@ -33,10 +33,12 @@ serve(
             let (status, body) = answer(request, sent)
             let size = Text.Encoding.utf8.get_bytes(body).count
 
-            (await connection.send(
-                "HTTP/1.1 {status}\r\nContent-Length: {size}\r\n"
-                "Connection: close\r\n\r\n{body}"
-            ))!
+            (
+                await connection.send(
+                    "HTTP/1.1 {status}\r\nContent-Length: {size}\r\n"
+                    "Connection: close\r\n\r\n{body}"
+                )
+            )!
         od
     si
 

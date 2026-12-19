@@ -1,69 +1,81 @@
 use default
-use System.Net.Http.HttpClient
-use System.Text.Json.JsonDocument
-use System.Text.Json.JsonDocumentOptions
+use Http.Request
+use Http.send
+use Json.Value
+
+// One reply from the wiki's API, which refuses a request that does not say
+// what is making it.
+ask(api: string, query: string) -> Concurrency.Future[Value] is
+    let request = Request("{api}?{query}")
+
+    request.headers.add("User-Agent", "ghul-rosetta-code/1.0")
+
+    return Json.parse((await send(request))!.text)
+si
+
+// The value at the end of a path of field names.
+`field(value: Value, path: string[]) -> Value =>
+    path |> reduce(value, (inner, name) => Json.get(inner, name)!)
+
+text(value: Value, path: string[]) -> string =>
+    Json.as_string(`field(value, path)) ?? ""
+
+items(value: Value, path: string[]) -> Value[] =>
+    Json.as_array(`field(value, path)) ?? []
+
+// What to add to a query to get the batch after this reply, or nothing if
+// this is the last.
+continuation(reply: Value) -> string =>
+    if let more = Json.get(reply, "continue") then
+        (Json.as_object(more) ?? [])
+            |> map(f =>
+                "&{f.key}={IO.Uri.escape_data_string(text(f.value, []))}"
+            )
+            |> string()
+    else
+        ""
+    fi
 
 // The task: list the tasks a language has not solved. That is every member
 // of Category:Programming Tasks that is not also in the language's own
 // category. The API returns a category's members a batch at a time, and
 // says where to continue from until there are no more.
-members(client: HttpClient, api: string, category: string) -> Set[string] is
-    let titles = SET()
+members(api: string, category: string) -> Concurrency.Future[SET[string]] is
+    let titles = SET[string]()
     let query =
-        "{api}?action=query&list=categorymembers"
+        "action=query&list=categorymembers"
         "&cmtitle=Category:{category}"
         "&cmlimit=500&cmprop=title&format=json&formatversion=2"
     let next mut = ""
 
     do
-        let text = client.get_string_async("{query}{next}").result
-        let reply = JsonDocument.parse(text, _[JsonDocumentOptions])
-        let root = reply.root_element
-        let listed =
-            root.get_property("query").get_property("categorymembers")
+        let reply = await ask(api, "{query}{next}")
 
-        for member in listed.enumerate_array() do
-            titles.add(member.get_property("title").get_string() ?? "")
+        for member in items(reply, ["query", "categorymembers"]) do
+            titles.add(text(member, ["title"]))
         od
 
-        let more: System.Text.Json.JsonElement mut = _
-
-        if !root.try_get_property("continue", more ref) then
-            break
-        fi
-
-        let token = more.get_property("cmcontinue").get_string() ?? ""
-
-        next =
-            "&cmcontinue={IO.Uri.escape_data_string(token)}"
-            "&continue=-||"
+        next = continuation(reply)
+        if next =~ "" then return titles fi
     od
-
-    titles
 si
 
-unimplemented(api: string, language: string) -> string[] => (
-    let client = HttpClient()
+print_unimplemented(api: string, language: string) -> Concurrency.Future is
+    let tasks = await members(api, "Programming_Tasks")
+    let solved = await members(api, language)
+    let missing =
+        tasks
+            |> filter(t => !solved.contains(t))
+            |> sort((a, b) => string.compare_ordinal(a, b))
+            |> list()
 
-    // The wiki refuses a request that does not say what is making it.
-    client.default_request_headers.user_agent.parse_add(
-        "ghul-rosetta-code/1.0"
-    )
+    write_line("{missing.count} tasks are not implemented in {language}:")
 
-    let tasks = members(client, api, "Programming_Tasks")
-    let solved = members(client, api, language)
-
-    tasks
-        |> filter(t => !solved.contains(t))
-        |> sort((a, b) => string.compare_ordinal(a, b))
-        |> list()
-)
+    for title in missing do
+        write_line("    {title}")
+    od
+si
 
 let language = if let [language, ..] = args then language else "Ghul" fi
-let missing = unimplemented("https://rosettacode.org/w/api.php", language)
 
-write_line("{missing.count} tasks are not implemented in {language}:")
-
-for title in missing do
-    write_line("    {title}")
-od
+await print_unimplemented("https://rosettacode.org/w/api.php", language)

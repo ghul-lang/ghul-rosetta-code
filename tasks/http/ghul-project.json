@@ -12,7 +12,8 @@
             "version": ">=63.11.0"
         },
         "ghul-http": {
-            "path": "/home/degory/src/ghul-language/ghul-http"
+            "git": "https://github.com/ghul-lang/ghul-http",
+            "version": ">=0.1.0"
         }
     },
     "llvm": {
@@ -20,7 +21,17 @@
     },
     "diagnostics": {
         "suppress": [
-            "top-level-statements-not-run"
+            "top-level-statements-not-run",
+            "impure-function-argument",
+            "file-private-function"
+        ],
+        "warn": [
+            "redundant-semicolon"
+        ],
+        "warn-as-error": [
+            "null-deref",
+            "shadowed-non-callable",
+            "redundant-semicolon"
         ]
     }
 }
