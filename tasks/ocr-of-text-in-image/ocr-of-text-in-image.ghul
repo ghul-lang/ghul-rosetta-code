@@ -1,0 +1,45 @@
+use default
+
+use Line = (top: int, height: int, words: LIST[string])
+
+// Tesseract's table has a row for each thing it finds: the kind of
+// thing, its place in the page, its box and, for a word, the text. A 4
+// starts a line of text, and a 5 is a word of it.
+lines(table: string) -> Line[] is
+    let lines = LIST[Line]()
+
+    for row in table.split(['\n']) |> skip(1) do
+        case row.split(['\t'])
+        when ["4", _, _, _, _, _, _, top, _, height, ..] then
+            lines.add((int.parse(top), int.parse(height), LIST()))
+        when ["5", _, _, _, _, _, _, _, _, _, _, text] then
+            lines[lines.count - 1].words.add(text)
+        else
+        esac
+    od
+
+    return lines
+si
+
+// A gap taller than the average line of text is an empty line.
+show(lines: Line[]) is
+    let average = (lines |> map(line => line.height) |> sum()) / lines.count
+    let bottom mut = lines[0].top
+
+    for line in lines do
+        if line.top - bottom > average then
+            write_line("[Blank Line / Linefeed Detected]")
+        fi
+
+        write_line("{line.words |> join(" ")}")
+        bottom = line.top + line.height
+    od
+si
+
+recognize(engine: Process.Command) -> Concurrency.Future is
+    show(lines((await Process.run(engine)!).output))
+si
+
+let image = "The_Road_Not_Taken_Frost_Poem.jpg"
+
+await recognize(Process.Command("tesseract", [image, "stdout", "tsv"]))
