@@ -1,0 +1,34 @@
+use default
+
+let dm_dt = -0.5
+
+let x0 = 4.64e10, m0 = 3.30e23, v0 = 5.81e4
+let k = x0 * m0 * v0
+let m = 3.301e23
+
+let observations = [
+    ("1/1/2025", 5.16e10, 5.34e4),
+    ("4/1/2025", 6.97e10, 3.89e4),
+    ("7/1/2025", 5.49e10, 5.04e4),
+    ("10/1/2025", 6.83e10, 3.98e4),
+    ("12/31/2025", 4.61e10, 5.89e4)
+]
+
+write_line("12/31/2024: k = x0 * m0 * v0 = {k:E3}, m0 = {m0:E3}")
+write_line("2025: m = {m:E3}")
+write_line()
+
+write_line(
+    "date        v = k / (x * m)  observed v  error (%)"
+    "      m * v  dm/dt * m * v"
+)
+
+for (date, x, observed) in observations do
+    let v = k / (x * m)
+    let error = (v - observed) / observed * 100.0
+
+    write_line(
+        "{date,-10}{v,17:F1}{observed,12:F1}{error,11:F3}"
+        "{m * v,11:E3}{dm_dt * m * v,15:E3}"
+    )
+od

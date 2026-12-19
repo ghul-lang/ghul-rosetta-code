@@ -1,0 +1,1 @@
+The mass is recovered by dividing a product by the factors it was built from, so the result is the mass the task started with, to within the 0.082% by which the given products differ from `x * m * v`.

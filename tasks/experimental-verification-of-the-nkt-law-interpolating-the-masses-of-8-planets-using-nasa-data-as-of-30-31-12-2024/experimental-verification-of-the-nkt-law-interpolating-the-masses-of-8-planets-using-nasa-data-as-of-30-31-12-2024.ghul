@@ -1,0 +1,49 @@
+use default
+
+let planets = [
+    ("Mercury", 69_817_930.0, 38.86, 8.951e32, 3.301e23),
+    ("Venus", 108_939_000.0, 35.02, 1.858e34, 4.867e24),
+    ("Earth", 147_100_000.0, 29.29, 2.571e34, 5.972e24),
+    ("Mars", 249_230_000.0, 24.07, 3.850e33, 6.417e23),
+    ("Jupiter", 816_620_000.0, 13.06, 2.024e37, 1.898e27),
+    ("Saturn", 1_506_530_000.0, 9.69, 8.303e36, 5.683e26),
+    ("Uranus", 3_001_390_000.0, 6.8, 1.772e36, 8.681e25),
+    ("Neptune", 4_558_900_000.0, 5.43, 2.534e36, 1.024e26)
+]
+
+percent(value: double, from: double) -> double =>
+    abs(value - from) / from * 100.0
+
+write_line("planet       m (kg)  x * m * v    given k  difference (%)")
+
+for (planet, x, v, k, m) in planets do
+    let product = x * m * v
+
+    write_line(
+        "{planet,-8}{m,11:E3}{product,11:E3}{k,11:E3}"
+        "{percent(k, product),16:F3}"
+    )
+od
+
+write_line()
+
+write_line(
+    "planet       m (kg)  k / (x * v)  difference (kg)"
+    "  difference (%)"
+)
+
+for (planet, x, v, k, m) in planets do
+    let quotient = k / (x * v)
+
+    write_line(
+        "{planet,-8}{m,11:E3}{quotient,13:E3}"
+        "{abs(m - quotient),17:E3}{percent(quotient, m),16:F3}"
+    )
+od
+
+write_line()
+write_line("planet   k / (x * v) * v")
+
+for (planet, x, v, k, _) in planets do
+    write_line("{planet,-8}{k / (x * v) * v,16:E3}")
+od
