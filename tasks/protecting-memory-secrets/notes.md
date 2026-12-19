@@ -1,0 +1,1 @@
+Not supported. The library doesn't have a type for secrets. Reading or writing text copies it into buffers that a program can't erase, and on .NET and wasm the garbage collector can also move an object and leave its old bytes behind.
