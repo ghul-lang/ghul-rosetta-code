@@ -1,0 +1,33 @@
+use default
+
+let dm_dt = -0.5
+let mass = 3.301e23
+
+let xp = 4.64e10 * 3.30e23 * 5.81e4
+
+let observations = [
+    ("1/1/2025", 5.16e10, 5.34e4),
+    ("4/1/2025", 6.97e10, 3.89e4),
+    ("7/1/2025", 5.49e10, 5.04e4),
+    ("10/1/2025", 6.83e10, 3.98e4),
+    ("12/31/2025", 4.61e10, 5.89e4)
+]
+
+write_line("x * p on 12/31/2024 = {xp:E3}")
+write_line()
+
+write_line(
+    "date         v (m/s)   observed  error (%)"
+    "   p (kg m/s)     dm/dt * p"
+)
+
+for (date, x, observed) in observations do
+    let v = xp / (x * mass)
+    let p = mass * v
+    let error = (v - observed) / observed * 100.0
+
+    write_line(
+        "{date,-10}{v,10:F1}{observed,11:F1}{error,11:F3}"
+        "{p,13:E3}{dm_dt * p,14:E3}"
+    )
+od
