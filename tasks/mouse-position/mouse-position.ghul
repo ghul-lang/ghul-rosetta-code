@@ -1,8 +1,7 @@
 use default
 
-// These are the Xlib functions the program calls. Xlib is the C library for
-// the X11 protocol. The program only holds display and window handles and
-// passes them back, so they are words.
+// These are the functions the program calls in Xlib, the C library for X11.
+// A display or a window is a word because the program only passes it back.
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 
@@ -47,8 +46,9 @@ free(data: word) -> int
 @extern("libX11.so.6", "XCloseDisplay")
 close_display(display: word) -> int
 
-// The window manager keeps the active window's number in a property of the
-// root window. The window can belong to any program.
+// The window manager records which window is active in a property of the root
+// window, the one behind all the others. The active window can belong to any
+// program.
 @suppress("unsafe-pointer")
 active_window(display: word) -> word? is
     let type mut = 0w

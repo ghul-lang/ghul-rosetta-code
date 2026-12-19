@@ -1,8 +1,7 @@
 use default
 
-// These are the Xlib functions the program calls. Xlib is the C library for
-// the X11 protocol. The program only holds display and window handles and
-// passes them back, so they are words.
+// These are the functions the program calls in Xlib, the C library for X11.
+// A display or a window is a word because the program only passes it back.
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 
@@ -78,10 +77,9 @@ let screen = default_screen(display)
 let screen_width = display_width(display, screen)
 let screen_height = display_height(display, screen)
 
-// Only the window manager knows what its panels and title bars take up, so
-// open a window that asks to be maximized and see what size it is given.
-// With no window manager it keeps the size it starts with, which is the
-// whole screen.
+// Only the window manager knows how much room its panels and title bars take,
+// so the program opens a window that asks to be maximized and reads the size
+// it is given. With no window manager, the window stays this size.
 let window = create_window(
     display,
     root_window(display, screen),
@@ -120,7 +118,7 @@ od
 map_window(display, window)
 sync(display, 0)
 
-// The window manager resizes the window in its own time.
+// The window manager needs a moment to resize the window.
 await Concurrency.sleep(1000)
 
 let root mut = 0w
