@@ -19,11 +19,14 @@ class Api(address: string, key: string) is
         details: (string, string)[],
         url: string
     ) -> Concurrency.Future[Json.Value] is
-        let response = (await Http.post(
-            "{address}{url}",
-            _encoded(details),
-            "application/x-www-form-urlencoded"
-        ))!
+        let response =
+            (
+                await Http.post(
+                    "{address}{url}",
+                    _encoded(details),
+                    "application/x-www-form-urlencoded"
+                )
+            )!
 
         return Json.parse(response.text)
     si
@@ -31,7 +34,8 @@ class Api(address: string, key: string) is
     _encoded(details: (string, string)[]) -> string =>
         [("key", key)] ++ details
             |> map((name, value) =>
-                "{name}={IO.Uri.escape_data_string(value)}")
+                "{name}={IO.Uri.escape_data_string(value)}"
+            )
             |> join("&")
 si
 
@@ -41,19 +45,27 @@ text_of(value: Json.Value, name: string) -> string =>
 // Lists the open events about a topic, then changes the member's own
 // introduction.
 show(api: Api) -> Concurrency.Future is
-    let events = await api.get(
-        [("topic", "board games"), ("city", "Dublin"), ("country", "ie")],
-        "/2/open_events"
-    )
+    let events =
+        await api.get(
+            [
+                ("topic", "board games"),
+                ("city", "Dublin"),
+                ("country", "ie")
+            ],
+            "/2/open_events"
+        )
 
     for event in Json.as_array(Json.get(events, "results")!)! do
-        write_line("{text_of(event, "name")}: {text_of(event, "event_url")}")
+        write_line(
+            "{text_of(event, "name")}: {text_of(event, "event_url")}"
+        )
     od
 
-    let member = await api.post(
-        [("bio", "I play & teach board games")],
-        "/2/member/self"
-    )
+    let member =
+        await api.post(
+            [("bio", "I play & teach board games")],
+            "/2/member/self"
+        )
 
     write_line("{text_of(member, "name")}: {text_of(member, "bio")}")
 si
