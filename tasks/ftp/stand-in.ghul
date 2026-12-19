@@ -1,61 +1,95 @@
 use default
-use Net
+use System.Net.IPAddress
+use System.Net.IPEndPoint
+use System.Net.Sockets.TcpListener
+use Text.Encoding
 
 // The test's entry: a minimal FTP server on the loopback interface holding
 // one directory with one file, speaking just enough FTP for the task's
 // requests. Not part of the published solution.
-reply(client: Tcp.Connection, text: string) -> Concurrency.Future is
-    await client.send("{text}\r\n")!
-si
+stand_in() -> string is
+    let control = TcpListener(IPAddress.loopback, 0)
 
-serve(listener: Tcp.Listener) -> Concurrency.Future is
-    let client = use await listener.accept()!
-    let data = use await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
-    let port = data.endpoint.port
+    control.start()
 
-    transfer(text: string) -> Concurrency.Future is
-        let connection = await data.accept()!
+    let ascii = text => Encoding.ascii.get_bytes(text)
 
-        await reply(client, "150 sending")
-        await connection.send(text)!
+    let port_of =
+        listener =>
+            if let bound: IPEndPoint = listener.local_endpoint then
+                bound.port
+            else
+                throw Ghul.Exception("the listener has no address")
+            fi
 
-        connection.close()
+    let server = Concurrency.Future.run(() is
+        do
+            let connection = control.accept_tcp_client().get_stream()
+            let reader = IO.StreamReader(connection)
+            let writer = IO.StreamWriter(connection)
+            let data mut = TcpListener(IPAddress.loopback, 0)
 
-        await reply(client, "226 done")
-    si
+            writer.auto_flush = true
+            writer.write("220 stand-in ready\r\n")
 
-    await reply(client, "220-stand-in\r\n220 ready")
+            let send = bytes is
+                let client = data.accept_tcp_client()
 
-    while let line = await client.receive_line()! do
-        case line.split([' '])[0]
-        when "USER" then await reply(client, "331 password please")
-        when "PASS" then await reply(client, "230 logged in")
-        when "CWD" then await reply(client, "250 directory changed")
-        when "TYPE" then await reply(client, "200 type set")
-        when "PASV" then
-            await reply(
-                client,
-                "227 passive (127,0,0,1,{port / 256},{port % 256})"
-            )
-        when "NLST" then await transfer("readme.txt\r\n")
-        when "RETR" then await transfer("Hello from FTP\n")
-        when "QUIT" then
-            await reply(client, "221 bye")
-            return
-        else await reply(client, "502 not here")
-        esac
-    od
+                writer.write("150 sending\r\n")
+                client.get_stream().write(bytes, 0, bytes.count)
+                client.close()
+                writer.write("226 done\r\n")
+            si
+
+            let line mut = reader.read_line()
+
+            while line? do
+                let command = line.split([' '])[0]
+
+                case command
+                when "USER" then
+                    writer.write("331 password please\r\n")
+                when "PASS" then
+                    writer.write("230 logged in\r\n")
+                when "PWD" then writer.write("257 \"/\"\r\n")
+                when "CWD" then
+                    writer.write("250 directory changed\r\n")
+                when "TYPE" then
+                    writer.write("200 type set\r\n")
+                when "PASV" then
+                    data = TcpListener(IPAddress.loopback, 0)
+                    data.start()
+
+                    let p = port_of(data)
+
+                    let (high, low) = (p / 256, p % 256)
+
+                    writer.write("227 passive (127,0,0,1,{high},{low})\r\n")
+                when "NLST" then send(ascii("readme.txt\r\n"))
+                when "RETR" then send(ascii("Hello from FTP\n"))
+                when "QUIT" then writer.write("221 bye\r\n")
+                else writer.write("502 not here\r\n")
+                esac
+
+                line = reader.read_line()
+            od
+        od
+    si)
+
+    Concurrency.detach(server)
+
+    "ftp://127.0.0.1:{port_of(control)}/pub/"
 si
 
 @entry()
-test_entry() -> Concurrency.Future is
-    let listener = use await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
-    let serving = serve(listener)
+test_entry() is
+    let server = stand_in()
 
-    await show(
-        await connect("127.0.0.1", listener.endpoint.port),
-        "/pub",
-        "readme.txt"
-    )
-    await serving
+    write_line("listing:")
+    IO.Std.write(list(server))
+
+    let file = download("{server}readme.txt")
+
+    write_line("downloaded {file.count} bytes:")
+    IO.Std.write(Encoding.ascii.get_string(file))
 si
