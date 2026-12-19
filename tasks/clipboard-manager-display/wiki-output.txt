@@ -1,0 +1,8 @@
+$ clipboard-manager-display &
+$ for text in "first copy" "a second, longer piece of copied text that will not fit on one line" third; do printf %s "$text" | xclip -selection clipboard -loops 1 & sleep 1; done
+copied: first copy
+copied: a second, longer piece of copied text that will not fit on one line
+copied: third
+<<image clipboard.png>>
+$ xdotool mousemove 40 210 click 1    # the Clear button
+cleared
