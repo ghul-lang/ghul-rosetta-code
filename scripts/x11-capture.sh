@@ -21,11 +21,14 @@
 #   frame <ms> [<w>x<h>+<x>+<y>]
 #                          takes a picture, shown for <ms>, of the screen or
 #                          of one area of it
+#   pointer_frame <ms>     takes a picture of the screen and draws the mouse
+#                          pointer where it is, since xwd leaves it out
 #   step_frames <ms>       runs the program, taking a picture after each line
 #                          it writes; the program is held at each line while
 #                          the picture is taken
 #
-# Needs xvfb, x11-apps (xwd), imagemagick, and strace for step_frames.
+# Needs xvfb, x11-apps (xwd), imagemagick, strace for step_frames and xdotool
+# for pointer_frame.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -49,6 +52,17 @@ frame() {
     count=$((count + 1))
 }
 
+pointer_frame() {
+    local X Y name
+    eval "$(xdotool getmouselocation --shell)"
+    name=$(printf 'frame-%03d' "$count")
+    frame "$1"
+
+    convert "$work/$name.png" -fill white -stroke black -draw \
+        "translate $X,$Y polygon 0,0 0,16 4,12 7,19 10,18 7,11 12,11" \
+        -depth 8 -define png:color-type=2 "$work/$name.png"
+}
+
 # The delay goes on the return of each write to standard output, so the
 # program draws nothing more until the picture is taken.
 step_frames() {
@@ -70,8 +84,13 @@ capture() (
 
     source "$task/x11-capture"
 
+    # A toolkit that finds a Wayland session draws there, on the real desktop.
+    unset WAYLAND_DISPLAY
+    export GDK_BACKEND=x11 QT_QPA_PLATFORM=xcb
+
+    # -noreset keeps what a program left on the root window after it exits.
     # -displayfd has the server choose a free display number and write it.
-    Xvfb -displayfd 3 -screen 0 "${screen}x24" -nolisten tcp 3> "$work/display" 2> "$work/xvfb.txt" &
+    Xvfb -displayfd 3 -screen 0 "${screen}x24" -nolisten tcp -noreset 3> "$work/display" 2> "$work/xvfb.txt" &
     trap 'kill $(jobs -p) 2> /dev/null || true; rm -rf "$work"' EXIT
 
     until [ -s "$work/display" ]; do sleep 0.1; done

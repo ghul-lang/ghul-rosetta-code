@@ -1,0 +1,14 @@
+image=click.png
+screen=230x100
+
+# The calculator is placed with its square root key under (100, 60).
+scenario() {
+    xcalc -geometry +0+-6 &
+    sleep 1
+    xdotool mousemove 10 90 key 9
+    sleep 0.5
+    frame 1500
+    dotnet "$program"
+    sleep 0.5
+    pointer_frame 1500
+}
