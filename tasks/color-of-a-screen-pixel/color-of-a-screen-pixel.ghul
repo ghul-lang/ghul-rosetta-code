@@ -1,0 +1,115 @@
+use default
+
+// Xlib, the C library for the X11 protocol, called directly. Display,
+// window and image handles are pointers ghūl only holds and passes back,
+// so they are words.
+@extern("libX11.so.6", "XOpenDisplay")
+open_display(name: word) -> word
+
+@extern("libX11.so.6", "XDefaultScreen")
+default_screen(display: word) -> int
+
+@extern("libX11.so.6", "XRootWindow")
+root_window(display: word, screen: int) -> word
+
+@extern("libX11.so.6", "XDefaultColormap")
+default_colormap(display: word, screen: int) -> word
+
+@extern("libX11.so.6", "XQueryPointer")
+query_pointer(
+    display: word,
+    window: word,
+    root: word ref,
+    child: word ref,
+    root_x: int ref,
+    root_y: int ref,
+    window_x: int ref,
+    window_y: int ref,
+    buttons: uint ref
+) -> int
+
+@extern("libX11.so.6", "XGetImage")
+get_image(
+    display: word,
+    drawable: word,
+    x: int,
+    y: int,
+    width: uint,
+    height: uint,
+    planes: uword,
+    format: int
+) -> word
+
+@extern("libX11.so.6", "XGetPixel")
+get_pixel(image: word, x: int, y: int) -> uword
+
+@extern("libX11.so.6", "XDestroyImage")
+destroy_image(image: word) -> int
+
+// An XColor: a pixel value and its red, green and blue, 16 bits each.
+@layout("c")
+struct COLOR is
+    pixel: uword public field
+    red: ushort public field
+    green: ushort public field
+    blue: ushort public field
+    flags: byte public field
+    pad: byte public field
+
+    init() is si
+si
+
+@extern("libX11.so.6", "XQueryColor")
+query_color(display: word, colormap: word, color: COLOR ref) -> int
+
+@extern("libX11.so.6", "XCloseDisplay")
+close_display(display: word) -> int
+
+let all_planes = \0uw
+let z_pixmap = 2
+
+let display = open_display(0w)
+
+if display == 0w then
+    throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
+fi
+
+let screen = default_screen(display)
+let root = root_window(display, screen)
+
+// Where the mouse is, relative to the whole screen.
+let pointer_root mut = 0w
+let child mut = 0w
+let x mut = 0
+let y mut = 0
+let window_x mut = 0
+let window_y mut = 0
+let buttons mut = 0u
+
+query_pointer(
+    display,
+    root,
+    pointer_root ref,
+    child ref,
+    x ref,
+    y ref,
+    window_x ref,
+    window_y ref,
+    buttons ref
+)
+
+// One pixel of the screen, as the screen holds it, then its color.
+let image = get_image(display, root, x, y, 1u, 1u, all_planes, z_pixmap)
+let color mut = COLOR()
+
+color.pixel = get_pixel(image, 0, 0)
+destroy_image(image)
+query_color(display, default_colormap(display, screen), color ref)
+
+// The color components are 16 bits; the usual 8-bit value is the top byte.
+write_line(
+    "the pixel under the mouse at ({x}, {y}) is "
+    "red {color.red >> 8}, green {color.green >> 8}, blue {color.blue >> 8}"
+)
+
+close_display(display)
