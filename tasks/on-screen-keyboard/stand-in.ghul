@@ -1,0 +1,31 @@
+use default
+use Gui
+use Raster
+
+press(code: IO.KeyCode, character: char) -> Event{} is
+    let key = IO.Key(code, character, false, false, false)
+
+    return [Event.KEY_DOWN(key), Event.KEY_UP(key)]
+si
+
+@entry()
+test_entry() is
+    let window = SCRIPTED_WINDOW(
+        600,
+        160,
+        ("Hello, ghul!" |> flat_map(c => press(IO.KeyCode.CHARACTER, c))) ++
+        press(IO.KeyCode.ENTER, '\u0000') ++
+        press(IO.KeyCode.ESCAPE, '\u0000')
+    )
+
+    show_keyboard(window)
+
+    let animation = ANIMATION(600, 160)
+
+    for (at, frame) in window.frames |> index() do
+        animation.add(frame, if at % 2 == 0 then 100 else 300 fi)
+    od
+
+    animation.write("typing.png")
+    animation.show("typing.png")
+si
