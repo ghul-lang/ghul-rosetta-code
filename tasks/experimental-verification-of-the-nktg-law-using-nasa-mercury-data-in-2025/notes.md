@@ -1,1 +1,1 @@
-The program calculates each speed from the observed distance on that date and one product, `k`, taken from the figures for 12/31/2024.
+Each speed is calculated from the observed distance on that date, so the agreement shows only that distance times speed changes little over an orbit.
