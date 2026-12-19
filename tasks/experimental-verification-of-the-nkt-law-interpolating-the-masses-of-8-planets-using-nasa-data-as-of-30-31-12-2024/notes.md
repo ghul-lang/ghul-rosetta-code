@@ -1,1 +1,1 @@
-Each `k` is the product the task gives for `x * m * v`, built from the known mass, so dividing it by `x * v` recovers that mass; the difference is how far the given `k` is from `x * m * v`.
+The mass is recovered by dividing a product by the factors it was built from, so the result is the mass the task started with, to within the 0.082% by which the given products differ from `x * m * v`.

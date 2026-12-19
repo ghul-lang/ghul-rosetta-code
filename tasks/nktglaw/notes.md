@@ -1,0 +1,1 @@
+The program prints the two products and their signs. The sign of `x * m * v` depends on where the origin is placed, the sign of `dm/dt * m * v` depends on which direction is positive, and neither measures anything.
