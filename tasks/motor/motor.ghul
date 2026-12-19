@@ -4,8 +4,7 @@ use Ghul.LinearAlgebra
 format(parts: double{}) -> string =>
     "({parts |> map(p => "{p:F2}") |> join(", ")})"
 
-// A quaternion as a vector part and a scalar part, the scalar written
-// last, as rigid geometric algebra writes it.
+// A quaternion has a vector part, `v`, and a scalar part, `w`.
 struct Quaternion(v: double[] public, w: double public) is
     conjugate: Quaternion => Quaternion(-v, w)
 
@@ -17,10 +16,11 @@ struct Quaternion(v: double[] public, w: double public) is
     to_string() -> string => format(v ++ [w])
 si
 
-// A rigid motion: the rotor turns, and the screw, with the rotor,
-// carries the displacement.
+// A motor moves a point in space. Its rotor turns the point, and its screw
+// and rotor together give how far the point then shifts.
 struct Motor(rotor: Quaternion public, screw: Quaternion public) is
-    // The motion this one makes after `m`.
+    // `a * b` is the motor that moves a point as `b` does, and then as `a`
+    // does.
     *(m: Motor) -> Motor =>
         Motor(rotor * m.rotor, rotor * m.screw + screw * m.rotor)
 
@@ -36,8 +36,9 @@ struct Motor(rotor: Quaternion public, screw: Quaternion public) is
     to_string() -> string => "rotor {rotor}, screw {screw}"
 si
 
-// A turn by `angle` about the line through `point` along `axis`, with a
-// slide of `distance` along it.
+// Makes a motor that turns by `angle` about the line through
+// `point` in the direction of `axis`, and slides by `distance` along
+// that line.
 screw_motion(
     angle: double,
     axis: double[],
