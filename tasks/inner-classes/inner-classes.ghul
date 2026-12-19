@@ -1,0 +1,12 @@
+use default
+
+class Car(model: string)
+
+class CarEngine(_car: Car, cylinders: int) is
+    describe() -> string => "{_car.model} engine with {cylinders} cylinders"
+si
+
+let car = Car("Beetle")
+let engine = CarEngine(car, 4)
+
+write_line(engine.describe())

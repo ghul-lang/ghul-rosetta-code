@@ -835,9 +835,9 @@ The reasons are a fixed set - `needs-gui`, `needs-network`, `needs-interaction`,
 `task-unclear` - and `blocked` is the one state that
 comes back: it names a compiler or runtime issue and is retried when that closes.
 
-`no-equivalent` is for a task that asks how the language spells a feature it does not have - a
-topic variable, a macro, a nested type. The only honest wiki entry is a sentence saying the
-language has no such thing, and a sentence of prose is not what a solution here is.
+`no-equivalent` is for a task about a feature ghūl does not have, where the task page asks languages
+without the feature to leave the task out. Any other task of that kind is answered: see 'A task about
+a feature ghūl does not have' below.
 
 `excluded` is for a task this repository does not solve.
 
@@ -854,6 +854,16 @@ where the live data or the particular machine is the whole of the answer.
 None of these reasons is for a task ghūl can do but the tests cannot run: one that needs a
 display, a sound device, a terminal, a piece of hardware or a live service. That task is solved,
 and tested as 'A task that cannot run where the tests do' describes.
+
+### A task about a feature ghūl does not have
+
+The entry opens by saying that ghūl doesn't support the feature, in a `notes.md` of a sentence or two.
+
+- Where a short program simulates the feature, the note says so and the program follows it.
+- Where nothing comes close, the entry is the note alone: `tasks/<slug>/` holds `notes.md` and a
+  `task.json` with `task`, `url` and `status`, and no source, project or test. A `wiki-output.txt`
+  beside them, where there is one, is shown below the note as output. Such a task isn't a program,
+  so the index and the test runs leave it out.
 
 ### A task that reads or changes files
 

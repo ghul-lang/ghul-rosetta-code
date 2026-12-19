@@ -1,0 +1,1 @@
+ghūl doesn't have a topic variable. The nearest form is `*`, which you write in place of an argument or an operand to make a function that takes the missing value. Each `*` belongs to the innermost call or operator around it.

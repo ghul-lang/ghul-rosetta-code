@@ -1,0 +1,20 @@
+usage: ghul [--no-cache] [--] <script> [args...]
+       ghul run [--no-cache] <script> [args...]
+       ghul compile [--no-cache] <script.ghul>
+       ghul new <name> [--target <target>[,<target>...]]
+       ghul add <name> [<git-url>]
+       ghul rosetta <task>[/<part>] [<directory>]
+       ghul build [--target <name>] [--debug] [--optimise <0-3>] [--emit <asm|ll>]
+       ghul run [--target <name>] [--debug] [--optimise <0-3>] [-- args...]
+       ghul test [--target <name>] [--debug] [--optimise <0-3>] [-- runner args...]
+       ghul project response-file --output <path> [--source-globs <path>] [--target <name>] [--compiler-host <host>]
+       ghul project compiler [--json] [--compiler-host <host>]
+       ghul project show
+       ghul install <compiler|wasmtime|node|llvm>
+       ghul update [--check]
+       ghul cache clear
+       ghul repl
+       ghul version
+
+<script> of - reads stdin
+--emit asm|ll (llvm only) writes out/llvm[-<mode>]-{asm,ll}/<name>.{s,ll} instead of a program

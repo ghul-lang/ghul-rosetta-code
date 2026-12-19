@@ -1,0 +1,1 @@
+ghūl doesn't support aspect-oriented programming: you can't add behavior to a function without changing the function or the code that calls it. The program below simulates advice with a function that wraps another function.

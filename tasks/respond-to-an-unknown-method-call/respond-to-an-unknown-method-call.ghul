@@ -1,0 +1,15 @@
+use default
+
+class Greeter() is
+    call(method: string, arguments: string[]) -> string =>
+        case method
+        when "hello" then "hello, {arguments |> join()}"
+        when "goodbye" then "goodbye, {arguments |> join()}"
+        else "no method {method}, called with {arguments}"
+        esac
+si
+
+let greeter = Greeter()
+
+write_line(greeter.call("hello", ["world"]))
+write_line(greeter.call("wave", ["left hand", "right hand"]))

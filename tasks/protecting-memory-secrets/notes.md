@@ -1,0 +1,1 @@
+Not supported. ghūl doesn't have a type for secrets or a way to guarantee that memory is erased. A program can overwrite the value it holds, but it can't find the copies made along the way, such as those in input and output buffers and in strings built from it.
