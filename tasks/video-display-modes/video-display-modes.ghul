@@ -1,5 +1,5 @@
 use default
-use System.Runtime.InteropServices.Marshal
+use Ghul.Interop.read
 
 // These are the Xlib and XRandR functions the program calls. XRandR is the
 // X extension that lists the screen sizes and refresh rates a display
@@ -42,55 +42,54 @@ free_screen_info(config: word)
 @extern("libX11.so.6", "XCloseDisplay")
 close_display(display: word) -> int
 
-let display = open_display(0w)
+entry(args: string[]) is
+    let display = open_display(0w)
 
-if display == 0w then
-    throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
-fi
+    if display == 0w then
+        throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
+    fi
 
-let root = root_window(display, default_screen(display))
-let config = screen_info(display, root)
-let count mut = 0
-let sizes = sizes_of(config, count ref)
-let rotation mut = 0us
-let current = int(current_size(config, rotation ref))
+    let root = root_window(display, default_screen(display))
+    let config = screen_info(display, root)
+    let count mut = 0
+    let sizes = sizes_of(config, count ref)
+    let rotation mut = 0us
+    let current = int(current_size(config, rotation ref))
 
-write_line("screen sizes the display offers:")
+    write_line("screen sizes the display offers:")
 
-for i in 0..count do
-    // Each size is four ints: the width and height in pixels, then the
-    // width and height in millimeters.
-    let width = Marshal.read_int32(sizes, 16 * i)
-    let height = Marshal.read_int32(sizes, 16 * i + 4)
-    let rate_count mut = 0
-    let rates = rates_of(config, i, rate_count ref)
-    let hertz =
-        0..rate_count |> map(r => "{Marshal.read_int16(rates, 2 * r)} Hz")
-    let mark = if i == current then " (current)" else "" fi
+    for i in 0..count do
+        // Each size is four ints: the width and height in pixels, then the
+        // width and height in millimeters.
+        let width = read[int](sizes, 16 * i)
+        let height = read[int](sizes, 16 * i + 4)
+        let rate_count mut = 0
+        let rates = rates_of(config, i, rate_count ref)
+        let hertz =
+            0..rate_count |> map(r => "{read[short](rates, 2 * r)} Hz")
+        let mark = if i == current then " (current)" else "" fi
 
-    write_line("{i,3}: {width} x {height}{mark} {hertz |> join(", ")}")
-od
+        write_line("{i,3}: {width} x {height}{mark} {hertz |> join(", ")}")
+    od
 
-let arguments =
-    System.Environment.get_command_line_args() |> skip(1) |> list()
+    if let [choice] = args then
+        let size = int.parse(choice)
+        let status = set_screen_config(
+            display,
+            config,
+            root,
+            size,
+            rotation,
+            0uw
+        )
 
-if let [choice] = arguments then
-    let size = int.parse(choice)
-    let status = set_screen_config(
-        display,
-        config,
-        root,
-        size,
-        rotation,
-        0uw
-    )
+        write_line(
+            if status == 0 then "switched to size {size}"
+            else "the display refused size {size}"
+            fi
+        )
+    fi
 
-    write_line(
-        if status == 0 then "switched to size {size}"
-        else "the display refused size {size}"
-        fi
-    )
-fi
-
-free_screen_info(config)
-close_display(display)
+    free_screen_info(config)
+    close_display(display)
+si
