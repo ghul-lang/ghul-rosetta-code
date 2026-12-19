@@ -1,23 +1,18 @@
 use default
-use System.Net.Http.HttpClient
+use Http
 
 // The task: ask an online registry who made the device a MAC address
 // belongs to. An address it does not know is "N/A"; a failure to reach it
 // at all is null.
-vendor(api: string, mac: string) -> string? is
-    try
-        let response = HttpClient().get_async("{api}{mac}").result
+vendor(api: string, mac: string) -> Concurrency.Future[string?] is
+    let result = await get("{api}{mac}")
 
-        if response.status_code == System.Net.HttpStatusCode.NOT_FOUND then
-            return "N/A"
-        elif !response.is_success_status_code then
-            return null
+    return
+        if !result? then null
+        elif result!.status == 404 then "N/A"
+        elif result!.is_success then result!.text
+        else null
         fi
-
-        return response.content.read_as_string_async().result
-    catch e: Ghul.AggregateException
-        return null
-    yrt
 si
 
 let macs = [
@@ -29,7 +24,8 @@ for mac in macs do
     // The registry refuses more than about one request a second.
     await Concurrency.sleep(1500)
 
-    let found = vendor("https://api.macvendors.com/", mac.replace(':', '-'))
+    let found =
+        await vendor("https://api.macvendors.com/", mac.replace(':', '-'))
 
     write_line("{mac,-18} {found ?? "null"}")
 od

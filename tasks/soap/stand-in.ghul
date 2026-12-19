@@ -1,55 +1,67 @@
 use default
-use System.Net.HttpListener
-use System.Net.IPAddress
-use System.Net.IPEndPoint
-use System.Net.Sockets.TcpListener
-use Text.Encoding
+use Net
 
-// The test's entry: answers its own calls on the loopback interface, the
-// way the service the task describes would. Not part of the published
-// solution.
-@entry()
-test_entry() is
-    let probe = TcpListener(IPAddress.loopback, 0)
+// The test's entry: answers its own calls, the way the service the task
+// describes would. Not part of the published solution.
 
-    probe.start()
+// Serves what `answer` gives for each request's first line and body, on the
+// loopback interface, and returns the server's address.
+serve(
+    answer: (string, string) -> (status: string, body: string)
+) -> Concurrency.Future[string] is
+    let listener = (await Tcp.listen(Endpoint(Address.LOOPBACK, 0)))!
 
-    let port =
-        if let bound: IPEndPoint = probe.local_endpoint then
-            bound.port
-        else throw Ghul.Exception("the probe has no address")
-        fi
+    accept_all() -> Concurrency.Future is
+        do
+            let connection = use (await listener.accept())!
+            let request = (await connection.receive_line())! ?? ""
+            let length mut = 0
 
-    probe.stop()
+            while let line = (await connection.receive_line())! do
+                if line =~ "" then break fi
 
-    let prefix = "http://127.0.0.1:{port}/soap/"
-    let listener = HttpListener()
+                if line.starts_with("Content-Length: ") then
+                    length = int.parse(line.substring(16))
+                fi
+            od
 
-    listener.prefixes.add(prefix)
-    listener.start()
+            let bytes =
+                if length == 0 then null
+                else (await connection.receive_bytes(length))!
+                fi
+            let sent = Text.Encoding.utf8.get_string(bytes ?? [])
+            let (status, body) = answer(request, sent)
+            let size = Text.Encoding.utf8.get_bytes(body).count
 
-    let server = Concurrency.Future.run(() is
-        for _ in 1::2 do
-            let context = listener.get_context()
-            let action = context.request.headers["SOAPAction"] ?? ""
-            let parts = action.trim('"').split(['/'])
-            let function = parts[parts.count - 1]
-            let reply = Encoding.utf8.get_bytes(
-                "<soap:Envelope xmlns:soap=\"{soap_ns()}\"><soap:Body>"
-                "<{function}Response xmlns=\"http://example.com/soap/\">"
-                "<{function}Result>{function} was called</{function}Result>"
-                "</{function}Response></soap:Body></soap:Envelope>"
-            )
-
-            context.response.content_type = "text/xml"
-            context.response.output_stream.write(reply, 0, reply.count)
-            context.response.close()
+            (await connection.send(
+                "HTTP/1.1 {status}\r\nContent-Length: {size}\r\n"
+                "Connection: close\r\n\r\n{body}"
+            ))!
         od
-    si)
+    si
 
-    Concurrency.detach(server)
+    Concurrency.detach(accept_all())
 
-    for function in ["soapFunc", "anotherSoapFunc"] do
-        write_line("{function}: {call(prefix, function)}")
+    return "http://{listener.endpoint}"
+si
+
+@entry()
+test_entry() -> Concurrency.Future is
+    let functions = ["soapFunc", "anotherSoapFunc"]
+
+    let site = await serve((_, sent) => (
+        let function = functions |> find(f => sent.contains("<{f} ")) ?? "";
+
+        (
+            "200 OK",
+            "<soap:Envelope xmlns:soap=\"{soap_ns()}\"><soap:Body>"
+            "<{function}Response xmlns=\"http://example.com/soap/\">"
+            "<{function}Result>{function} was called</{function}Result>"
+            "</{function}Response></soap:Body></soap:Envelope>"
+        )
+    ))
+
+    for function in functions do
+        write_line("{function}: {await call(site, function)}")
     od
 si

@@ -1,19 +1,18 @@
 use default
-use System.Net.Http.HttpClient
+use Http
 use Text.Regex
 
 // The task: fetch a page and pull just the UTC time out of its HTML.
-utc_time(url: string) -> string? =>
-    let
-        page = HttpClient().get_string_async(url).result,
-        found = Regex.match(page, "(\\d\\d:\\d\\d:\\d\\d)</span> UTC")
-    in
-        if found.success then
-            "{found.groups[1].value} UTC"
-        else
-            null
-        fi
+utc_time(url: string) -> Concurrency.Future[string?] is
+    let page = (await get(url))!.text
+    let found = Regex.match(page, "(\\d\\d:\\d\\d:\\d\\d)</span> UTC")
 
-let found = utc_time("https://www.utctime.net/")
+    return
+        if found.success then "{found.groups[1].value} UTC"
+        else null
+        fi
+si
+
+let found = await utc_time("https://www.utctime.net/")
 
 write_line(found ?? "no UTC time on the page")
