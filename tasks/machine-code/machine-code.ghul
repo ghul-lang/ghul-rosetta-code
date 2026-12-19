@@ -4,8 +4,12 @@ use default
 
 @extern("libc", "mmap")
 map_memory(
-    address: word, length: word, protection: int, flags: int,
-    file: int, offset: long
+    address: word,
+    length: word,
+    protection: int,
+    flags: int,
+    file: int,
+    offset: long
 ) -> ubyte ptr
 
 @extern("libc", "munmap")
