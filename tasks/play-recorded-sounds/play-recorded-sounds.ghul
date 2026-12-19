@@ -1,0 +1,143 @@
+use default
+
+// The sounds are mixed here and ALSA's aplay plays the result.
+//
+// Formats: mono WAV files of 16-bit samples, all at one rate.
+//
+// Game effects: any number of sounds can overlap, but the whole mix is
+// made before it starts, so an effect can't answer a player's move.
+//
+// Music: suitable, at about 10 MB of memory for each minute of the mix.
+
+struct Sound(rate: int public, samples: short[] public)
+
+// When a sound starts and how it plays. The sound repeats to fill the
+// time it is given, and stops when that time is up. The pan runs from
+// -1.0, all left, to 1.0, all right.
+struct Cue(
+    sound: Sound public,
+    start: double public,
+    seconds: double public,
+    volume: double public,
+    pan: double public
+)
+
+use Mark = (time: double, action: () -> void)
+
+// A WAV file is a 12-byte header and then chunks, each a four-letter
+// name, a size and that many bytes, padded to an even count.
+read_sound(path: string) -> Sound is
+    let bytes = IO.File.read_all_bytes(path)
+
+    short_at(at: int) -> int => int(bytes[at]) | (int(bytes[at + 1]) << 8)
+
+    int_at(at: int) -> int => short_at(at) | (short_at(at + 2) << 16)
+
+    chunk(name: string, at: int) -> int =>
+        let letters = at..at + 4 |> map(i => char(int(bytes[i]))) in
+        if letters |> string() =~ name then
+            at
+        else
+            let size = int_at(at + 4) in
+            chunk(name, at + 8 + size + size % 2)
+        fi
+
+    let format = chunk("fmt ", 12)
+    let data = chunk("data", 12)
+    let count = int_at(data + 4) / 2
+
+    return Sound(
+        int_at(format + 12),
+        [short(short_at(data + 8 + 2 * at)) for at in 0..count]
+    )
+si
+
+// The length of a sound in seconds.
+length(sound: Sound) -> double => double(sound.samples.count) / sound.rate
+
+// The number of samples in that many seconds.
+samples_in(seconds: double, rate: int) -> int => int(round(seconds * rate))
+
+// Stereo samples, left and right alternating.
+mix(cues: Cue[], rate: int) -> short[] is
+    let seconds =
+        cues |> map(cue => cue.start + cue.seconds) |> reduce(0.0, max)
+    let mixed = repeat(0.0) |> VECTOR(2 * samples_in(seconds, rate))
+
+    for cue in cues do
+        let first = samples_in(cue.start, rate)
+        let samples = cue.sound.samples
+        let left = cue.volume * min(1.0, 1.0 - cue.pan)
+        let right = cue.volume * min(1.0, 1.0 + cue.pan)
+
+        for at in 0..samples_in(cue.seconds, rate) do
+            let sample = int(samples[at % samples.count])
+            let to = 2 * (first + at)
+
+            mixed[to] = mixed[to] + left * sample
+            mixed[to + 1] = mixed[to + 1] + right * sample
+        od
+    od
+
+    return
+        mixed |> map(x => short(max(-32768.0, min(32767.0, x)))) |> list()
+si
+
+little_endian(sample: short) -> ubyte[] => [
+    ubyte(int(sample) & 0xFF),
+    ubyte((int(sample) >> 8) & 0xFF)
+]
+
+// Plays the samples, and runs each mark's action when its time comes.
+play(
+    samples: short[],
+    marks: Mark[],
+    player: Process.Command
+) -> Concurrency.Future is
+    let child = use await Process.start(player)!
+    let bytes = samples |> flat_map(little_endian) |> ARRAY()
+    let sending = child.input.send(bytes)
+    let reached mut = 0.0
+
+    for mark in marks do
+        await Concurrency.sleep(int(1000.0 * (mark.time - reached)))
+        mark.action()
+        reached = mark.time
+    od
+
+    await sending!
+    await child.input.close_sending()!
+    await child.exited
+si
+
+let bell = read_sound("bell.wav")
+let drum = read_sound("drum.wav")
+
+let cues = [
+    Cue(bell, 0.0, length(bell), 0.8, 0.0),
+    Cue(drum, 2.0, length(drum), 0.8, 0.0),
+    Cue(bell, 4.0, length(bell), 0.4, -1.0),
+    Cue(drum, 4.0, length(drum), 0.4, 1.0),
+    Cue(drum, 6.0, 4.0 * length(drum), 0.6, 0.0),
+    Cue(bell, 10.0, 0.25, 0.8, 0.5)
+]
+
+let marks: Mark[] = [
+    (0.0, () => write_line("the bell")),
+    (2.0, () => write_line("the drum")),
+    (4.0, () => write_line("both, the bell left and the drum right")),
+    (6.0, () => write_line("the drum, looped four times")),
+    (10.0, () => write_line("the bell, stopped early"))
+]
+
+let aplay = Process.Command("aplay", [
+    "-q",
+    "-f",
+    "S16_LE",
+    "-c",
+    "2",
+    "-r",
+    "{bell.rate}"
+])
+
+await play(mix(cues, bell.rate), marks, aplay)

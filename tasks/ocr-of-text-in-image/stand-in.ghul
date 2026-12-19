@@ -1,0 +1,8 @@
+use default
+
+// The test's entry: the table tesseract 5.3.0 gave for the task's
+// image, read from a file. Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    await recognize(Process.Command("cat", ["poem.tsv"]))
+si

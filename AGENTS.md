@@ -915,6 +915,12 @@ device:
 - A run by hand on a machine that has the device is recorded in `wiki-output.txt`, as for a
   service. A built-only task without one has no output to show, so `scripts/generate-wiki.sh`
   leaves it out.
+- A program that draws on an X11 display has its pictures taken on a virtual one by
+  `scripts/x11-capture.sh <slug>`. The task's `x11-capture` file drives the program and says when
+  to take each picture, as the script's header describes, and several pictures become one animated
+  PNG. Commit the `<name>.png.expected` it writes and name it with an `<<image <name>.png>>` line in
+  `wiki-output.txt`. Nothing compares the image, so run the script again when the drawing changes.
+  The script draws the mouse pointer in where a picture needs it; the solution never does.
 
 A rejection can also be reversed, when what made the task impossible stops being true. That is
 `reopen`, and it takes the reason for the reversal rather than being a bare undo:

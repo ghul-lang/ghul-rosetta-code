@@ -1,0 +1,54 @@
+use default
+use IO.KeyCode
+use IO.Keyboard
+
+at(row: int, column: int) -> string => "\u001B[{row};{column}H"
+
+input(row: int, column: int, length: int) -> string is
+    let text mut = ""
+    let cursor mut = 0
+    let first mut = 0
+
+    show() is
+        // Scroll only as far as keeps the cursor inside the field.
+        first = max(min(first, cursor), cursor - length + 1)
+
+        let shown = text[first..min(first + length, text.length)]
+
+        IO.Std.write(
+            "{at(row, column)}{shown.pad_right(length, '_')}"
+            "{at(row, column + cursor - first)}"
+        )
+    si
+
+    show()
+
+    while let key = Keyboard.read() do
+        case key.code
+        when KeyCode.ENTER then break
+        when KeyCode.LEFT then cursor = max(cursor - 1, 0)
+        when KeyCode.RIGHT then cursor = min(cursor + 1, text.length)
+        when KeyCode.HOME then cursor = 0
+        when KeyCode.END then cursor = text.length
+        when KeyCode.BACKSPACE then
+            if cursor > 0 then
+                cursor = cursor - 1
+                text = text.remove(cursor, 1)
+            fi
+        when KeyCode.CHARACTER then
+            text = text.insert(cursor, "{key.character}")
+            cursor = cursor + 1
+        else
+        esac
+
+        show()
+    od
+
+    return text
+si
+
+IO.Std.write("\u001B[2J")
+
+let entered = input(3, 5, 8)
+
+write_line("{at(5, 1)}you entered: {entered}")

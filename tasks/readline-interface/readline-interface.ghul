@@ -1,0 +1,122 @@
+use default
+use IO.KeyCode
+use IO.Keyboard
+
+class Reader(prompt: string, commands: string[]) is
+    history: LIST[string]
+
+    init(..) is
+        history = LIST()
+    si
+
+    show(before: string, after: string) is
+        IO.Std.write("\r{prompt}{before}{after}\u001B[K")
+
+        if after.length > 0 then
+            IO.Std.write("\u001B[{after.length}D")
+        fi
+    si
+
+    complete(before: string) -> string is
+        let matches =
+            commands |> filter(c => c.starts_with(before)) |> list()
+
+        case matches
+        when [] then before
+        when [only] then "{only} "
+        else
+            write_line()
+            write_line(matches |> join("  "))
+            before
+        esac
+    si
+
+    read() -> string? is
+        // The cursor is between these two.
+        let before mut = "", after mut = ""
+        let place mut = history.count
+
+        recall(index: int) is
+            if index >= 0 /\ index <= history.count then
+                place = index
+                before =
+                    if index < history.count then history[index] else "" fi
+                after = ""
+            fi
+        si
+
+        show(before, after)
+
+        while let key = Keyboard.read() do
+            let last = before.length - 1
+
+            case key.code
+            when KeyCode.ENTER then
+                let line = "{before}{after}"
+                write_line()
+                history.add(line)
+                return line
+            when KeyCode.UP then recall(place - 1)
+            when KeyCode.DOWN then recall(place + 1)
+            when KeyCode.TAB then before = complete(before)
+            when KeyCode.LEFT then
+                if last >= 0 then
+                    after = "{before[last]}{after}"
+                    before = before[0..last]
+                fi
+            when KeyCode.RIGHT then
+                if after.length > 0 then
+                    before = "{before}{after[0]}"
+                    after = after[1..after.length]
+                fi
+            when KeyCode.HOME then
+                after = "{before}{after}"
+                before = ""
+            when KeyCode.END then
+                before = "{before}{after}"
+                after = ""
+            when KeyCode.BACKSPACE then
+                if last >= 0 then before = before[0..last] fi
+            when KeyCode.DELETE then
+                if after.length > 0 then
+                    after = after[1..after.length]
+                fi
+            when KeyCode.CHARACTER then
+                before = "{before}{key.character}"
+            else
+            esac
+
+            show(before, after)
+        od
+
+        return null
+    si
+si
+
+let reader = Reader("> ", ["get", "help", "history", "list", "quit", "set"])
+
+let values = MAP[string, string]()
+
+while let line = reader.read() do
+    case line |> words() |> list()
+    when [] then
+    when ["set", name, ..rest] then values[name] = rest |> join(" ")
+    when ["get", name] then
+        write_line(
+            if values.contains_key(name) then
+                values[name]
+            else
+                "{name} isn't set"
+            fi
+        )
+    when ["list"] then
+        for (name, value) in values do write_line("{name} = {value}") od
+    when ["history"] then
+        for past in reader.history do write_line(past) od
+    when ["help"] then
+        write_line("set NAME VALUE, get NAME, list, history, help, quit")
+        write_line("Tab completes a command, Up and Down recall lines")
+    when ["quit"] then break
+    else write_line("unknown command: {line}")
+    esac
+od

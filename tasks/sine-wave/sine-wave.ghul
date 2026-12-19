@@ -1,0 +1,38 @@
+use default
+
+sine(frequency: double, seconds: double, rate: int) -> short{} =>
+    0..int(seconds * rate)
+        |> map(at => short(20000.0 * sin(2.0 * pi * frequency * at / rate)))
+
+little_endian(sample: short) -> ubyte[] => [
+    ubyte(int(sample) & 0xFF),
+    ubyte((int(sample) >> 8) & 0xFF)
+]
+
+// The player reads 16-bit samples from its standard input, low byte
+// first.
+play(samples: short{}, player: Process.Command) -> Concurrency.Future is
+    let child = use await Process.start(player)!
+
+    await child.input.send(samples |> flat_map(little_endian) |> ARRAY())!
+    await child.input.close_sending()!
+    await child.exited
+si
+
+IO.Std.write("Frequency in Hz: ")
+
+let frequency = double.parse(IO.Std.read_line() ?? "")
+let rate = 44100
+
+// aplay is the ALSA command line player.
+let aplay = Process.Command("aplay", [
+    "-q",
+    "-f",
+    "S16_LE",
+    "-c",
+    "1",
+    "-r",
+    "{rate}"
+])
+
+await play(sine(frequency, 5.0, rate), aplay)

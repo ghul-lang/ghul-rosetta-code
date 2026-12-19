@@ -1,0 +1,12 @@
+use default
+
+// The test's entry: od in place of the player, writing out the samples
+// it is given. Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    let player =
+        Process.Command("od", ["-A", "d", "-t", "d2"]).sharing_output()
+
+    // Two cycles of a wave 50 samples long.
+    await play(sine(20.0, 0.1, 1000), player)
+si

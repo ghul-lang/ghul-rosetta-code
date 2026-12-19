@@ -1,41 +1,30 @@
 use default
 
-let extents = [2, 3, 4, 5]
+let cells = repeat(0) |> MATRIX(5, 4, 3, 2)
+let extents = cells.extents |> join(" by ")
 
-let cells =
-    0..extents[0]
-        |> map(_ =>
-            0..extents[1]
-                |> map(_ =>
-                    0..extents[2]
-                        |> map(_ => repeat(0, extents[3]) |> LIST())
-                        |> list()
-                )
-                |> list()
-        )
-        |> list()
+write_line("{cells.rank} dimensions, extents {extents}")
 
-write_line("{extents.count} dimensions, extents {extents |> join(" by ")}")
+cells[4, 3, 2, 1] = 42
+write_line("cells[4, 3, 2, 1] = {cells[4, 3, 2, 1]}")
 
-cells[1][2][3][4] = 42
+cells[4, 3, 2, 1] = 7
+write_line("cells[4, 3, 2, 1] = {cells[4, 3, 2, 1]}")
+write_line("cells[0, 0, 0, 0] = {cells[0, 0, 0, 0]}")
 
-write_line("cells[1][2][3][4] = {cells[1][2][3][4]}")
-write_line("cells[0][0][0][0] = {cells[0][0][0][0]}")
+let small: int[,,,] = [1, 2; 3, 4;;; 5, 6; 7, 8]
 
-let size = extents |> product()
-let flat = repeat(0) |> VECTOR(size)
+write_line("small is {small.extents |> join(" by ")}: {small}")
+write_line("its elements in memory: {small.elements |> join(" ")}")
 
-at(index: int[]) -> int =>
-    0..extents.count
-        |> reduce(0, (offset, dimension) =>
-            offset * extents[dimension] + index[dimension]
-        )
+let slab: int[,,] = cells[4]
+let slab_extents = slab.extents |> join(" by ")
 
-flat[at([1, 2, 3, 4])] = 42
+cells[4, 3, 2, 0] = -1
+write_line("cells[4] is {slab_extents}, and its row [3][2] is {slab[3][2]}")
 
-let offset = at([1, 2, 3, 4])
-let neighbour = at([1, 2, 3, 3])
-
-write_line("stored row-major in one list of {size}")
-write_line("offset {offset} holds {flat[offset]}")
-write_line("its neighbour {neighbour} holds {flat[neighbour]}")
+try
+    write_line("{cells[5, 0, 0, 0]}")
+catch e: Ghul.ArgumentOutOfRangeException
+    write_line("cells[5, 0, 0, 0] is out of range")
+yrt

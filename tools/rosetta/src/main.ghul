@@ -3,6 +3,7 @@ use IO.Std.error
 use Collections
 use Ghul.Pipes
 use Raster.ANIMATION
+use Raster.IMAGE
 use Rosetta
 
 // The ghūl solutions' side of Rosetta Code: what has been done, what is worth doing, and getting
@@ -35,7 +36,7 @@ use Rosetta
 
 usage() is
     error.write_line(
-        "usage: rosetta <sync|candidates|show|set|reopen|check|diff|self-test|publish|adopt|render-notes|index|edit-page|strip-annotations|terminal-frames|terminal-image> "
+        "usage: rosetta <sync|candidates|show|set|reopen|check|diff|self-test|publish|adopt|render-notes|index|edit-page|strip-annotations|terminal-frames|terminal-image|animate> "
         "[arguments]"
     )
 si
@@ -457,6 +458,34 @@ image_file(root: string, slug: string, name: string) -> string is
     ANIMATION.read(source).write_gif(converted)
 
     converted
+si
+
+// Puts the pictures `scripts/x11-capture.sh` took together as one PNG: a copy
+// of the picture where there is one, and an animation where there are more.
+// Each line of the directory's frames.txt names a picture and how many
+// milliseconds to show it for.
+animate(directory: string, target: string) is
+    let frames = [
+        (
+            picture = IMAGE.read(IO.Path.combine(directory, name)),
+            delay = int.parse(delay)
+        )
+        for [name, delay] in
+            IO.File.read_all_lines(IO.Path.combine(directory, "frames.txt")) |> map(line => line |> words() |> list())
+    ]
+
+    if frames.count == 1 then
+        frames[0].picture.write(target)
+        return
+    fi
+
+    let animation = ANIMATION(frames[0].picture.width, frames[0].picture.height)
+
+    for (picture, delay) in frames do
+        animation.add(picture, delay)
+    od
+
+    animation.write(target)
 si
 
 // What `upload_images` would send, for a dry run. The conversion runs, so an
@@ -1495,6 +1524,12 @@ else
             error.write_line("usage: rosetta terminal-image <slug> <directory>")
         else
             terminal_image(root, arguments[0], arguments[1])
+        fi
+    when "animate" then
+        if arguments.count < 2 then
+            error.write_line("usage: rosetta animate <directory> <file>")
+        else
+            animate(arguments[0], arguments[1])
         fi
     when "wiki-out" then
         write_wiki_out(root, arguments)

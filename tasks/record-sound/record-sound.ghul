@@ -1,0 +1,44 @@
+use default
+
+let rate = 44100
+
+// The recorder writes signed 16-bit samples to its standard output, low
+// byte first.
+record(
+    count: int,
+    recorder: Process.Command
+) -> Concurrency.Future[short[]] is
+    let child = use await Process.start(recorder)!
+
+    return
+        if let bytes = await child.output.receive_bytes(2 * count)! then
+            [
+                short(int(bytes[2 * at]) | (int(bytes[2 * at + 1]) << 8))
+                for at in 0..count
+            ]
+        else
+            throw Ghul.Exception("the recording stopped early")
+        fi
+si
+
+report(samples: short[]) is
+    let peak = samples |> map(sample => abs(int(sample))) |> reduce(0, max)
+
+    write_line("{samples.count} samples, peak {peak}")
+si
+
+// arecord is the ALSA command line recorder.
+let arecord = Process.Command("arecord", [
+    "-q",
+    "-t",
+    "raw",
+    "-f",
+    "S16_LE",
+    "-c",
+    "1",
+    "-r",
+    "{rate}"
+])
+
+write_line("Recording for 5 seconds")
+report(await record(5 * rate, arecord))

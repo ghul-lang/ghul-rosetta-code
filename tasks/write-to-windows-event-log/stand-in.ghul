@@ -1,0 +1,9 @@
+use default
+
+// The test's entry: echo in place of eventcreate, writing the arguments
+// it is given. Not part of the published solution.
+@entry()
+test_entry() -> Concurrency.Future is
+    await run("total", () => write_line("{1::10 |> sum()}"), "echo")
+    await run("backup", () => throw Ghul.Exception("disk full"), "echo")
+si

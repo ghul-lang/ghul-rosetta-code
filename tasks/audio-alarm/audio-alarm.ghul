@@ -1,0 +1,24 @@
+use default
+
+ask(prompt: string) -> string is
+    IO.Std.write("{prompt}: ")
+
+    return IO.Std.read_line() ?? ""
+si
+
+alarm(player: string) -> Concurrency.Future is
+    let seconds = int.parse(ask("Seconds to wait"))
+    let name = ask("MP3 file to play, without .mp3")
+
+    // Clear the screen and leave it blank until the time is up.
+    write_line("\u001b[H\u001b[2J")
+    await Concurrency.sleep(1000 * seconds)
+
+    let sound = Process.Command(player, ["{name}.mp3"]).sharing_output()
+    let child = use await Process.start(sound)!
+
+    await child.exited
+si
+
+// GStreamer's command line player, which plays MP3 files among others.
+await alarm("gst-play-1.0")

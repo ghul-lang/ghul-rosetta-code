@@ -1,0 +1,27 @@
+use default
+use IO.Keyboard
+
+describe(pressed: IO.Key?) -> string =>
+    if let key = pressed then
+        "{key.character} has been pressed"
+    else
+        "no key has been pressed"
+    fi
+
+let pressed mut = Keyboard.read(0)
+
+write_line(describe(pressed))
+
+IO.Std.write("press a key in the next five seconds: ")
+
+for _ in 1::50 do
+    pressed = Keyboard.read(0)
+
+    if pressed? then
+        break
+    fi
+
+    await Concurrency.sleep(100)
+od
+
+write_line(describe(pressed))

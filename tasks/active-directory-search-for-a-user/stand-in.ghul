@@ -1,0 +1,81 @@
+use default
+use Net
+
+// The test's entry: a directory server on the loopback interface with
+// one user in it, searched for that user and for two names it doesn't
+// have. Not part of the published solution.
+
+// An LDAP message is made of elements: a tag, a length and that many
+// bytes. Every length here fits in one byte.
+element(tag: ubyte, parts: ubyte[]{}) -> ubyte[] is
+    let bytes = parts |> flatten() |> list()
+
+    return [tag, ubyte(bytes.count)] ++ bytes |> list()
+si
+
+text(value: string) -> ubyte[] =>
+    element(4ub, [value |> map(c => ubyte(int(c))) |> list()])
+
+attribute(name: string, value: string) -> ubyte[] =>
+    element(0x30`ub, [text(name), element(0x31`ub, [text(value)])])
+
+// The end of a bind or a search: success, no matched name and no message.
+done(tag: ubyte) -> ubyte[] =>
+    element(tag, [[10ub, 1ub, 0ub], text(""), text("")])
+
+user() -> ubyte[] =>
+    element(0x64`ub, [
+        text("uid=ada,dc=test"),
+        element(0x30`ub, [
+            attribute("cn", "Ada Lovelace"),
+            attribute("mail", "ada@example.com")
+        ])
+    ])
+
+serve(listener: Tcp.Listener) -> Concurrency.Future is
+    let connection = use await listener.accept()!
+
+    while let head = await connection.receive_bytes(2)! do
+        let body = (await connection.receive_bytes(int(head[1]))!)!
+        let request = body |> map(b => char(int(b))) |> string()
+
+        // The message's number, which each reply repeats, is followed
+        // by the tag of its operation.
+        let replies: ubyte[][] =
+            case body[3]
+            when 0x60`ub then [done(0x61`ub)]
+            when 0x63`ub then
+                if request.contains("uid\u0004\u0003ada") then
+                    [user(), done(0x65`ub)]
+                else
+                    [done(0x65`ub)]
+                fi
+            else []
+            esac
+
+        for reply in replies do
+            let number = [2ub, 1ub, body[2]]
+            let message = element(0x30`ub, [number, reply])
+
+            await connection.send(message |> ARRAY())!
+        od
+    od
+si
+
+find_users(port: int) is
+    let connection = use connect("127.0.0.1", port, "cn=reader", "secret")
+
+    for name in ["ada", "nobody", "*"] do
+        find_user(connection, "dc=test", name)
+    od
+si
+
+@entry()
+test_entry() -> Concurrency.Future is
+    let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
+    let serving = serve(listener)
+    let port = listener.endpoint.port
+
+    await Concurrency.Future.run(() => find_users(port))
+    await serving
+si

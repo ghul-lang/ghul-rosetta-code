@@ -1,0 +1,41 @@
+use default
+
+// Adds an entry to the Application log. Windows comes with eventcreate,
+// whose arguments are the entry's type, number, source and text.
+log(
+    level: string,
+    id: int,
+    text: string,
+    tool: string
+) -> Concurrency.Future is
+    let entry = Process.Command(tool, [
+        "/L", "APPLICATION", "/T", level, "/ID", "{id}",
+        "/SO", "ghul-script", "/D", text
+    ])
+    let child = use await Process.start(entry.sharing_output())!
+
+    await child.exited
+si
+
+// Runs a script and logs how it went.
+run(name: string, script: () -> void, tool: string) -> Concurrency.Future is
+    await log("INFORMATION", 1, "{name} started", tool)
+
+    let failure: string? mut = null
+
+    try
+        script()
+    catch e: Ghul.Exception
+        failure = e.message
+    yrt
+
+    if failure? then
+        await log("ERROR", 3, "{name} failed: {failure}", tool)
+    else
+        await log("INFORMATION", 2, "{name} finished", tool)
+    fi
+si
+
+let total = () => write_line("{1::10 |> sum()}")
+
+await run("total", total, "eventcreate")
