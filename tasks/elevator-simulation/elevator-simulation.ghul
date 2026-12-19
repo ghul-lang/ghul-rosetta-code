@@ -1,0 +1,147 @@
+use default
+use Gui
+use Raster.Anchor
+use Raster.IMAGE
+
+FLOORS: int => 6
+HEIGHT: int => 80
+
+class Elevator is
+    position: double
+    up: bool
+    calls: SET[int]
+
+    // How long it has been stopped, or null while it can move.
+    stopped: double?
+
+    init() is
+        position = 0.0
+        up = true
+        calls = SET[int]()
+        stopped = null
+    si
+
+    // The doors take a second to open, wait for two, and take one to close.
+    doors: double =>
+        if let for_seconds = stopped then
+            min(1.0, min(for_seconds, 4.0 - for_seconds))
+        else
+            0.0
+        fi
+
+    call(floor: int) is
+        calls.add(floor)
+    si
+
+    step(seconds: double) is
+        if let for_seconds = stopped then
+            let now = for_seconds + seconds
+
+            stopped = if now < 4.0 then now else null fi
+        elif calls.count > 0 then
+            let floor = int(round(position))
+
+            if position == double(floor) /\ calls.contains(floor) then
+                calls.remove(floor)
+                stopped = 0.0
+            else
+                move(seconds)
+            fi
+        fi
+    si
+
+    move(seconds: double) is
+        // It turns round only when nobody further on has called.
+        if !(calls |> any(f => double(f) > position == up)) then
+            up = !up
+        fi
+
+        position =
+            if up then
+                min(floor(position) + 1.0, position + seconds)
+            else
+                max(ceiling(position) - 1.0, position - seconds)
+            fi
+    si
+si
+
+box(image: IMAGE, x: double, y: double, width: double, height: double) is
+    image.fill([
+        (x, y), (x + width, y), (x + width, y + height), (x, y + height)
+    ])
+si
+
+draw(image: IMAGE, elevator: Elevator) is
+    let bottom = double(FLOORS * HEIGHT)
+
+    image.clear(235ub, 232ub, 225ub)
+    image.color(60ub, 60ub, 70ub)
+    box(image, 120.0, 0.0, 80.0, bottom)
+
+    let car = bottom - (elevator.position + 1.0) * HEIGHT
+    let gap = elevator.doors * 34.0
+
+    image.color(255ub, 235ub, 160ub)
+    box(image, 124.0, car + 4.0, 72.0, 76.0)
+    image.color(150ub, 160ub, 175ub)
+    box(image, 124.0, car + 4.0, 35.0 - gap, 76.0)
+    box(image, 161.0 + gap, car + 4.0, 35.0 - gap, 76.0)
+
+    for floor in 0..FLOORS do
+        let y = bottom - double(floor * HEIGHT)
+
+        image.color(90ub, 90ub, 90ub)
+        box(image, 0.0, y - 4.0, 120.0, 4.0)
+        box(image, 200.0, y - 4.0, 120.0, 4.0)
+        image.text(40.0, y - 30.0, 24.0, 2.0, "{floor}", Anchor.CENTER)
+
+        if elevator.calls.contains(floor) then
+            image.color(230ub, 60ub, 40ub)
+        else
+            image.color(200ub, 197ub, 190ub)
+        fi
+
+        image.disc(95.0, y - 42.0, 9.0)
+    od
+
+    let heading = if elevator.up then "up" else "down" fi
+
+    image.color(40ub, 40ub, 40ub)
+
+    image.text(
+        260.0,
+        40.0,
+        20.0,
+        2.0,
+        "{int(round(elevator.position))} {heading}",
+        Anchor.CENTER
+    )
+si
+
+play(window: Window, elevator: Elevator) is
+    let image = IMAGE(window.width, window.height)
+    let clock = Time.Stopwatch.start_new()
+    let frame mut = 0
+
+    do
+        draw(image, elevator)
+        window.present(image)
+        frame = frame + 1
+
+        let wait =
+            () => max(0, frame * 20 - int(clock.elapsed_milliseconds))
+
+        while let event = window.next_event(wait()) do
+            case event
+            when down: Event.POINTER_DOWN then
+                elevator.call(FLOORS - 1 - down.y / HEIGHT)
+            when close: Event.CLOSE then return
+            else
+            esac
+        od
+
+        elevator.step(0.02)
+    od
+si
+
+play(use open_window("Elevator", 320, FLOORS * HEIGHT)!, Elevator())

@@ -1,0 +1,40 @@
+use default
+use Gui
+use Raster.ANIMATION
+use Raster.IMAGE
+
+// Plays the game by holding the arrow keys that lead to the cube.
+steer(game: Game) -> SET[IO.KeyCode] is
+    let held = SET[IO.KeyCode]()
+    let x = game.cube[0] - game.player[0]
+    let z = game.cube[2] - game.player[2]
+
+    if x > 0.3 then held.add(IO.KeyCode.RIGHT) fi
+    if x < -0.3 then held.add(IO.KeyCode.LEFT) fi
+    if z > 0.3 then held.add(IO.KeyCode.DOWN) fi
+    if z < -0.3 then held.add(IO.KeyCode.UP) fi
+
+    return held
+si
+
+@entry()
+test_entry() is
+    let game = Game(Ghul.Random(3))
+    let window = SCRIPTED_WINDOW(800, 600, [])
+
+    play(window, game)
+    assert window.frames.count > 0
+
+    let image = IMAGE(800, 600)
+    let animation = ANIMATION(800, 600)
+
+    for frame in 0..32 do
+        game.draw(image)
+        animation.add(image, 100)
+        game.step(steer(game), 0.1)
+    od
+
+    animation.write("playing.png")
+    animation.show("playing.png")
+    write_line("score {game.score}")
+si

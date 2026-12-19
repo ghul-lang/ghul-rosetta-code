@@ -1,0 +1,164 @@
+use default
+use Gui
+use Raster.Anchor
+use Raster.IMAGE
+
+enum Wave is
+    SINE,
+    SQUARE,
+    TRIANGLE
+si
+
+RATE: int => 44100
+
+class Generator is
+    frequency: double
+    volume: double
+    wave: Wave
+
+    // How far through a cycle the next sample is, from 0 to 1.
+    _phase: double
+
+    init() is
+        frequency = 440.0
+        volume = 0.2
+        wave = Wave.SINE
+        _phase = 0.0
+    si
+
+    // A semitone at a time, and a twentieth of full volume.
+    press(key: IO.Key) is
+        case key.code
+        when IO.KeyCode.RIGHT then
+            frequency = min(10000.0, frequency * 2.0 ** (1.0 / 12.0))
+        when IO.KeyCode.LEFT then
+            frequency = max(20.0, frequency / 2.0 ** (1.0 / 12.0))
+        when IO.KeyCode.UP then volume = min(1.0, volume + 0.05)
+        when IO.KeyCode.DOWN then volume = max(0.0, volume - 0.05)
+        else
+            if key.character == ' ' then
+                wave =
+                    case wave
+                    when Wave.SINE then Wave.SQUARE
+                    when Wave.SQUARE then Wave.TRIANGLE
+                    else Wave.SINE
+                    esac
+            fi
+        esac
+    si
+
+    // The height of the wave, from -1 to 1, partway through a cycle.
+    height(phase: double) -> double =>
+        case wave
+        when Wave.SINE then sin(2.0 * pi * phase)
+        when Wave.SQUARE then if phase < 0.5 then 1.0 else -1.0 fi
+        else 1.0 - 4.0 * abs(phase - 0.5)
+        esac
+
+    // The next samples, each of 16 bits with the low byte first. The cycle
+    // carries on from the last ones, so that a change does not click.
+    samples(count: int) -> ARRAY[ubyte] is
+        let bytes = LIST[ubyte]()
+
+        for i in 0..count do
+            let sample = int(32767.0 * volume * height(_phase))
+
+            bytes.add(ubyte(sample & 0xFF))
+            bytes.add(ubyte((sample >> 8) & 0xFF))
+            _phase = _phase + frequency / RATE
+            _phase = _phase - floor(_phase)
+        od
+
+        return bytes |> ARRAY()
+    si
+si
+
+draw(image: IMAGE, generator: Generator) is
+    image.clear(20ub, 25ub, 35ub)
+    image.color(90ub, 230ub, 140ub)
+    image.stroke(2.0)
+
+    image.line(
+        0..image.width
+            |> map(x => (
+                double(x),
+                90.0 -
+                60.0 *
+                generator.volume *
+                generator.height(double(x % 120) / 120.0)
+            ))
+            |> list()
+    )
+
+    image.color(230ub, 230ub, 230ub)
+
+    image.text(
+        20.0,
+        190.0,
+        18.0,
+        2.0,
+        "{generator.frequency:F1} Hz, "
+        "volume {generator.volume * 100.0:F0}%, {generator.wave}",
+        Anchor.LEFT
+    )
+
+    image.text(
+        20.0,
+        220.0,
+        12.0,
+        1.2,
+        "left, right: frequency  up, down: volume  space: wave",
+        Anchor.LEFT
+    )
+si
+
+play(window: Window, player: Process.Command) -> Concurrency.Future is
+    let generator = Generator()
+    let image = IMAGE(window.width, window.height)
+    let sound = use await Process.start(player)!
+    let clock = Time.Stopwatch.start_new()
+    let sent mut = 0
+
+    do
+        draw(image, generator)
+        window.present(image)
+
+        // A tenth of a second of sound is kept waiting to be played.
+        while sent < int(clock.elapsed_milliseconds) + 100 do
+            await sound.input.send(generator.samples(RATE / 50))!
+            sent = sent + 20
+        od
+
+        case window.next_event(20)
+        when down: Event.KEY_DOWN then generator.press(down.key)
+        when close: Event.CLOSE then break
+        else
+        esac
+    od
+
+    // The player stops and lets go of the sound card when its input ends.
+    await sound.input.close_sending()!
+    await sound.exited
+si
+
+has_sound_card() -> Concurrency.Future[bool] is
+    let found = await Process.run("aplay", ["-l"])
+
+    return found? /\ found!.output.contains("card ")
+si
+
+if await has_sound_card() then
+    await play(
+        use open_window("Frequency generator", 560, 240)!,
+        Process.Command("aplay", [
+            "-q",
+            "-f",
+            "S16_LE",
+            "-r",
+            "{RATE}",
+            "--buffer-time=50000"
+        ])
+    )
+else
+    write_line("There is no sound card")
+fi
