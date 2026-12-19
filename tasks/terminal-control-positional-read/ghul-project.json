@@ -1,0 +1,29 @@
+{
+    "name": "terminal-control-positional-read",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic",
+        "native": {
+            "ncursesw": {
+                "soname": "libncursesw.so.6",
+                "libraries": [
+                    "ncursesw"
+                ],
+                "install": {
+                    "debian": "libncursesw6"
+                }
+            }
+        }
+    }
+}

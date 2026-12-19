@@ -1,4 +1,5 @@
 use default
+use Ghul.Interop.read
 
 // These are the functions the program calls in Xlib, the C library for
 // X11. A display or a window is a word because the program only passes it
@@ -50,7 +51,6 @@ close_display(display: word) -> int
 // The window manager records which window is active in a property of the
 // root window, the one behind all the others. The active window can
 // belong to any program.
-@suppress("unsafe-pointer")
 active_window(display: word) -> word? is
     let type mut = 0w
     let format mut = 0
@@ -77,7 +77,7 @@ active_window(display: word) -> word? is
         return null
     fi
 
-    let window = if count > 0uw then cast word ptr(value)! else 0w fi
+    let window = if count > 0uw then read[word](value, 0) else 0w fi
 
     free(value)
 
