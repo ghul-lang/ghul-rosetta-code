@@ -1,25 +1,17 @@
 use default
-use Microsoft.Data.Sqlite.SqliteConnection
+use Sqlite
 
-let db = SqliteConnection("Data Source=:memory:")
-db.open()
+let use db = open(":memory:")!
 
-run(sql: string) is
-    let use command = db.create_command()
-
-    command.command_text = sql
-    command.execute_non_query()
-si
-
-run(
+db.execute(
     "create table departments ("
     "    id integer primary key,"
     "    name text not null unique)"
-)
+)!
 
 // One column for each of the common types, and one for each of the
 // common options: a key, a reference, a default, a check, uniqueness.
-run(
+db.execute(
     "create table employees ("
     "    id integer primary key autoincrement,"
     "    name text not null,"
@@ -31,49 +23,41 @@ run(
     "    photo blob,"
     "    department integer references departments(id)"
     "        on delete set null)"
-)
+)!
 
-let use schema = db.create_command()
-
-schema.command_text = "pragma table_info(employees)"
-
-let use columns = schema.execute_reader()
+let use columns = db.prepare("pragma table_info(employees)")!
 
 write_line(
     "column       type           not null  default       primary key"
 )
 
-while columns.read() do
-    let initial = columns.get_value(4)
-
+for column in columns.rows do
     write_line(
-        "{columns.get_string(1),-12} {columns.get_string(2),-14} "
-        "{columns.get_int32(3) == 1,-9} {initial,-13} "
-        "{columns.get_int32(5) == 1}"
+        "{column.text(1),-12} {column.text(2),-14} "
+        "{column.boolean(3),-9} {column.text(4) ?? "",-13} "
+        "{column.boolean(5)}"
     )
 od
 
-run("insert into departments (name) values ('Research')")
-run(
+db.execute("insert into departments (name) values ('Research')")!
+db.execute(
     "insert into employees "
     "(name, email, salary, rating, photo, department) values "
     "('Ada', 'ada@example.com', 5200.50, 4.5, x'89504E47', 1)"
-)
+)!
 
-let use select = db.create_command()
-
-select.command_text =
-    "select id, name, email, salary, rating, full_time, "
-    "typeof(hired) as hired_is, length(photo) as photo_bytes, department "
-    "from employees"
-
-let use row = select.execute_reader()
+let use select =
+    db.prepare(
+        "select id, name, email, salary, rating, full_time, "
+        "typeof(hired) as hired_is, length(photo) as photo_bytes, "
+        "department from employees"
+    )!
 
 write_line()
 
-while row.read() do
-    for i in 0..row.field_count do
-        write_line("{row.get_name(i),-17} {row.get_value(i)}")
+for row in select.rows do
+    for i in 0..row.count do
+        write_line("{row.name(i),-17} {row.text(i)}")
     od
 od
 
@@ -98,10 +82,9 @@ let violations = [
 ]
 
 for (label, sql) in violations do
-    try
-        run(sql)
+    if let failed: Ghul.Result.ERROR[unit, Error] = db.execute(sql) then
+        write_line("{label}: {failed.error.message}")
+    else
         write_line("{label}: accepted")
-    catch e: Microsoft.Data.Sqlite.SqliteException
-        write_line("{label}: {e.message}")
-    yrt
+    fi
 od

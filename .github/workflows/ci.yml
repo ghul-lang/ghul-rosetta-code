@@ -272,8 +272,8 @@ jobs:
 
         sudo apt-get update
         # What each program's manifest says Debian installs. libx11-6, libegl1
-        # and libgles2 are ghul-gui's.
-        sudo apt-get install -y libx11-6 libegl1 libgles2 $(
+        # and libgles2 are ghul-gui's, and libsqlite3-0 is ghul-sqlite's.
+        sudo apt-get install -y libx11-6 libegl1 libgles2 libsqlite3-0 $(
             for program in $PROGRAMS ; do
                 jq -r '.llvm.native // {} | .[].install.debian // empty' "$program/ghul-project.json"
             done | tr ' ' '\n' | sort -u
