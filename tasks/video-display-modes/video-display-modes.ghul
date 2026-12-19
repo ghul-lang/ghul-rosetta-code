@@ -1,0 +1,95 @@
+use default
+use System.Runtime.InteropServices.Marshal
+
+// The X Resize and Rotate extension, through Xlib: the screen sizes the
+// display offers, the refresh rates of each, and a call to switch.
+@extern("libX11.so.6", "XOpenDisplay")
+open_display(name: word) -> word
+
+@extern("libX11.so.6", "XDefaultScreen")
+default_screen(display: word) -> int
+
+@extern("libX11.so.6", "XRootWindow")
+root_window(display: word, screen: int) -> word
+
+@extern("libXrandr.so.2", "XRRGetScreenInfo")
+screen_info(display: word, window: word) -> word
+
+// An array of XRRScreenSize: width and height in pixels, then in
+// millimetres, four ints each.
+@extern("libXrandr.so.2", "XRRConfigSizes")
+sizes_of(config: word, count: int ref) -> word
+
+@extern("libXrandr.so.2", "XRRConfigRates")
+rates_of(config: word, size: int, count: int ref) -> word
+
+@extern("libXrandr.so.2", "XRRConfigCurrentConfiguration")
+current_size(config: word, rotation: ushort ref) -> ushort
+
+@extern("libXrandr.so.2", "XRRSetScreenConfig")
+set_screen_config(
+    display: word,
+    config: word,
+    window: word,
+    size: int,
+    rotation: ushort,
+    time: uword
+) -> int
+
+@extern("libXrandr.so.2", "XRRFreeScreenConfigInfo")
+free_screen_info(config: word)
+
+@extern("libX11.so.6", "XCloseDisplay")
+close_display(display: word) -> int
+
+let display = open_display(0w)
+
+if display == 0w then
+    throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
+fi
+
+let root = root_window(display, default_screen(display))
+let config = screen_info(display, root)
+let count mut = 0
+let sizes = sizes_of(config, count ref)
+let rotation mut = 0us
+let current = int(current_size(config, rotation ref))
+
+write_line("screen sizes the display offers:")
+
+for i in 0..count do
+    let width = Marshal.read_int32(sizes, 16 * i)
+    let height = Marshal.read_int32(sizes, 16 * i + 4)
+    let rate_count mut = 0
+    let rates = rates_of(config, i, rate_count ref)
+    let hertz =
+        0..rate_count |> map(r => "{Marshal.read_int16(rates, 2 * r)} Hz")
+    let mark = if i == current then " (current)" else "" fi
+
+    write_line("{i,3}: {width} x {height}{mark} {hertz |> join(", ")}")
+od
+
+// With a size number as its argument, the program switches to that size.
+let arguments =
+    System.Environment.get_command_line_args() |> skip(1) |> list()
+
+if let [choice] = arguments then
+    let size = int.parse(choice)
+    let status = set_screen_config(
+        display,
+        config,
+        root,
+        size,
+        rotation,
+        0uw
+    )
+
+    write_line(
+        if status == 0 then "switched to size {size}"
+        else "the display refused size {size}"
+        fi
+    )
+fi
+
+free_screen_info(config)
+close_display(display)

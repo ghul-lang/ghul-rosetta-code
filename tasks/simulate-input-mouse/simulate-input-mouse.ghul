@@ -1,0 +1,42 @@
+use default
+
+// XTest, the X11 extension for simulated input, through Xlib. The click
+// goes to whichever window is under the pointer, which can belong to any
+// program.
+@extern("libX11.so.6", "XOpenDisplay")
+open_display(name: word) -> word
+
+@extern("libX11.so.6", "XDefaultScreen")
+default_screen(display: word) -> int
+
+@extern("libXtst.so.6", "XTestFakeMotionEvent")
+fake_motion(display: word, screen: int, x: int, y: int, delay: uword) -> int
+
+@extern("libXtst.so.6", "XTestFakeButtonEvent")
+fake_button(display: word, button: uint, is_press: int, delay: uword) -> int
+
+@extern("libX11.so.6", "XFlush")
+flush(display: word) -> int
+
+@extern("libX11.so.6", "XCloseDisplay")
+close_display(display: word) -> int
+
+let left_button = 1u
+
+click(display: word, x: int, y: int) is
+    fake_motion(display, default_screen(display), x, y, 0uw)
+    fake_button(display, left_button, 1, 0uw)
+    fake_button(display, left_button, 0, 0uw)
+    flush(display)
+si
+
+let display = open_display(0w)
+
+if display == 0w then
+    throw Ghul.Exception("cannot open the X display; is DISPLAY set?")
+fi
+
+click(display, 100, 60)
+write_line("clicked the left button at (100, 60)")
+
+close_display(display)

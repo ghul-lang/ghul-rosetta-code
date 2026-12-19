@@ -1,0 +1,11 @@
+$ xev -geometry 200x100+10+10 > xev.log &
+$ simulate-input-mouse
+clicked the left button at (100, 60)
+$ grep -A2 ^Button xev.log
+ButtonPress event, serial 28, synthetic NO, window 0x200001,
+    root 0x2cf, subw 0x0, time 1267538812, (88,48), root:(100,60),
+    state 0x0, button 1, same_screen YES
+--
+ButtonRelease event, serial 28, synthetic NO, window 0x200001,
+    root 0x2cf, subw 0x0, time 1267538812, (88,48), root:(100,60),
+    state 0x100, button 1, same_screen YES
