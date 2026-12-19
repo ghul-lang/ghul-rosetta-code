@@ -1,8 +1,8 @@
 use default
 
-// Xlib, the C library for the X11 protocol, called directly. Display and
-// window handles are numbers ghūl only holds and passes back, so they are
-// words.
+// These are the Xlib functions the program calls. Xlib is the C library for
+// the X11 protocol. The program only holds display and window handles and
+// passes them back, so they are words.
 @extern("libX11.so.6", "XOpenDisplay")
 open_display(name: word) -> word
 
