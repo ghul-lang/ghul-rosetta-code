@@ -22,8 +22,8 @@ for tick in $(seq 1 "$ticks") ; do
     fi
 done
 
-if [ "$(tail -1 "$out")" != "interrupted after $ticks ticks" ] ; then
-    echo "the last line does not report the interruption"
+if ! tail -1 "$out" | grep -qE '^The program ran for [1-9][0-9]*\.[0-9] seconds$' ; then
+    echo "the last line does not report how long the program ran"
     cat "$out"
     exit 1
 fi
