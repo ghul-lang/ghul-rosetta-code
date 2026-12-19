@@ -1,0 +1,51 @@
+use default
+
+// Details go to a service as a web form writes them, whether they're in the
+// address or the body.
+encoded(details: (string, string)[]) -> string =>
+    details
+        |> map((name, value) => "{name}={IO.Uri.escape_data_string(value)}")
+        |> join("&")
+
+// Sends the details in the address, after a question mark.
+get(
+    details: (string, string)[],
+    url: string
+) -> Concurrency.Future[Json.Value] is
+    let response = (await Http.get("{url}?{encoded(details)}"))!
+
+    return Json.parse(response.text)
+si
+
+// Sends the details in the body.
+post(
+    details: (string, string)[],
+    url: string
+) -> Concurrency.Future[Json.Value] is
+    let form = "application/x-www-form-urlencoded"
+    let response = (await Http.post(url, encoded(details), form))!
+
+    return Json.parse(response.text)
+si
+
+// Looks for events, then adds one. The service returns what it's sent: the
+// details of a get as "args", and those of a post as "form".
+show(service: string) -> Concurrency.Future is
+    let found =
+        await get(
+            [("topic", "board games"), ("city", "Dublin")],
+            "{service}/get"
+        )
+
+    write_line("get:  {Json.write(Json.get(found, "args")!)}")
+
+    let added =
+        await post(
+            [("name", "Chess & Go night"), ("city", "Dublin")],
+            "{service}/post"
+        )
+
+    write_line("post: {Json.write(Json.get(added, "form")!)}")
+si
+
+await show("https://httpbin.org")

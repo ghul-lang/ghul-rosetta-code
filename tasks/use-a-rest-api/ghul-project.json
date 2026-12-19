@@ -1,0 +1,22 @@
+{
+    "name": "use-a-rest-api",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        },
+        "ghul-http": {
+            "git": "https://github.com/ghul-lang/ghul-http",
+            "version": ">=0.1.0"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic"
+    }
+}
