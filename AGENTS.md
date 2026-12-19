@@ -872,7 +872,7 @@ A client for HTTP, HTTPS, SMTP, DNS, FTP, SOAP or a web API is published against
 and tested against a stand-in the published code never mentions. `tasks/https` is the model:
 
 - `tasks/<slug>/<slug>.ghul` is the only file the wiki gets, so it is the task alone: the client in
-  a function that takes whatever a stand-in has to replace (an endpoint, an `HttpClientHandler`, a
+  a function that takes whatever a stand-in has to replace (an endpoint, an `Http.Request`, a
   resolver's answer), and top-level statements that call it with the real service, the one the
   task names or the other entries use. No argument selects anything test-shaped.
 - `tasks/<slug>/stand-in.ghul` holds the stand-in and an `@entry()` function, `test_entry`, that
@@ -881,19 +881,23 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   needs no network.
 - Neither file declares a namespace, so the two share names. A function the stand-in calls
   writes out its parameter and return types: one whose signature is left to inference is
-  usable only from its own file. The project sets `GhulNoWarn` to
-  `top-level-statements-not-run`, since under the test the published file's top-level
-  statements are not the entry.
-- A TLS stand-in makes its certificate for the run and passes a handler that trusts that one
-  certificate by thumbprint. Nothing accepts any certificate.
+  usable only from its own file. The project suppresses `top-level-statements-not-run`, since
+  under the test the published file's top-level statements are not the entry.
+- An HTTP or HTTPS client uses [ghul-http](https://github.com/ghul-lang/ghul-http), so the task has
+  a `ghul-project.json` and is built as a native executable only. That file repeats the warning
+  settings in `Directory.Build.props`, which nothing reads for such a task.
+- A TLS stand-in makes its certificate for the run, serves it with the `openssl` command, and
+  passes a request that trusts only that certificate. Nothing accepts any certificate.
 - A stand-in for a web API answers from a recorded reply shipped with the task, whose first line
   names the date it was captured.
 - `tasks/<slug>/wiki-output.txt` is a run of the published file against the real service,
   recorded by hand, and `scripts/generate-wiki.sh` shows it in place of the test's output, which
   is the stand-in's answer. A long run is trimmed with an ellipsis. Where the service cannot be
   reached from here, or needs an account (sending email), there is no recording.
-- `dotnet run --project tasks/<slug>` runs the test's entry, the stand-in. To run the published
-  file against the real service, compile that one file on its own, with no project, and run it.
+- `dotnet run --project tasks/<slug>` runs the test's entry, the stand-in, or `ghul run` in the
+  directory of a task with a `ghul-project.json`. To run the published file against the real
+  service, copy it to a directory of its own, with the `ghul-project.json` if it has one, and run
+  it there.
 - The task carries `playground-unsupported`: the playground has no sockets.
 
 ### A task that cannot run where the tests do
