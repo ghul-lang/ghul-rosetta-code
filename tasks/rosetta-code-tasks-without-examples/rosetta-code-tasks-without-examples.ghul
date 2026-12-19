@@ -1,0 +1,98 @@
+use default
+use System.Net.Http.HttpClient
+use System.Net.WebUtility
+use System.Text.Json.JsonDocument
+use System.Text.Json.JsonDocumentOptions
+use Text.Regex
+use Text.RegexOptions
+
+// The task: the description of every programming task, without the
+// solutions. The API lists the tasks a batch at a time, continuing until
+// there are no more, and gives each page's HTML on request. The
+// description is what lies between the infobox and the table of contents,
+// or the first heading on a page too short to have one.
+tasks_without_examples(api: string) is
+    let client = HttpClient()
+
+    // The wiki refuses a request that does not say what is making it.
+    client.default_request_headers.user_agent.parse_add(
+        "ghul-rosetta-code/1.0"
+    )
+
+    let get =
+        query =>
+            let text = client.get_string_async("{api}?{query}").result in
+            JsonDocument.parse(text, _[JsonDocumentOptions]).root_element
+
+    let description = Regex(
+        "class=\"infobox\".*?</div>(.*?)(?=<div id=\"toc\"|<h2)",
+        RegexOptions.SINGLELINE
+    )
+
+    let listing =
+        "action=query&list=categorymembers"
+        "&cmtitle=Category:Programming_Tasks"
+        "&cmlimit=50&cmprop=title&format=json&formatversion=2"
+    let next mut = ""
+
+    do
+        let batch = get("{listing}{next}")
+        let tasks =
+            batch.get_property("query").get_property("categorymembers")
+
+        for task in tasks.enumerate_array() do
+            let title = task.get_property("title").get_string() ?? ""
+            let page = get(
+                "action=parse&prop=text&format=json&formatversion=2"
+                "&page={IO.Uri.escape_data_string(title)}"
+            )
+            let parsed = page.get_property("parse").get_property("text")
+            let html = parsed.get_string() ?? ""
+            let found = description.match(html)
+
+            write_line("== {title} ==")
+
+            if found.success then
+                let text = Regex.replace(
+                    found.groups[1].value,
+                    "<[^>]+>",
+                    ""
+                )
+                let lines =
+                    WebUtility.html_decode(text)!.split(['\n'])
+                        |> map(line =>
+                            Regex.replace(line, "\\s+", " ").trim()
+                        )
+
+                // Paragraph breaks and spacer lines become one blank line.
+                let blank mut = true
+
+                for line in lines do
+                    if line.length > 0 then
+                        write_line(line)
+                        blank = false
+                    elif !blank then
+                        write_line()
+                        blank = true
+                    fi
+                od
+            else
+                write_line("(no description found)")
+            fi
+        od
+
+        let more: System.Text.Json.JsonElement mut = _
+
+        if !batch.try_get_property("continue", more ref) then
+            break
+        fi
+
+        let token = more.get_property("cmcontinue").get_string() ?? ""
+
+        next =
+            "&cmcontinue={IO.Uri.escape_data_string(token)}"
+            "&continue=-||"
+    od
+si
+
+tasks_without_examples("https://rosettacode.org/w/api.php")
