@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# The address differs from run to run, so it is checked as a hexadecimal
+# number; every value read and written is fixed.
+
+out=$1
+
+expected='^the origin holds 42 at address 0x[0-9A-F]+
+the integer at that address holds 42
+after changing the origin to 1234, it holds 1234
+after writing 99 through the address, the origin holds 99$'
+
+if ! [[ "$(cat "$out")" =~ $expected ]]; then
+    cat "$out"
+    exit 1
+fi

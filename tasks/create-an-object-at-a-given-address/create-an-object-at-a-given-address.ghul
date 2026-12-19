@@ -1,0 +1,31 @@
+@@suppress("unsafe-pointer")
+
+use default
+
+@extern("libc", "malloc")
+allocate(size: word) -> word
+
+@extern("libc", "free")
+release(address: word)
+
+// an integer in memory from C's malloc, which keeps its address until it
+// is freed
+let origin = cast int ptr(allocate(4w))
+origin! = 42
+
+let address = cast word(origin)
+write_line("the origin holds {origin!} at address 0x{address:X}")
+
+// a second integer at the same address
+let other = cast int ptr(address)
+write_line("the integer at that address holds {other!}")
+
+origin! = 1234
+write_line("after changing the origin to {origin!}, it holds {other!}")
+
+other! = 99
+write_line(
+    "after writing 99 through the address, the origin holds {origin!}"
+)
+
+release(address)

@@ -1,0 +1,42 @@
+@@suppress("unsafe-pointer")
+
+use default
+
+@extern("libc", "mmap")
+map_memory(
+    address: word,
+    length: word,
+    protection: int,
+    flags: int,
+    file: int,
+    offset: long
+) -> ubyte ptr
+
+@extern("libc", "munmap")
+unmap_memory(address: ubyte ptr, length: word) -> int
+
+// x86-64 machine code for Linux, where the first two arguments arrive in
+// EDI and ESI and the result is returned in EAX:
+//     lea eax, [rdi + rsi]
+//     ret
+let code = [0x8Dub, 0x04ub, 0x37ub, 0xC3ub]
+
+let page = 4096w
+
+// the memory may be read, written and executed
+let protection = 1 | 2 | 4
+
+// private to this program, and not backed by a file
+let flags = 0x02 | 0x20
+
+let memory = map_memory(0w, page, protection, flags, -1, 0L)
+assert cast word(memory) != -1w else "cannot map the memory"
+
+for (i, opcode) in code |> index() do
+    (memory + word(i))! = opcode
+od
+
+let add = cast (ubyte, ubyte) -> ubyte(memory)
+write_line("7 + 12 = {add(7ub, 12ub)}")
+
+unmap_memory(memory, page)
