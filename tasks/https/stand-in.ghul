@@ -1,81 +1,80 @@
-use System.Net.Http.HttpClientHandler
-use System.Net.IPAddress
-use System.Net.IPEndPoint
-use System.Net.Security.SslStream
-use System.Net.Sockets.TcpListener
-use System.Security.Cryptography.HashAlgorithmName
-use System.Security.Cryptography.RSA
-use System.Security.Cryptography.RSASignaturePadding
-use System.Security.Cryptography.X509Certificates.CertificateRequest
-use System.Security.Cryptography.X509Certificates.X509Certificate2
-use System.Security.Cryptography.X509Certificates.X509CertificateLoader
-use System.Security.Cryptography.X509Certificates.X509ContentType
-use System.Security.Cryptography.X509Certificates.X509KeyStorageFlags
-use Text.Encoding
+use default
+use Http
 
-// The test's entry: a page served over TLS on the loopback interface, under
-// a certificate made for the run, fetched by the task's own code with a
-// handler that trusts only that certificate. Not part of the published
-// solution.
-@entry()
-test_entry() is
-    let request = CertificateRequest(
-        "CN=localhost",
-        RSA.create(2048),
-        HashAlgorithmName.sha256,
-        RSASignaturePadding.pkcs1
-    )
-    let made = request.create_self_signed(
-        Time.DateTimeOffset.now.add_days(-1.0),
-        Time.DateTimeOffset.now.add_days(1.0)
-    )
-    let pfx = made.export(X509ContentType.PFX)
-    let certificate = X509CertificateLoader.load_pkcs12(
-        pfx,
-        cast string?(null),
-        X509KeyStorageFlags.DEFAULT_KEY_SET,
-        null
-    )
+// The test's entry: a page served over TLS under a certificate made for the
+// run, fetched by the task's own code with a request that trusts only that
+// certificate. Not part of the published solution.
 
-    let listener = TcpListener(IPAddress.loopback, 0)
+// Makes a certificate that vouches for itself, and its key.
+make_certificate(name: string) -> Concurrency.Future is
+    let made = (await Process.run(Process.Command("openssl", [
+        "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
+        "-subj", "/CN={name}", "-addext", "subjectAltName=DNS:{name}",
+        "-keyout", "{name}.key", "-out", "{name}.pem"
+    ])))!
 
-    listener.start()
+    assert made.exit_code == 0 else made.error
+si
 
-    let port =
-        if let bound: IPEndPoint = listener.local_endpoint then
-            bound.port
-        else
-            throw Ghul.Exception("the listener has no address")
-        fi
+// Answers each request over TLS with what `answer` gives for its headers,
+// under the certificate for localhost, and returns the server's address.
+// openssl does the TLS: it writes out what it receives, and sends what it
+// is given.
+serve(
+    options: string[],
+    answer: (string) -> (status: string, body: string)
+) -> Concurrency.Future[(site: string, server: Process.Child)] is
+    let server = (await Process.start(
+        Process.Command("openssl", [
+            "s_server", "-accept", "localhost:0",
+            "-cert", "localhost.pem", "-key", "localhost.key"
+        ] ++ options).discarding_error()
+    ))!
 
-    let server = Concurrency.Future.run(() is
-        let tls = SslStream(listener.accept_tcp_client().get_stream())
-
-        tls.authenticate_as_server(certificate)
-
-        let reader = IO.StreamReader(tls)
-
-        while (reader.read_line() ?? "").length > 0 do
+    wait_for(start: string) -> Concurrency.Future[string?] is
+        while let line = (await server.output.receive_line())! do
+            if line.starts_with(start) then return line fi
         od
 
-        let body = "Hello over TLS\n"
-        let response =
-            "HTTP/1.1 200 OK\r\nContent-Length: {body.length}\r\n"
-            "Connection: close\r\n\r\n{body}"
-        let bytes = Encoding.utf8.get_bytes(response)
+        return null
+    si
 
-        tls.write(bytes, 0, bytes.count)
-        tls.flush()
-        tls.close()
-    si)
+    let listening = (await wait_for("ACCEPT "))!
+    let port = listening.substring(listening.last_index_of(':') + 1)
 
-    Concurrency.detach(server)
+    answer_all() -> Concurrency.Future is
+        while (await wait_for("GET "))? do
+            let headers = Text.StringBuilder()
 
-    let handler = HttpClientHandler()
+            while let line = (await server.output.receive_line())! do
+                if line =~ "" then break fi
+                headers.append("{line}\n")
+            od
 
-    handler.server_certificate_custom_validation_callback =
-        (_, presented, _, _) =>
-            presented?.thumbprint =~ certificate.thumbprint
+            let (status, body) = answer(headers.to_string())
 
-    IO.Std.write(fetch("https://localhost:{port}/", handler))
+            (await server.input.send(
+                "HTTP/1.1 {status}\r\nContent-Length: {body.length}\r\n"
+                "Connection: close\r\n\r\n{body}"
+            ))!
+        od
+    si
+
+    Concurrency.detach(answer_all())
+
+    return ("https://localhost:{port}/", server)
+si
+
+@entry()
+test_entry() -> Concurrency.Future is
+    await make_certificate("localhost")
+
+    let (site, server) =
+        await serve([], _ => ("200 OK", "Hello over TLS\n"))
+    let request = Request(site)
+
+    request.trusted_certificates = "localhost.pem"
+
+    IO.Std.write(await fetch(request))
+    server.kill()
 si

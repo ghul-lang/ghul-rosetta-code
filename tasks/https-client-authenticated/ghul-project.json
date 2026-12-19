@@ -1,0 +1,26 @@
+{
+    "name": "https-client-authenticated",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        },
+        "ghul-http": {
+            "path": "/home/degory/src/ghul-language/ghul-http"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic"
+    },
+    "diagnostics": {
+        "suppress": [
+            "top-level-statements-not-run"
+        ]
+    }
+}
