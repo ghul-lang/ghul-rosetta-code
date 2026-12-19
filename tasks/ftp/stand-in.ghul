@@ -8,21 +8,21 @@ serve(listener: Tcp.Listener) -> Concurrency.Future is
     let client = use await listener.accept()!
     let data = use await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
     let port = data.endpoint.port
-    let reply =
-        (text: string) -> Concurrency.Future is
-            await client.send("{text}\r\n")!
-        si
-    let transfer =
-        (text: string) -> Concurrency.Future is
-            let connection = await data.accept()!
 
-            await reply("150 sending")
-            await connection.send(text)!
+    reply(text: string) -> Concurrency.Future is
+        await client.send("{text}\r\n")!
+    si
 
-            connection.close()
+    transfer(text: string) -> Concurrency.Future is
+        let connection = await data.accept()!
 
-            await reply("226 done")
-        si
+        await reply("150 sending")
+        await connection.send(text)!
+
+        connection.close()
+
+        await reply("226 done")
+    si
 
     await reply("220-stand-in\r\n220 ready")
 

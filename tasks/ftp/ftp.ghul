@@ -4,14 +4,21 @@ use Text.Encoding
 use Text.Regex
 
 class FtpClient(_control: Tcp.Connection, _host: string) is
+    _line() -> Concurrency.Future[string] is
+        if let line = await _control.receive_line()! then
+            return line
+        fi
+
+        throw Ghul.Exception("the server closed the connection")
+    si
+
     // Reads one reply. The last line of a reply has a space after its code.
     _reply() -> Concurrency.Future[string] is
-        let line mut = await _control.receive_line()! ?? ""
-        let last = "{line.substring(0, Ghul.Math.min(3, line.length))} "
+        let line mut = await _line()
+        let last = "{line.substring(0, 3)} "
 
         while !line.starts_with(last) do
-            line = await _control.receive_line()!
-                ?? throw Ghul.Exception("the server closed the connection")
+            line = await _line()
         od
 
         if line[0] == '4' \/ line[0] == '5' then

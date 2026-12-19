@@ -7,10 +7,10 @@ use Net
 // it was handed. Not part of the published solution.
 serve(listener: Tcp.Listener) -> Concurrency.Future is
     let client = use await listener.accept()!
-    let reply =
-        (text: string) -> Concurrency.Future is
-            await client.send("{text}\r\n")!
-        si
+
+    reply(text: string) -> Concurrency.Future is
+        await client.send("{text}\r\n")!
+    si
 
     await reply("220 stand-in ready")
 
