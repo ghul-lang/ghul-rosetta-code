@@ -1,21 +1,13 @@
 use default
-use System.Net.IPAddress
-use System.Net.Sockets.TcpClient
-use System.Net.Sockets.TcpListener
-use System.Threading.Thread
+use Concurrency.Future
+use Net
 
-let port = 8080
+serve(connection: Tcp.Connection) -> Future is
+    use connection
 
-serve(client: TcpClient) is
-    let stream = client.get_stream()
-    let reader = IO.StreamReader(stream)
-    let writer = IO.StreamWriter(stream)
+    let request = await connection.receive_line()! ?? ""
 
-    writer.auto_flush = true
-
-    let request = reader.read_line() ?? ""
-
-    while let header = reader.read_line() do
+    while let header = await connection.receive_line()! do
         if header.length == 0 then
             break
         fi
@@ -25,46 +17,29 @@ serve(client: TcpClient) is
 
     let body = "Goodbye, World!\n"
 
-    writer.write(
+    await connection.send(
         "HTTP/1.1 200 OK\r\n"
         "Content-Type: text/plain\r\n"
         "Content-Length: {body.length}\r\n"
         "Connection: close\r\n"
         "\r\n"
         "{body}"
-    )
-
-    client.dispose()
+    )!
 si
 
-let listener = TcpListener(IPAddress.loopback, port)
-
-listener.start()
-
-let serving = Thread(() is
-    let served mut = 0
-
-    while served < 2 do
-        let client = listener.accept_tcp_client()
-
-        served = served + 1
-
-        serve(client)
+serve_two(listener: Tcp.Listener) -> Future is
+    for _ in 0..2 do
+        await serve(await listener.accept()!)
     od
-si)
+si
 
-serving.start()
+fetch(path: string, server: Endpoint) -> Future is
+    let connection = use await Tcp.connect(server)!
 
-fetch(path: string) is
-    let client = TcpClient("127.0.0.1", port)
-    let stream = client.get_stream()
-    let writer = IO.StreamWriter(stream)
-
-    writer.auto_flush = true
-    writer.write("GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n")
+    await connection.send("GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n")!
 
     let lines =
-        IO.StreamReader(stream).read_to_end().split(['\n'])
+        (await connection.receive_all()!).split(['\n'])
             |> map(line => line.trim_end())
             |> list()
 
@@ -76,12 +51,13 @@ fetch(path: string) is
             |> reduce("", (_, line) => line)
 
     write_line(body)
-
-    client.dispose()
 si
 
-fetch("/")
-fetch("/again")
+let server = Endpoint(Address.LOOPBACK, 8080)
+let listener = use await Tcp.listen(server)!
+let serving = serve_two(listener)
 
-serving.join()
-listener.stop()
+await fetch("/", server)
+await fetch("/again", server)
+
+await serving

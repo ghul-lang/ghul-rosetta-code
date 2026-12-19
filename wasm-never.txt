@@ -4,9 +4,7 @@
 # wasm-exempt.txt instead.
 
 # Threads that share memory, which a browser page does not have.
-multiton                               Tasks.Parallel
-parallel-brute-force                   Tasks.Parallel
-szymanskis-algorithm                   Interlocked
+multiton                               Concurrency.start, Mutex.hold
 
 # The machine's name, which a browser does not give a page.
 hostname                               System.Net

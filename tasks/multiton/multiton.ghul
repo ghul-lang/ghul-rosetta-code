@@ -2,20 +2,18 @@ use default
 
 class MULTITON[K, V](create: K -> V private) is
     _instances: MAP[K, V]
-    _lock: object
+    _mutex: Concurrency.Mutex
 
     init(..) is
         _instances = MAP()
-        _lock = object()
+        _mutex = Concurrency.Mutex()
     si
 
-    get(key: K) -> V is
-        let use _ = LOCK(_lock)
+    get(key: K) -> V => _mutex.hold(() => _find_or_create(key))
 
-        let existing mut
-
-        if _instances.try_get_value(key, existing ref) then
-            return existing
+    _find_or_create(key: K) -> V is
+        if _instances.contains_key(key) then
+            return _instances[key]
         fi
 
         let created = _create(key)
@@ -30,20 +28,6 @@ si
 
 class CONNECTION(host: string) is
     to_string() -> string => "connection to {host}"
-si
-
-class LOCK: Ghul.Disposable is
-    _lock: object
-
-    init(lock: object) is
-        _lock = lock
-
-        System.Threading.Monitor.enter(_lock)
-    si
-
-    dispose() is
-        System.Threading.Monitor.exit(_lock)
-    si
 si
 
 let made mut = 0
@@ -72,9 +56,17 @@ write_line(
 
 let keys = ["one", "two", "three"]
 
-System.Threading.Tasks.Parallel.`for(0, 300, (i: int) -> void =>
-    connections.get(keys[i % keys.count])
-)
+ask(first: int) is
+    for i in first..first + 100 do
+        connections.get(keys[i % keys.count])
+    od
+si
+
+let threads = [0, 100, 200]
+    |> map(first => Concurrency.start(() => ask(first)))
+    |> list()
+
+threads |> each(thread => thread.join())
 
 write_line(
     "300 more requests over {keys.count} keys, in parallel: "

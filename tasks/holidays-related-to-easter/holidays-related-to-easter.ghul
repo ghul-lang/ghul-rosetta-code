@@ -1,10 +1,10 @@
 use default
 
 use Time.DateTime
-use System.Globalization.JulianCalendar
 
-let julian = JulianCalendar()
-
+// Easter by the Julian computus, as a date in the Julian calendar. The two
+// calendars differ only in February, so adding days to a date after that
+// gives the same answer in either.
 julian_easter(year: int) -> DateTime =>
     let
         a = year % 4,
@@ -15,7 +15,13 @@ julian_easter(year: int) -> DateTime =>
         month = (d + e + 114) / 31,
         day = (d + e + 114) % 31 + 1
     in
-        DateTime(year, month, day, julian)
+        DateTime(year, month, day)
+
+// The same day in the Gregorian calendar, which has dropped the leap days
+// of most century years.
+in_gregorian(date: DateTime) -> DateTime =>
+    let century = date.year / 100 in
+    date.add_days(century - century / 4 - 2)
 
 gregorian_easter(year: int) -> DateTime =>
     let
@@ -41,18 +47,9 @@ let months = [
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 ]
 
-in_julian(date: DateTime) -> string =>
-    let month = months[julian.get_month(date) - 1] in
-    "{julian.get_day_of_month(date):D2} {month}"
+shown(date: DateTime) -> string => "{date.day:D2} {months[date.month - 1]}"
 
-in_gregorian(date: DateTime) -> string =>
-    "{date.day:D2} {months[date.month - 1]}"
-
-feasts(
-    easter: DateTime,
-    shown: DateTime -> string,
-    days: (string, int)[]
-) -> string =>
+feasts(easter: DateTime, days: (string, int)[]) -> string =>
     days
         |> map((name, offset) => "{name} {shown(easter.add_days(offset))}")
         |> join()
@@ -74,13 +71,14 @@ for year in years do
         let easter = julian_easter(year)
 
         write_line("{year} Julian computus, Julian calendar:")
-        write_line("    {feasts(easter, in_julian, western)}")
+        write_line("    {feasts(easter, western)}")
     else
-        let catholic = gregorian_easter(year), eastern = julian_easter(year)
+        let catholic = gregorian_easter(year),
+            eastern = in_gregorian(julian_easter(year))
 
         write_line("{year} Gregorian computus, Gregorian calendar:")
-        write_line("    {feasts(catholic, in_gregorian, western)}")
+        write_line("    {feasts(catholic, western)}")
         write_line("{year} Julian computus, Gregorian calendar:")
-        write_line("    {feasts(eastern, in_gregorian, orthodox)}")
+        write_line("    {feasts(eastern, orthodox)}")
     fi
 od
