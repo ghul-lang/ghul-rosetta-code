@@ -1,0 +1,38 @@
+use default
+use OpenCvSharp.CascadeClassifier
+use OpenCvSharp.Cv2
+use OpenCvSharp.HaarDetectionTypes
+use OpenCvSharp.ImreadModes
+use OpenCvSharp.LineTypes
+use OpenCvSharp.Scalar
+use OpenCvSharp.Size
+
+// A cascade of tests on areas of light and dark, trained on faces that
+// look at the camera. The file is one of those that come with OpenCV.
+let classifier = use CascadeClassifier("haarcascade_frontalface_alt2.xml")
+let gray = use Cv2.im_read("AOBABA176.jpg", ImreadModes.GRAYSCALE)
+let photo = use Cv2.im_read("AOBABA176.jpg", ImreadModes.COLOR)
+
+// The search is repeated at sizes 1.1 times apart, and a face has to be
+// found at 5 neighboring places to count.
+let faces = classifier.detect_multi_scale(
+    gray,
+    1.1,
+    5,
+    HaarDetectionTypes.SCALE_IMAGE,
+    Size(40, 40),
+    null
+)
+
+// Blue, green and red.
+let yellow = Scalar(0.0, 255.0, 255.0)
+
+write_line("{faces.count} faces")
+write_line("    X    Y  Width  Height")
+
+for face in faces |> sort((a, b) => a.x <> b.x) do
+    write_line("{face.x,5}{face.y,5}{face.width,7}{face.height,8}")
+    photo.rectangle(face, yellow, 4, LineTypes.LINK8, 0)
+od
+
+photo.im_write("faces.jpg", null)
