@@ -270,6 +270,8 @@ For such a program `scripts/generate-wiki.sh` writes `{{ghul project|<path>|<rea
 in place of the link. The wiki's
 [Template:Ghul project](https://rosettacode.org/wiki/Template:Ghul_project) gives
 the reason and tells the reader how to fetch the solution with `ghul rosetta`.
+It adds `|fetch=no` for a program `llvm-exempt.txt` lists, since `ghul rosetta`
+can't build one, and the template then leaves that part out.
 The playground shows the reason to anyone who opens the program by URL. Write it
 as a full sentence, with a capital and a full stop, because the template puts it
 between two others. Referencing a package other than `ghul.raster` is the one

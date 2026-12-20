@@ -896,6 +896,10 @@ self_test() is
 
         check_that("a program the playground cannot run says why, with no playground link", section_of("here").contains("{{{{ghul project|here|it needs a socket}}}}\n") /\ !section_of("here").contains("ghul playground"))
 
+        IO.File.write_all_text(IO.Path.combine(section_root, "llvm-exempt.txt"), "here    Some.Api\n")
+
+        check_that("a program that has no native build says it cannot be fetched", section_of("here").contains("{{{{ghul project|here|it needs a socket|fetch=no}}}}\n"))
+
         IO.Directory.create_directory(parted)
         IO.File.write_all_text(IO.Path.combine(parted, "01-first.ghul"), "use default\n")
         IO.File.write_all_text(IO.Path.combine(parted, "run.expected"), "")

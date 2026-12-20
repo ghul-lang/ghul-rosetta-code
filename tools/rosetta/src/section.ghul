@@ -149,7 +149,7 @@ namespace Rosetta is
                 let unsupported = IO.Path.combine(directory, "playground-unsupported")
 
                 if IO.File.exists(unsupported) then
-                    text.append("{project_template(id, IO.File.read_all_text(unsupported).trim())}\n\n")
+                    text.append("{project_template(id, IO.File.read_all_text(unsupported).trim(), !TASK_INDEX.native_exempt(_root).contains(id))}\n\n")
                 elif needs_other_packages(directory, name) then
                     warnings.add("{id}: cannot run in the playground but has no playground-unsupported file - no link written")
                 else
@@ -201,10 +201,16 @@ namespace Rosetta is
         si
 
         // The wiki template for a program the playground cannot run, given its
-        // path and the reason. A character that would end a template argument
-        // or name it goes inside nowiki tags.
-        project_template(id: string, reason: string) -> string static =>
-            "{{{{ghul project|{id}|{Regex.replace(reason, "[=|{{}}\\[\\]]+", "<nowiki>$0</nowiki>")}}}}}"
+        // path and the reason. `can_fetch` is whether `ghul rosetta` gives a
+        // project that builds: without it the template leaves out how to fetch
+        // one. A character that would end a template argument or name it goes
+        // inside nowiki tags.
+        project_template(id: string, reason: string, can_fetch: bool) -> string static is
+            let escaped = Regex.replace(reason, "[=|{{}}\\[\\]]+", "<nowiki>$0</nowiki>")
+            let fetch = if can_fetch then "" else "|fetch=no" fi
+
+            return "{{{{ghul project|{id}|{escaped}{fetch}}}}}"
+        si
 
         // Whether a task or part is answered in words, with no program: it has
         // a notes.md and no source.
