@@ -1028,7 +1028,7 @@ stays one argument a line.
 
 Every entry links to the solution in the ghūl playground, which fetches the source from this
 repository and runs it in the reader's browser. It compiles one source file against the ghūl
-runtime, `ghul.raster`, `ghul-net`, `ghul-gui-gl` and the parts of .NET that work in a browser, reads standard
+runtime, `ghul.raster`, `ghul-net`, `ghul-gui-gl`, `ghul-xml` and the parts of .NET that work in a browser, reads standard
 input from a box under the output, shows the images a program draws, runs threads, and holds the
 files a task ships in a filesystem of its own. What it rules out is a network connection other than
 a request to Rosetta Code or httpbin.org, a child process, `Environment.exit` and a second source

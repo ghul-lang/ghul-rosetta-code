@@ -249,7 +249,7 @@ republished.
 
 Not every solution can run there. The playground compiles one source file
 against a short list of libraries - the ghūl runtime, `ghul.raster`,
-`ghul-net`, `ghul-gui-gl` and the parts of .NET that work in a browser - and runs
+`ghul-net`, `ghul-gui-gl`, `ghul-xml` and the parts of .NET that work in a browser - and runs
 the program in the page. It supplies standard input a line at a time from a box under the
 output, shows the images a program draws and the window it opens for OpenGL, and
 runs threads. Its filesystem is

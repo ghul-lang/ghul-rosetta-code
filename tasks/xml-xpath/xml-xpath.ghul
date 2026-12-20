@@ -1,7 +1,5 @@
 use default
-use System.Xml.Linq
-use System.Xml.XPath.Extensions.xpath_select_element
-use System.Xml.XPath.Extensions.xpath_select_elements
+use Xml
 
 let source =
     "<inventory title=\"OmniCorp Store #45x10^3\">"
@@ -33,18 +31,16 @@ let source =
     "  </section>"
     "</inventory>"
 
-let inventory = XDocument.parse(source)
+let inventory = parse(source)!
 
 write_line("first item:")
-write_line("{inventory |> xpath_select_element("//item[1]")}")
+write_line("{inventory.select("//item[1]")! |> first()}")
 
 write_line("prices:")
 
-inventory
-    |> xpath_select_elements("//price")
-    |> each(price => write_line("  {price.value}"))
+inventory.select("//price")!
+    |> each(price => write_line("  {price.text}"))
 
-let names =
-    inventory |> xpath_select_elements("//name") |> map(name => name.value)
+let names = inventory.select("//name")! |> map(name => name.text) |> list()
 
 write_line("names: {names}")

@@ -1,46 +1,35 @@
 use default
-use System.Xml.Linq
-
-let animate = XName.get("animate")
+use Xml
 
 seconds(text: string) -> double => double.parse(text.trim_end(['s']))
 
-attribute_of(element: XElement, name: string) -> string =>
-    element.attribute(XName.get(name))!.value
-
-blend(animation: XElement, time: double) -> string =>
+blend(animation: Element, time: double) -> string =>
     let
-        begin = seconds(attribute_of(animation, "begin")),
-        duration = seconds(attribute_of(animation, "dur")),
+        begin = seconds(animation.attribute("begin")!),
+        duration = seconds(animation.attribute("dur")!),
         progress = max(0.0, min(1.0, (time - begin) / duration)),
-        from_values =
-            attribute_of(animation, "from")
-                |> words()
-                |> map(double.parse(*)),
-        to_values =
-            attribute_of(animation, "to") |> words() |> map(double.parse(*))
+        from_values = animation.attribute("from")! |> words() |> map(double.parse(*)),
+        to_values = animation.attribute("to")! |> words() |> map(double.parse(*))
     in
         zip(from_values, to_values)
             |> map((start, finish) => start + (finish - start) * progress)
             |> map(value => "{value:0.####}")
             |> join(" ")
 
-frame(source: XDocument, time: double) -> XDocument is
-    let copy = XDocument(source)
+frame(source: Document, time: double) -> Document is
+    let copy = source.copy()
 
-    for animation in copy.descendants(animate) |> ARRAY() do
-        let name = XName.get(attribute_of(animation, "attributeName"))
-
-        animation.parent!.set_attribute_value(name, blend(animation, time))
+    for animation in copy.root.descendants("animate") do
+        animation.parent!.set_attribute(animation.attribute("attributeName")!, blend(animation, time))
         animation.remove()
     od
 
     copy
 si
 
-let source = XDocument.parse(IO.File.read_all_text("scene.smil"))
+let source = parse_file("scene.smil")!
 
 for time in [0.0, 2.0, 10.0] do
     write_line("At t = {time} seconds:")
-    write_line("{frame(source, time).root!.elements() |> first()!}")
+    write_line("{frame(source, time).root.elements() |> first()}")
 od

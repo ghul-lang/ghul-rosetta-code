@@ -1,42 +1,19 @@
 use default
-use System.Xml.XmlReader
-use System.Xml.XmlNodeType
+use Xml
 
 // The dump, once bunzip2 has decompressed it, is one XML document of many
-// gigabytes, so it is read as a stream rather than loaded. A page is a
-// word in a language when it is in the main namespace (0) and its text
+// gigabytes, so its pages are read one at a time rather than loaded. A page
+// is a word in a language when it is in the main namespace (0) and its text
 // has a heading for that language.
 words_in(dump: string, language: string) -> string{} is
     let heading = "=={language}=="
-    let use reader = XmlReader.create(dump)
-    let title mut = ""
-    let main mut = false
 
-    reader.read()
+    for page in elements_in_file(dump, "page") do
+        let text = page.element("revision")?.element("text")?.text ?? ""
 
-    // Reading an element's content moves the reader past it, so the
-    // reader only moves on by itself at any other node.
-    while !reader.eof do
-        if reader.node_type != XmlNodeType.ELEMENT then
-            reader.read()
-            continue
+        if page.element("ns")?.text =~ "0" /\ text.split(['\n']) |> any(line => line.trim() =~ heading) then
+            yield page.element("title")!.text
         fi
-
-        case reader.name
-        when "title" then
-            title = reader.read_element_content_as_string()
-        when "ns" then
-            main = reader.read_element_content_as_string() =~ "0"
-        when "text" then
-            let lines =
-                reader.read_element_content_as_string().split(['\n'])
-
-            if main /\ lines |> any(line => line.trim() =~ heading) then
-                yield title
-            fi
-        else
-            reader.read()
-        esac
     od
 si
 
