@@ -9,7 +9,9 @@
 # a program that uses a library, which is only built because it has no test a
 # fetched project can run.
 #
-# Usage: scripts/fetch-check.sh [--target <wasm|llvm>] [<task>...]
+# Usage: scripts/fetch-check.sh [--target <wasm|llvm>] [--list] [<task>...]
+#
+# --list writes the directories of the solutions it would fetch, and stops.
 #
 # Needs `ghul` (ghul.cli) on PATH, with what it needs to run the target.
 
@@ -20,6 +22,13 @@ target=wasm
 if [ "${1:-}" = --target ] ; then
     target=$2
     shift 2
+fi
+
+list=false
+
+if [ "${1:-}" = --list ] ; then
+    list=true
+    shift
 fi
 
 if [ $# -gt 0 ] ; then
@@ -37,6 +46,11 @@ else
     if [ "$target" = llvm ] ; then
         tasks+=(simple-windowed-application)
     fi
+fi
+
+if [ "$list" = true ] ; then
+    printf 'tasks/%s\n' "${tasks[@]}"
+    exit
 fi
 
 root=$(cd "$(dirname "$0")/.." && pwd)
