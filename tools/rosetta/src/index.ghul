@@ -15,6 +15,10 @@ namespace Rosetta is
         id: string
         heading: string?
         source: string
+
+        // The paths of any other sources the program is built with.
+        extra_sources: LIST[string]
+
         output: string
         lines: int
         playground: bool
@@ -39,7 +43,7 @@ namespace Rosetta is
         manifest: JsonElement?
 
         init(
-            id: string, heading: string?, source: string, output: string, lines: int, playground: bool, input: bool,
+            id: string, heading: string?, source: string, extra_sources: LIST[string], output: string, lines: int, playground: bool, input: bool,
             images: LIST[string], files: LIST[(name: string, path: string)], args: LIST[string], raster: bool,
             tests: LIST[(name: string, path: string)],
             manifest: JsonElement?
@@ -47,6 +51,7 @@ namespace Rosetta is
             self.id = id
             self.heading = heading
             self.source = source
+            self.extra_sources = extra_sources
             self.output = output
             self.lines = lines
             self.playground = playground
@@ -313,6 +318,11 @@ namespace Rosetta is
                 fi
 
                 writer.write_string("source", part.source)
+
+                if part.extra_sources.count > 0 then
+                    write_strings(writer, "extra_sources", part.extra_sources)
+                fi
+
                 writer.write_string("output", part.output)
                 writer.write_number("lines", part.lines)
                 writer.write_boolean("playground", part.playground)
@@ -359,7 +369,7 @@ namespace Rosetta is
 
         // What `ghul rosetta` can't work out for itself from a
         // ghul-project.json: the libraries other than ghul-runtime, which
-        // every project has, and the llvm settings.
+        // every project has, the llvm settings, and the commands a build runs.
         write_manifest(writer: Utf8JsonWriter, manifest: JsonElement) is
             let section: JsonElement mut
 
@@ -377,6 +387,13 @@ namespace Rosetta is
                 writer.write_property_name("llvm")
                 section.write_to(writer)
             fi
+
+            for commands in ["pre-build", "post-build"] do
+                if manifest.try_get_property(commands, section ref) then
+                    writer.write_property_name(commands)
+                    section.write_to(writer)
+                fi
+            od
         si
 
         // Whether the playground runs `part` compiled to WebAssembly: every
@@ -494,6 +511,7 @@ namespace Rosetta is
                     id,
                     heading,
                     relative(source),
+                    extra_sources_of(directory, source),
                     relative(IO.Path.combine(directory, "run.expected")),
                     line_count(IO.File.read_all_text(source)),
                     !IO.File.exists(IO.Path.combine(directory, "playground-unsupported")),
@@ -506,6 +524,27 @@ namespace Rosetta is
                     tests_of(directory),
                     json_of(IO.Path.combine(directory, "ghul-project.json"))
                 )
+        si
+
+        // The ghūl files in the program's directory besides `source`, other
+        // than a stand-in, which only the test builds. A symbolic link is
+        // followed, as for playground-files.
+        extra_sources_of(directory: string, source: string) -> LIST[string] is
+            let paths = LIST[string]()
+
+            for full in IO.Directory.get_files(directory, "*.ghul") do
+                if full =~ source \/ IO.Path.get_file_name(full) =~ "stand-in.ghul" then
+                    continue
+                fi
+
+                let target = IO.File.resolve_link_target(full, true)
+
+                paths.add(relative(if let t = target then t.full_name else full fi))
+            od
+
+            paths.sort((a: string, b: string) -> int => string.compare_ordinal(a, b))
+
+            return paths
         si
 
         json_of(path: string) -> JsonElement? =>

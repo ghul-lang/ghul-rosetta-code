@@ -6,8 +6,9 @@
 # cannot drift apart unnoticed. The sample covers each kind of test file a
 # fetched project carries: plain output, standard input, arguments, files
 # read beside the program, an exit status and a fixture. For llvm it also has
-# a program that uses a library, which is only built because it has no test a
-# fetched project can run.
+# a program built from two sources, one whose manifest has a command to run
+# before the build, and one that uses a library, which is only built because it
+# has no test a fetched project can run.
 #
 # Usage: scripts/fetch-check.sh [--target <wasm|llvm>] [--list] [<task>...]
 #
@@ -44,7 +45,7 @@ else
     )
 
     if [ "$target" = llvm ] ; then
-        tasks+=(simple-windowed-application)
+        tasks+=(include-a-file use-another-language-to-call-a-function simple-windowed-application)
     fi
 fi
 

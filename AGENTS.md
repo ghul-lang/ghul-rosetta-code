@@ -912,13 +912,22 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   it there.
 - The task carries `playground-unsupported`: the playground has no sockets.
 
+### A task that uses a library
+
+A task names a library such as ghul-gui or ghul-net in its `ghul-project.json` by a compatible range
+from the newest release, `"version": "^1.0.0"`, not `>=`. The range stops before the library's next
+breaking release, which for a library before 1.0.0 is its next minor version. So that release can't
+break `main` or a project a reader fetched. To move to it, change the range in every task that uses
+the library, with whatever the solutions need, in one pull request. ghul-runtime keeps `>=`, as
+`ghul new` writes it.
+
 ### A task that links with C of its own
 
 A program that needs C code beside it keeps the `.c` file in its directory and names the object file
-in its `ghul-project.json`, under `llvm.link`. `scripts/compile-c.sh <directory>` compiles it, so run
-that before `ghul run` or ghul-test. CI does the same. List the C files in `playground-files`, so
-`ghul rosetta` fetches them, and show the C in a comment in the solution, since the wiki page has only
-the ghūl source.
+in its `ghul-project.json`, under `llvm.link`. The manifest's `pre-build` holds the command that
+compiles it, `[["cc", "-c", "query.c"]]`, which `ghul` runs before every build. List the C files in
+`playground-files`, so `ghul rosetta` fetches them, and show the C in a comment in the solution, since
+the wiki page has only the ghūl source.
 
 ### A task that cannot run where the tests do
 

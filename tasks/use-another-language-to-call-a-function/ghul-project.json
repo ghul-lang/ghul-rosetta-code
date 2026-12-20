@@ -12,6 +12,9 @@
             "version": ">=63.11.0"
         }
     },
+    "pre-build": [
+        ["cc", "-c", "query.c"]
+    ],
     "llvm": {
         "link": [
             "query.o"
