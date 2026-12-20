@@ -1,35 +1,37 @@
 use default
-use System.Net.Mail.MailAddress
-use System.Net.Mail.MailMessage
-use System.Net.Mail.SmtpClient
+use Ghul.Result
+use Net.Smtp
 
-// The task: send a message through an SMTP server. SmtpClient throws an
-// SmtpException naming the server's reply when anything is refused, and
-// returns quietly once the server has accepted the message.
+// The task: send a message through a mail server. `client` has the name of
+// the server and the login details. The result is OK once the server has
+// accepted the message. Otherwise it's an error that says what went wrong,
+// with the server's reply if it refused the message.
 send_email(
-    server: string,
-    port: int,
+    client: Client,
     from: string,
-    to: string,
-    cc: string,
+    to: string[],
+    cc: string[],
     subject: string,
     text: string
-) is
-    let message = MailMessage(MailAddress(from), MailAddress(to))
+) -> Concurrency.Future[Result[unit, IO.Error]] is
+    let message = Message(from, to, subject, text)
+    message.cc = cc
 
-    message.cc.add(cc)
-    message.subject = subject
-    message.body = text
-
-    SmtpClient(server, port).send(message)
+    return await client.send(message)
 si
 
-send_email(
-    "smtp.example.com",
-    587,
-    "sender@example.com",
-    "recipient@example.com",
-    "copy@example.com",
-    "Rosetta Code",
-    "Hello from the task."
-)
+let client = Client("smtp.example.com")
+client.user = "sender"
+client.password = "********"
+
+let result =
+    await send_email(
+        client,
+        "A Sender <sender@example.com>",
+        ["recipient@example.com"],
+        ["copy@example.com"],
+        "Rosetta Code",
+        "Hello from the task."
+    )
+
+write_line("{result}")
