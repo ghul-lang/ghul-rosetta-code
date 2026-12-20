@@ -915,7 +915,9 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   service, copy it to a directory of its own, with the `ghul-project.json` if it has one, and run
   it there.
 - The task carries `playground-unsupported` unless it only sends HTTP requests to the sites the
-  playground allows: the playground doesn't have sockets.
+  playground allows: the playground doesn't have sockets. It also carries one, and lists `llvm`
+  alone, if a run sends more than a few dozen requests, such as one for every task on the wiki. A
+  task's page on ghul.dev runs the program as soon as it opens, so every visit would send them all.
 
 ### A task that uses a library
 
