@@ -248,15 +248,16 @@ changed for every entry at once by editing that template, with nothing
 republished.
 
 Not every solution can run there. The playground compiles one source file
-against a short list of reference assemblies - the ghūl runtime, `ghul.raster`
-and the parts of .NET that work in a browser - and runs the program in the
-page. It supplies standard input a line at a time from a box under the output,
-shows the images a program draws, and runs threads. Its filesystem is in
-memory, holding the files the program names (below) and whatever it writes
-itself. What it cannot do is reach the network, start another process, or end
-with `Environment.exit`, and it runs heavy computation tens of times slower
-than the same program runs natively. A program that needs one of those, or
-takes minutes there, carries a `playground-unsupported` file beside its
+against a short list of libraries - the ghūl runtime, `ghul.raster`,
+`ghul-net` and the parts of .NET that work in a browser - and runs the program
+in the page. It supplies standard input a line at a time from a box under the
+output, shows the images a program draws, and runs threads. Its filesystem is
+in memory, holding the files the program names (below) and whatever it writes
+itself. It lets a program send HTTP requests to Rosetta Code and httpbin.org.
+What it cannot do is open any other network connection, start another process,
+or end with `Environment.exit`, and it runs heavy computation tens of times
+slower than the same program runs natively. A program that needs one of those,
+or takes minutes there, carries a `playground-unsupported` file beside its
 source, holding one line saying why:
 
 ```

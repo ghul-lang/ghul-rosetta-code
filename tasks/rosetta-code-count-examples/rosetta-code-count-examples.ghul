@@ -4,10 +4,11 @@ use Net.Http.send
 use Json.Value
 use Text.Regex
 
-// One reply from the wiki's API, which refuses a request that does not say
-// what is making it.
+// One reply from the wiki's API, which refuses a request that doesn't say
+// what is making it. A web browser lets a program read the reply only if
+// the request says origin=*.
 ask(api: string, query: string) -> Concurrency.Future[Value] is
-    let request = Request("{api}?{query}")
+    let request = Request("{api}?origin=*&{query}")
 
     request.headers.add("User-Agent", "ghul-rosetta-code/1.0")
 
