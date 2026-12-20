@@ -173,16 +173,22 @@ si
 // on main writes it and publishes it on the index branch. --check validates the
 // tags and interest scores without writing, which is what a pull request runs,
 // and a failing validation writes nothing, so a bad task.json is never served.
+// --check also reports a ledger entry that a publish run would skip for want of a slug.
 write_index(root: string, check: bool, commit: string?) is
     let index = TASK_INDEX(root, commit)
     let text = index.render()
+    let problems = LIST[string](index.problems)
 
-    for problem in index.problems do
+    if check then
+        problems.add_range(without_slug(LEDGER(IO.Path.combine(root, "ledger"))))
+    fi
+
+    for problem in problems do
         error.write_line(problem)
     od
 
-    if index.problems.count > 0 then
-        error.write_line("{index.problems.count} problems in task.json tags, interest or summary")
+    if problems.count > 0 then
+        error.write_line("{problems.count} problems in the task.json files or the ledger")
 
         System.Environment.exit_code = 1
 
@@ -195,6 +201,12 @@ write_index(root: string, check: bool, commit: string?) is
         write_line("index.json written")
     fi
 si
+
+// a problem for each solved entry that names no slug
+without_slug(ledger: LEDGER) -> Collections.Iterable[string] =>
+    ledger.in_state("solved")
+        |> filter(e => !e.slug?)
+        |> map(e => "{e.title}: its ledger entry is solved but has no slug")
 
 // the wiki's published pages this ledger cannot claim: an entry in another state than
 // published, or none at all. the category says a page has a ghul section, not which ledger
@@ -850,6 +862,11 @@ self_test() is
 
         check_that("a run over the solved tasks leaves out one marked publish: false", slugs_of(to_publish(held, LIST[string]())) =~ "open")
         check_that("a run naming a task marked publish: false leaves it out", slugs_of(to_publish(held, LIST[string](["kept", "open"]))) =~ "open")
+
+        IO.File.write_all_text(IO.Path.combine(ledger_directory, "bare.json"), "{{\"title\": \"Bare\", \"state\": \"solved\"}}")
+        IO.File.write_all_text(IO.Path.combine(ledger_directory, "refused.json"), "{{\"title\": \"Refused\", \"state\": \"rejected\"}}")
+
+        check_that("a solved entry without a slug is a problem, and a rejected one is not", (without_slug(LEDGER(ledger_directory)) |> join("; ")) =~ "Bare: its ledger entry is solved but has no slug")
 
         held.save()
 
