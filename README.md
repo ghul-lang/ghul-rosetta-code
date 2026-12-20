@@ -153,9 +153,9 @@ repository, and linked with the `ghul-llvm` on the `PATH` or named by `GHUL_LLVM
 dotnet ghul-test --config llvm $(scripts/llvm-tasks.sh)
 ```
 
-`scripts/llvm-tasks.sh` lists every program `llvm-exempt.txt` doesn't, `--others` the ones it
-does, and `--check` fails on a line that names no program. No CI job in this repository builds
-for llvm, so a line comes out when its program is seen to pass. What keeps the others off llvm is
+`scripts/llvm-tasks.sh` lists every program `llvm-exempt.txt` doesn't, `--others` the ones it does,
+and `--check` fails on a line that names no program. CI builds a small sample of these programs for
+llvm, so remove a line when you have seen its program pass. What keeps the others off llvm is
 tracked on [ghul-lang/ghul#3454](https://github.com/ghul-lang/ghul/issues/3454).
 
 ## pictures
