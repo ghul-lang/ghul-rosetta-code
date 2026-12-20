@@ -270,14 +270,10 @@ jobs:
             exit 0
         fi
 
+        PACKAGES=$(scripts/debian-packages.sh $PROGRAMS)
+
         sudo apt-get update
-        # What each program's manifest says Debian installs. libx11-6, libegl1
-        # and libgles2 are ghul-gui's, and libsqlite3-0 is ghul-sqlite's.
-        sudo apt-get install -y libx11-6 libegl1 libgles2 libsqlite3-0 $(
-            for program in $PROGRAMS ; do
-                jq -r '.llvm.native // {} | .[].install.debian // empty' "$program/ghul-project.json"
-            done | tr ' ' '\n' | sort -u
-        )
+        sudo apt-get install -y $PACKAGES
 
         curl -fsSL --retry 5 https://raw.githubusercontent.com/ghul-lang/ghul-cli/main/install.sh | sh
         export PATH="$HOME/.local/bin:$PATH"
@@ -361,7 +357,9 @@ jobs:
         else
             ghul install llvm
             apt-get update
-            apt-get install -y libx11-6 libegl1 libgles2
+            apt-get install -y jq
+            PACKAGES=$(scripts/debian-packages.sh $(scripts/fetch-check.sh --target llvm --list))
+            apt-get install -y $PACKAGES
         fi
 
     - name: Fetch and test a sample of solutions
