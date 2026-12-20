@@ -34,7 +34,7 @@ GHUL.md covers the language that ordinary programs use. Seven further files cove
 | [docs/async.md](https://github.com/ghul-lang/ghul/blob/main/docs/async.md) | the awaiter pattern, task-like return types and their builders, asynchronous function literals | you are writing a coroutine library or a custom task type |
 | [docs/sessions.md](https://github.com/ghul-lang/ghul/blob/main/docs/sessions.md) | `--submission`, `--cells`, `--session` and `--cell-link`, and the checks each one adds | you are working on the REPL, a notebook kernel or the playground |
 | [docs/dotnet.md](https://github.com/ghul-lang/ghul/blob/main/docs/dotnet.md) | the core type names, attributes and pragmas (`@intrinsic`, `@trusted_store_free()`, `@widening()`, `@widen_operands()`, `@widened_form()`, `@finalizer()`, `@reassociate()`), `DllImport`, `StructLayout`, `IL.name`, operators declared by .NET types | you are calling .NET libraries beyond the common cases |
-| [docs/targets.md](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md) | what each target supports, conditional compilation, what differs on wasm, `@extern` on each target, the llvm options | you are building for WebAssembly or native executables |
+| [docs/targets.md](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md) | what each target supports, conditional compilation, what differs on wasm, `@extern` on each target, `@export` and objects for C, the llvm options | you are building for WebAssembly or native executables |
 | [docs/details.md](https://github.com/ghul-lang/ghul/blob/main/docs/details.md) | access policy flags, file-level pragmas, doc comment rules, `cast` target inference, synthesised equality and `@equality()`, `@Flags()` operators, `partial` and `impl` blocks, `@precedence`, `Displayable` | you need a specific rule |
 
 ## naming conventions
@@ -485,16 +485,20 @@ The slice is an `E[]` that reads the source. The slice doesn't copy the source, 
 
 The from-the-end operators build a `Ghul.IndexRange`. A `Ghul.IndexRange` has endpoints that only have values relative to a length, so you can't iterate a `Ghul.IndexRange`. You can iterate `..` and `::`. `for i in 1..<1 do` is an error.
 
-A **two-dimensional array** of `E` is written `E[,]`, and a three-dimensional one `E[,,]`. Higher ranks are an error. `E[,]` is `Collections.Matrix2[E]`, a list of its rows, and `E[,,]` is `Collections.Matrix3[E]`, a list of its planes. Diagnostics, hover and inlays show `E[,]` and `E[,,]`. Both are read-only and covariant:
+A **two-dimensional array** of `E` is written `E[,]`, and a three-dimensional one `E[,,]`. Each further comma adds a dimension, up to seven: `E[,,,,,,]`. More than seven is an error. `E[,]` is `Collections.Matrix2[E]`, a list of its rows, `E[,,]` is `Collections.Matrix3[E]`, a list of its planes, and `E[,,,]` to `E[,,,,,,]` are `Collections.Matrix4[E]` to `Collections.Matrix7[E]`, each a list of its parts along the first dimension. Diagnostics, hover and inlays show the bracket spelling. All of them are read-only and covariant:
 
-- `m[i, j]` (or `c[p, i, j]`) reads one element, and `m[i]` is row `i` as an `E[]`.
-- `count` is the number of rows (or planes), and iterating gives the rows (or planes).
-- `lengths` is the extents as a tuple, `(rows, columns)` or `(planes, rows, columns)`.
-- `elements` is every element, row by row.
+- `m[i, j]` (or `c[p, i, j]`, with one index for each dimension) reads one element. `m[i]` is row `i` as an `E[]`, and at a higher rank it is part `i`, an array of one dimension fewer. Rows and parts are views, not copies.
+- `count` is the number of rows (or planes, or parts), and iterating gives the rows (or planes, or parts).
+- `lengths` is the extents as a tuple, `(rows, columns)` or `(planes, rows, columns)`, and above three dimensions a tuple of unnamed `int`s. `extents` is the same as a list, and `rank` is the number of dimensions.
+- `elements` is every element, with the last index varying fastest: row by row.
+- An index out of range throws, and above three dimensions the message names the dimension, numbered from 0.
 - On an `E[,]`, `columns` is the list of its columns, and `transpose` is the `E[,]` with rows and columns swapped, so `m.transpose[j, i]` is `m[i, j]`. Both are read-only views, not copies, so they show later changes to a `MATRIX`; `ARRAY_2(m.transpose)` makes a copy.
+- On an `E[,]`, `m.minor(i, j)` is the `E[,]` without row `i` and column `j`, also a read-only view.
 - `=~` compares element by element, and is true only for equal extents.
 
-A **matrix literal** writes an `E[,]` directly: inside one pair of brackets, `;` ends a row, so `[1, 2; 3, 4]` is a 2 by 2 `int[,]` without any annotation around it. The compiler joins its element type from its elements, as it does for a list literal, or takes it from an `E[,]` expected of it. You can also name the element type with `[...]: E`. The rows must all have the same length, and an empty row is an error. A `;` can end the last row, and a literal written over several lines usually puts one row on each:
+A **matrix literal** writes an `E[,]` directly: inside one pair of brackets, `;` ends a row, so `[1, 2; 3, 4]` is a 2 by 2 `int[,]` without any annotation around it. The compiler joins its element type from its elements, as it does for a list literal, or takes it from an array of the same number of dimensions expected of it. You can also name the element type with `[...]: E`. The rows must all have the same length, and an empty row is an error. A `;` can end the last row, and a literal written over several lines usually puts one row on each.
+
+A run of `;` between rows writes an array of more dimensions: `;;` ends a plane, so `[1, 2; 3, 4;; 5, 6; 7, 8]` is a 2 by 2 by 2 `int[,,]`. `;;;` ends a three-dimensional part, and so on up to seven dimensions; a run of seven `;` is an error. The longest run in the literal sets its number of dimensions, and `; ;` counts the same as `;;`. Every plane, and every part of more dimensions, must have the same shape as the first:
 
 ```ghul
 let a = [1, 2; 3, 4]             // int[,]
@@ -503,11 +507,17 @@ let rotation = [
     0, -1;
     1, 0
 ]
+let cube = [                      // int[,,], 2 by 2 by 2
+    1, 2;
+    3, 4;;
+    5, 6;
+    7, 8
+]
 ```
 
-A `;` inside a paren block, an `if`, or a function literal's `is ... si` body belongs to it, not to the matrix, so `[(let q = 1; q + 1), 2; 3, 4]` is 2 by 2. A function literal written with `=>` ends at the `;`, so `[(x: int) => x + 1; (x: int) => x]` is a column of two functions. A matrix literal doesn't have a three-dimensional form, and it can't be a `when` value.
+A `;` inside a paren block, an `if`, or a function literal's `is ... si` body belongs to it, not to the matrix, so `[(let q = 1; q + 1), 2; 3, 4]` is 2 by 2. A function literal written with `=>` ends at the `;`, so `[(x: int) => x + 1; (x: int) => x]` is a column of two functions. A matrix literal can't be a `when` value.
 
-A nested array literal of rows also builds an `E[,]` where one is expected: from an annotation, a return type or a parameter. A literal of planes builds an `E[,,]` in the same way. Rows written as literals must all have the same length, and planes the same shape, and if they don't, the literal is an error. If an `E[,]` isn't expected, a literal is an array of arrays, as before:
+A nested array literal of rows also builds an `E[,]` where one is expected: from an annotation, a return type or a parameter. A literal of planes builds an `E[,,]` in the same way, and a literal nested deeper builds an array of up to seven dimensions. Rows written as literals must all have the same length, and planes the same shape, and if they don't, the literal is an error. If an `E[,]` isn't expected, a literal is an array of arrays, as before:
 
 ```ghul
 let m: int[,] = [[1, 2, 3], [4, 5, 6]]
@@ -520,19 +530,20 @@ m.columns[2]     // [3, 6]
 m.transpose      // [[1, 4], [2, 5], [3, 6]]
 ```
 
-`MATRIX(...)` builds a mutable two- or three-dimensional array, which `m[i, j] = v` assigns to. It takes the rows or planes to copy, or a source and the extents to fill row by row from it, reading only as many elements as it needs: `MATRIX([[1, 2], [3, 4]])`, `MATRIX([[[1, 2]], [[3, 4]]])`, `repeat('.') |> MATRIX(5, 4)` and `from(1) |> MATRIX(2, 3, 4)`. `MATRIX` throws if the rows of a rows or planes argument aren't all one length, or if a source has too few elements. The read-only `Collections.ARRAY_2` and `Collections.ARRAY_3` that literals build take the same arguments: `ARRAY_2(rows)`, `ARRAY_2(source, r, c)`, `ARRAY_3(planes)` and `ARRAY_3(source, p, r, c)`, with the pipe form `repeat(0) |> ARRAY_2(3, 3)`. A .NET multidimensional array is a different type, and you can't use it from ghūl (see [.NET interop](#net-interop)).
+`MATRIX(...)` builds a mutable two- or three-dimensional array, which `m[i, j] = v` assigns to. It takes the rows or planes to copy, or a source and the extents to fill row by row from it, reading only as many elements as it needs: `MATRIX([[1, 2], [3, 4]])`, `MATRIX([[[1, 2]], [[3, 4]]])`, `repeat('.') |> MATRIX(5, 4)` and `from(1) |> MATRIX(2, 3, 4)`. `MATRIX` throws if the rows of a rows or planes argument aren't all one length, or if a source has too few elements. The read-only `Collections.ARRAY_2` and `Collections.ARRAY_3` that literals build take the same arguments: `ARRAY_2(rows)`, `ARRAY_2(source, r, c)`, `ARRAY_3(planes)` and `ARRAY_3(source, p, r, c)`, with the pipe form `repeat(0) |> ARRAY_2(3, 3)`. Each also takes a function of the indices in place of a source: `((r, c) => r * c) |> ARRAY_2(9, 9)` and `((p, r, c) => p + r + c) |> MATRIX(2, 3, 4)`. Arrays of four to seven dimensions are built in the same way, from a source or from a function of their indices: `repeat(0) |> MATRIX(5, 4, 3, 2)` and `((a, b, c, d) => a + d) |> ARRAY_4(5, 4, 3, 2)`. `ARRAY_4` to `ARRAY_7` also copy nested lists, `ARRAY_4(parts)`, and so does `MATRIX_4(parts)` to `MATRIX_7(parts)`. On a two-dimensional `MATRIX`, `m[i] = row` replaces row `i`, which must have one element for each column, and `m.swap_rows(i, j)` exchanges two rows. A .NET multidimensional array is a different type, and you can't use it from ghūl (see [.NET interop](#net-interop)).
 
 `VECTOR(...)` builds a `Collections.VECTOR[E]`, a mutable list of fixed length that `v[i] = x` assigns to. It takes a sequence to copy, or a source and a length to read that many elements from: `VECTOR([1, 2, 3])` and `repeat(false) |> VECTOR(100)`. `VECTOR` throws if the length is negative or the source has too few elements. It is an `E[]`, so it reads, counts and iterates like any list, and `Ghul.LinearAlgebra` takes it as a vector. Use it only if you assign to a fixed-length table by index, and use a `LIST` otherwise.
 
 **Linear algebra** is in `Ghul.LinearAlgebra`, which `use default` doesn't import. With `use Ghul.LinearAlgebra`, an `E[]` is a vector and an `E[,]` a matrix, for any numeric `E`. The operators are:
 
-- `+`, `-` and `⊙` (the element-wise product) between two vectors or two matrices of the same shape, and unary `-`.
+- `+`, `-`, `⊙` (the element-wise product) and `/` (element by element) between two vectors or two matrices of the same shape, and unary `-`.
+- `+` and `-` between a matrix and a scalar of the element type, with the scalar on either side, apply to each element.
 - `*` and `/` by a scalar of the element type, with the scalar on either side of `*`; `/` divides as the element type does, so an integer matrix's elements are truncated.
 - `*` between two matrices is the matrix product, and between a matrix and a vector treats the vector as a column (`m * v`) or a row (`v * m`).
 - `⋅` is the dot product of two vectors. `⊗` is the outer product of two vectors, and the Kronecker product of two matrices.
 - `×` is the cross product of two vectors of three elements.
 - Each product also has a name, for code typed without the symbols and for pipes: `dot(a, b)`, `cross(a, b)`, `outer(a, b)`, `kronecker(m, n)` and `hadamard(a, b)` (vectors or matrices), so `u |> dot(v)` is `u ⋅ v`. Each compiles to the same code as its symbol.
-- `m ** n` raises a square matrix to an `int` power, and `m ** 0` is the identity.
+- `m ** n` raises a square matrix to an `int` power, and `m ** 0` is the identity. `hadamard_power(a, n)` raises each element of a vector or matrix to a non-negative `int` power instead.
 
 `identity[E](n)` is the `n` by `n` identity, and takes its element type from the context if there is one: `let i: double[,] = identity(3)`. `norm(v)` is the length of a `double` or `single` vector. `trace(m)` and `determinant(m)` work for any numeric element type; `determinant` is exact for the integer types. `inverse(m)`, `solve(m, v)` and `solve(m, b)` (with a right-hand side to each column of `b`) work over `double` and `single`, and on .NET over `decimal` and `complex` too. Each result is a new array or two-dimensional array. These functions throw `ArgumentException` with both shapes in the message if the operands' shapes don't fit, if a matrix isn't square where a square one is needed, or if a matrix is singular. The order in which a dot product or a matrix product sums its terms isn't specified, so a floating-point result can differ in its last places between targets.
 
@@ -619,7 +630,7 @@ let (a, (bb = b, cc = d), d) = triple;   // outer positional, middle by-name
 
 In a refutable context (`if let`, or a `case` `when` pattern), a literal on the left of `=` is a test for equality, not a new variable. `("Alice" = name, a = age)` matches when `source.name` is equal to `"Alice"`, and assigns `source.age` to `a`. The rule is the same everywhere: the left of `=` is what to do with the value (assign it to a new local, or compare it with a literal), and the right of `=` names the member to read.
 
-Postfix `!` on a `T ref` dereferences it: `p!` reads the value, and `p! = v` writes the value. On a `T?`, postfix `!` asserts that the value is present and returns the value (see [optional types](#optional-types)). The parser produces the same node for both, and the compiler uses the operand type to choose the meaning. Outside a `deconstruct` body, you rarely need the dereference form: ghūl code usually takes a `ref` only to pass it to a .NET method that follows the try pattern.
+Postfix `!` on a `T ref` or a `T ptr` dereferences it: `p!` reads the value, and `p! = v` writes the value. On a `T?`, postfix `!` asserts that the value is present and returns the value (see [optional types](#optional-types)). The parser produces the same node for both, and the compiler uses the operand type to choose the meaning. Outside a `deconstruct` body, you rarely need the dereference form: ghūl code usually takes a `ref` only to pass it to a .NET method that follows the try pattern.
 
 A `ref` refers to a local or a field. A `ref` to an element read through an indexer, such as `xs[i] ref` or `m[i, j] ref`, is an error, whatever the collection: an indexer gives a copy, and an array's elements are read-only.
 
@@ -641,6 +652,8 @@ si
 ```
 
 A method's signature is fully explicit, and so is a named function's in a file with a namespace block. Every argument has a written type. The return type is written after `->`; a function without `->` returns `void`. In a file without a namespace declaration, or with a whole-file namespace, the compiler infers any types that a function leaves out of its signature (see [namespaces and `use`](#namespaces-and-use)).
+
+You can declare a global function, a static method, a struct method or a constructor without a body, such as `total(xs: int[]) -> int;`. Such a function is a placeholder: calling it throws `Ghul.NotImplementedException`, with the function's name as the message. A class method without a body is [abstract](#classes) instead. A function marked `@extern` is [a call into foreign code](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#foreign-functions).
 
 A block body returns its value with an explicit `return`, or by ending with an expression. In a non-void body, the final statement is the function's return value on the fall-through path when its type is assignable to the declared return type. This holds with or without a `;` after the statement. An expression, an `if` or `case` expression, and a parenthesised block can each be this final value, the *tail*.
 
@@ -908,7 +921,7 @@ si
 
 The two modifiers are independent. `open` controls who can extend the class. `abstract` controls whether the class can be instantiated. A class can have both (`class Animal abstract open is ... si` is an abstract base that other assemblies can extend), either, or neither.
 
-A method without a body, such as `foo();` or `foo() -> int;` without `is … si`, is **abstract**. It is a contract that a subclass must implement. It is not a method that does nothing. A class that declares an abstract method is abstract too. So constructing that class is an error, exactly as if its header had `abstract`. A concrete subclass that does not implement the method is an error, and the error names the method and the class that declares it. This rule does not apply to property accessors, `init` or static methods. A write-only property has a synthesised getter without a body. The accessors of a property read and write its backing field, and do not declare anything.
+A method without a body, such as `foo();` or `foo() -> int;` without `is … si`, is **abstract**. It is a contract that a subclass must implement. It is not a method that does nothing. A class that declares an abstract method is abstract too. So constructing that class is an error, exactly as if its header had `abstract`. A concrete subclass that does not implement the method is an error, and the error names the method and the class that declares it. This rule does not apply to property accessors, `init` or static methods. An `init` or a static method without a body is a placeholder that throws when you call it (see [functions](#functions)). A write-only property has a synthesised getter without a body. The accessors of a property read and write its backing field, and do not declare anything.
 
 The rule applies whether or not a trait implemented by the class supplies a default for the member. A class that declares the member again with no body removes the trait's default. The class is then abstract, its subclasses must implement the member, and `super` cannot reach the member, because no class in the chain implements it. To use the trait's default in a class, don't declare the member in that class.
 
@@ -1575,6 +1588,10 @@ write_line(pet.bark());   // pet is DOG here
 - A value type gives that type's default value.
 - A type parameter can be either a reference type or a value type, so the cast cannot check it. Inside a generic, `cast T(x)` can still put an absent value in a non-optional variable.
 
+On .NET and llvm, `cast` also converts between an address and a pointer. `cast int ptr(w)` makes an `int ptr` from a `word` or a `uword`, `cast ubyte ptr(p)` makes a pointer to another element type, and `cast word(p)` gives the address back. The cast changes the type and leaves the address as it is. Postfix `!` reads and writes through a pointer as it does through a `T ref`: `p!` reads the value at the address, and `p! = v` writes it. The compiler can't check that a pointer is valid, so it reports an `unsafe-pointer` warning at each cast that makes a pointer, and at each read or write through one. Suppress it with `@suppress("unsafe-pointer")` on the declaration that relies on the pointer. You can compare two pointers with `==` and `!=`, and order them by address with `<`, `<=`, `>`, `>=` and `<>`. `p + n` and `p - n` move a pointer by `n` elements, where `n` is a `word`, so `(p + 2w)!` reads the third element; an `int` doesn't widen to a `word`, so write `p + word(i)` for an `int` count. `p - q` gives the number of elements between two pointers, as a `word`. `int ptr(w)` isn't an expression, so always write the cast. The wasm target doesn't have pointer types.
+
+On .NET and llvm, you can also cast an address to a function type, to call the machine code there: `let add = cast (ubyte, ubyte) -> ubyte(w)` makes a function from a `word`, a `uword` or a pointer, and `add(7ub, 12ub)` calls it with the C calling convention. Each parameter and the result must be a number, a `word`, a `uword` or a pointer, and the result can also be `void`. The compiler can't check that the code at the address takes those arguments, so it reports an `unsafe-pointer` warning at the cast.
+
 `if let` combines a cast and a presence test in the `if` condition. The condition is a `let`. The then-branch runs only when the value is present. The new variable is narrowed, and in scope, only in the then-branch. A type on the variable makes the condition a type test. `elif let` adds further tests:
 
 ```ghul
@@ -2160,6 +2177,33 @@ await client.send_line("hello")!
 write_line("{await client.receive_line()!}")   // hello
 ```
 
+### signals and processor time
+
+`Process.next_signal(signal)` waits for a signal sent to the program: `INTERRUPT`, which Ctrl-C sends at a terminal, `TERMINATE` or `HANG_UP`. It gives a `Concurrency.Future` of a `Result`, whose value is the signal. From the first call for a signal, that signal no longer ends the program. If one arrives while no call is waiting, the next call returns it straight away.
+
+```ghul
+use default
+use Process.Signal
+
+tick() -> Concurrency.Future is
+    do
+        write_line("working")
+        await Concurrency.sleep(1000)
+    od
+si
+
+Concurrency.detach(tick())
+
+await Process.next_signal(Signal.INTERRUPT)!
+write_line("stopping")
+```
+
+On the `wasm` target, you need Node 24 or later to handle signals, and a signal arrives only while the program is waiting for something. In a browser, `next_signal` fails with `IO.Error.UNSUPPORTED`. To send a signal to your own program, get its process number from `Process.id()`.
+
+`Process.processor_time()` is the processor time the program has used so far, over all its threads, as a `Time.TimeSpan`. Subtract two readings to time a piece of work without counting the time the program spent waiting.
+
+You need `ghul.runtime` 63.12 or later for `next_signal`, `id` and `processor_time`.
+
 ### generators
 
 A function that returns `T{}` (an `Iterable[T]`) and contains `yield` is a *generator*. Each `yield` gives the next element to the consumer and suspends the function. The function resumes at the same point when the consumer asks for another element. The generator produces its elements lazily, so it can produce an unbounded sequence.
@@ -2716,4 +2760,4 @@ See <https://ghul.dev/webassembly.html>.
 
 The wasm and llvm targets both behave like a .NET program configured for invariant globalization (`System.Globalization.Invariant`). Strings compare and sort by code unit, and numbers and dates have the same format on every machine. To get the same behaviour in a .NET program, set `<InvariantGlobalization>true</InvariantGlobalization>` in its project.
 
-*More detail on this section: [compilation targets](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#compilation-targets), [conditional compilation](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#conditional-compilation), [foreign functions](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#foreign-functions), [what differs on the wasm target](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#what-differs-on-the-wasm-target).*
+*More detail on this section: [compilation targets](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#compilation-targets), [conditional compilation](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#conditional-compilation), [foreign functions](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#foreign-functions), [functions C calls](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#functions-c-calls), [what differs on the wasm target](https://github.com/ghul-lang/ghul/blob/main/docs/targets.md#what-differs-on-the-wasm-target).*
