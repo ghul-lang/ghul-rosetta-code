@@ -1,0 +1,40 @@
+use default
+use Ghul.Interop
+
+// This is query.c, compiled with cc -c query.c and linked with the program.
+// main.c is the task's program.
+//
+//     #define main run
+//     #include "main.c"
+//
+//     static int (*query)(char *, size_t *);
+//
+//     void set_query(int (*function)(char *, size_t *)) {
+//         query = function;
+//     }
+//
+//     int Query(char *Data, size_t *Length) {
+//         return query(Data, Length);
+//     }
+
+@extern("", "set_query")
+set_query(function: (word, word) -> int)
+
+@extern("", "run")
+run(argc: int, argv: word) -> int
+
+query(data: word, length: word) -> int is
+    let text = Text.Encoding.utf8.get_bytes("Here am I")
+
+    if word(text.count) > read[word](length, 0) then
+        return 0
+    fi
+
+    copy_bytes(text, data)
+    write(length, 0, word(text.count))
+
+    1
+si
+
+set_query(query)
+run(0, 0w)
