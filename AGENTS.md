@@ -934,7 +934,8 @@ compiles it, `[["cc", "-c", "query.c"]]`, which `ghul` runs before every build.
 
 Where the C program has the `main` and calls ghūl, the project's `kind` is `object` and each function C
 calls has `@export`. The `post-build` command links the C with `out/llvm/<name>.o` and writes the
-program to `out/llvm/<name>`, which is the file ghul-test runs. See
+program to `out/llvm/<name>`, which is the file ghul-test runs. Name that file in `runs` as well, so
+`ghul run` and `ghul test` run it. See
 `use-another-language-to-call-a-function`.
 
 Either way, list the C files in `playground-files`, so `ghul rosetta` fetches them. Show C of your own

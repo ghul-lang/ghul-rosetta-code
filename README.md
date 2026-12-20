@@ -416,7 +416,8 @@ the diagnostic options every task is built with, read from `Directory.Build.prop
 `ghul-project.json`'s `diagnostics` section is: `suppress`, `warn-as-error`, `warn` and
 `warn-as-hint`, each a list of diagnostic names. A part that has a `ghul-project.json` also has
 that file's `dependencies`, without ghul-runtime, its `llvm` section, and its `pre-build` and
-`post-build` commands, and its `kind` where that is `object`. A part built from more than its `source` has `extra_sources`, the paths of its
+`post-build` commands. One that builds an object for a C program to link also has its `kind` and
+`runs`. A part built from more than its `source` has `extra_sources`, the paths of its
 other ghūl files, again with a symbolic link followed. A `stand-in.ghul` isn't one, because only the
 test builds it.
 

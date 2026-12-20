@@ -369,13 +369,18 @@ namespace Rosetta is
 
         // What `ghul rosetta` can't work out for itself from a
         // ghul-project.json: whether it builds an object rather than a
-        // program, the libraries other than ghul-runtime, which every project
-        // has, the llvm settings, and the commands a build runs.
+        // program, the program its commands link from that, the libraries
+        // other than ghul-runtime, which every project has, the llvm
+        // settings, and the commands a build runs.
         write_manifest(writer: Utf8JsonWriter, manifest: JsonElement) is
             let section: JsonElement mut
 
             if string_property(manifest, "kind") =~ "object" then
                 writer.write_string("kind", "object")
+            fi
+
+            if let runs = string_property(manifest, "runs") then
+                writer.write_string("runs", runs)
             fi
 
             if manifest.try_get_property("dependencies", section ref) then
