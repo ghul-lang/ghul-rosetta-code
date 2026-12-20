@@ -38,8 +38,7 @@ write_line("{inventory.select("//item[1]")! |> first()}")
 
 write_line("prices:")
 
-inventory.select("//price")!
-    |> each(price => write_line("  {price.text}"))
+inventory.select("//price")! |> each(price => write_line("  {price.text}"))
 
 let names = inventory.select("//name")! |> map(name => name.text) |> list()
 

@@ -3,13 +3,15 @@ use Xml
 
 seconds(text: string) -> double => double.parse(text.trim_end(['s']))
 
+numbers(text: string) -> double{} => text |> words() |> map(double.parse(*))
+
 blend(animation: Element, time: double) -> string =>
     let
         begin = seconds(animation.attribute("begin")!),
         duration = seconds(animation.attribute("dur")!),
         progress = max(0.0, min(1.0, (time - begin) / duration)),
-        from_values = animation.attribute("from")! |> words() |> map(double.parse(*)),
-        to_values = animation.attribute("to")! |> words() |> map(double.parse(*))
+        from_values = numbers(animation.attribute("from")!),
+        to_values = numbers(animation.attribute("to")!)
     in
         zip(from_values, to_values)
             |> map((start, finish) => start + (finish - start) * progress)
@@ -20,7 +22,9 @@ frame(source: Document, time: double) -> Document is
     let copy = source.copy()
 
     for animation in copy.root.descendants("animate") do
-        animation.parent!.set_attribute(animation.attribute("attributeName")!, blend(animation, time))
+        let name = animation.attribute("attributeName")!
+
+        animation.parent!.set_attribute(name, blend(animation, time))
         animation.remove()
     od
 

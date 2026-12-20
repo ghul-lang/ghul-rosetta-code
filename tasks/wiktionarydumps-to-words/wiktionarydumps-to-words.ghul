@@ -11,7 +11,10 @@ words_in(dump: string, language: string) -> string{} is
     for page in elements_in_file(dump, "page") do
         let text = page.element("revision")?.element("text")?.text ?? ""
 
-        if page.element("ns")?.text =~ "0" /\ text.split(['\n']) |> any(line => line.trim() =~ heading) then
+        if
+            page.element("ns")?.text =~ "0" /\
+            text.split(['\n']) |> any(line => line.trim() =~ heading)
+        then
             yield page.element("title")!.text
         fi
     od
