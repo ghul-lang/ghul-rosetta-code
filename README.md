@@ -257,8 +257,9 @@ itself. It lets a program send HTTP requests to Rosetta Code and httpbin.org.
 What it cannot do is open any other network connection, start another process,
 or end with `Environment.exit`, and it runs heavy computation tens of times
 slower than the same program runs natively. A program that needs one of those,
-or takes minutes there, carries a `playground-unsupported` file beside its
-source, holding one line saying why:
+takes minutes there, or sends a web site more than a few dozen requests
+carries a `playground-unsupported` file beside its source, holding one line
+saying why:
 
 ```
 tasks/execute-a-system-command/
