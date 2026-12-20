@@ -1,5 +1,5 @@
 use default
-use System.Xml.Linq
+use Xml
 
 let source =
     "<Students>"
@@ -13,8 +13,5 @@ let source =
     "Name=\"&#x00C9;mily\" />"
     "</Students>"
 
-let student = XName.get("Student")
-let name = XName.get("Name")
-
-XDocument.parse(source).root!.elements(student)
-    |> each(element => write_line(element.attribute(name)!.value))
+parse(source)!.root.elements("Student")
+    |> each(student => write_line(student.attribute("Name")!))
