@@ -1,3 +1,13 @@
 use default
 
-write_line(System.Net.Dns.get_host_name())
+@extern("libc", "gethostname")
+get_host_name(buffer: ARRAY[ubyte], size: word) -> int
+
+let buffer = repeat(0ub, 256) |> ARRAY()
+
+get_host_name(buffer, word(buffer.count))
+
+// The name ends at the first zero byte.
+let name = buffer |> take_while(* != 0ub) |> ARRAY()
+
+write_line(Text.Encoding.utf8.get_string(name))

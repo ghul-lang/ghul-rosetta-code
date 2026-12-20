@@ -1,3 +1,4 @@
+@@rtti()
 use default
 use Ghul.Reflection.BindingFlags
 
@@ -30,7 +31,7 @@ let declared =
         |> map(m =>
             let parameters =
                 m.get_parameters()
-                    |> map(p => "{p.parameter_type.name} {p.name}")
+                    |> map(p => "{p.name}: {p.parameter_type.name}")
                     |> join(", ")
             in
             "{m.name}({parameters}) -> {m.return_type.name}"
@@ -42,11 +43,3 @@ declared.sort((left: string, right: string) -> int =>
 )
 
 declared |> each(line => write_line(line))
-
-write_line("")
-write_line("inherited from object:")
-
-robot.get_type().get_methods(flags)
-    |> filter(m => m.declaring_type != robot.get_type())
-    |> map(m => m.name)
-    |> each(name => write_line("  {name}"))

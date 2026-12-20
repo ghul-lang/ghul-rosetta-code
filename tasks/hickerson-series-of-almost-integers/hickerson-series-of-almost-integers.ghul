@@ -1,20 +1,21 @@
 use default
 
-let ln2 = 0.6931471805599453094172321215m
+// The natural logarithm of 2, as a whole number of units of 10 ** -40.
+let scale = 10n ** 40
+let ln2 = 6931471805599453094172321214581765680755n
 
-hickerson(n) =>
-    let
-        factorial = 1::n |> reduce(1m, (f, k) => f * decimal(k)),
-        power = 1::n + 1 |> reduce(1m, (p, _) => p * ln2)
-    in
-        factorial / (2m * power)
+// h(n) to the nearest thousandth, as a whole number of thousandths.
+hickerson(n: int) -> bigint =>
+    let factorial = 1::n |> map(bigint(*)) |> product() in
+    (1000n * factorial * scale ** (n + 1) / ln2 ** (n + 1) + 1n) / 2n
 
-is_almost_integer(h) =>
-    let tenths = int((h - decimal.floor(h)) * 10m) in
-    tenths == 0 \/ tenths == 9
+is_almost_integer(thousandths: bigint) -> bool =>
+    let tenths = thousandths / 100n % 10n in
+    tenths =~ 0n \/ tenths =~ 9n
 
 for n in 1::17 do
     let h = hickerson(n)
+
     let verdict =
         if is_almost_integer(h) then
             "almost integer"
@@ -22,5 +23,5 @@ for n in 1::17 do
             "no"
         fi
 
-    write_line("h({n,2}) = {h,26:F3}  {verdict}")
+    write_line("h({n,2}) = {h / 1000n,22}.{h % 1000n:D3}  {verdict}")
 od

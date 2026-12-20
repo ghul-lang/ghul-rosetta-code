@@ -1,23 +1,77 @@
 use default
-use System.DirectoryServices.Protocols.AuthType
-use System.DirectoryServices.Protocols.LdapConnection
-use System.DirectoryServices.Protocols.LdapDirectoryIdentifier
-use System.DirectoryServices.Protocols.SearchRequest
-use System.DirectoryServices.Protocols.SearchResponse
-use System.DirectoryServices.Protocols.SearchScope
-use System.Net.NetworkCredential
 
-connect(
-    server: string,
-    port: int,
-    user: string,
-    password: string
-) -> LdapConnection is
-    let connection = LdapConnection(LdapDirectoryIdentifier(server, port))
+// The functions the program calls in OpenLDAP's client library. A
+// connection is a word because the program only passes it back.
+@extern("libldap.so.2", "ldap_initialize")
+initialize(connection: word ref, address: string) -> int
 
-    connection.auth_type = AuthType.BASIC
-    connection.session_options.protocol_version = 3
-    connection.bind(NetworkCredential(user, password))
+@extern("libldap.so.2", "ldap_set_option")
+set_option(connection: word, option: int, value: int ref) -> int
+
+@extern("libldap.so.2", "ldap_simple_bind_s")
+simple_bind(connection: word, user: string, password: string) -> int
+
+@extern("libldap.so.2", "ldap_search_ext_s")
+search(
+    connection: word,
+    base: string,
+    scope: int,
+    filter: string,
+    attributes: word,
+    names_only: int,
+    server_controls: word,
+    client_controls: word,
+    timeout: word,
+    size_limit: int,
+    reply: word ref
+) -> int
+
+@extern("libldap.so.2", "ldap_count_entries")
+count_entries(connection: word, reply: word) -> int
+
+@extern("libldap.so.2", "ldap_first_entry")
+first_entry(connection: word, reply: word) -> word
+
+@extern("libldap.so.2", "ldap_next_entry")
+next_entry(connection: word, entry: word) -> word
+
+@extern(
+    "libldap.so.2",
+    "ldap_get_dn",
+    result = "take",
+    free = "ldap_memfree"
+)
+entry_name(connection: word, entry: word) -> string?
+
+@extern("libldap.so.2", "ldap_get_values")
+get_values(connection: word, entry: word, attribute: string) -> word
+
+@extern("libldap.so.2", "ldap_value_free")
+free_values(values: word)
+
+@extern("libldap.so.2", "ldap_msgfree")
+free_reply(reply: word) -> int
+
+@extern("libldap.so.2", "ldap_unbind_s")
+disconnect(connection: word) -> int
+
+@extern("libldap.so.2", "ldap_err2string", result = "copy")
+error_text(code: int) -> string?
+
+check(code: int) is
+    if code != 0 then
+        throw Ghul.Exception(error_text(code)!)
+    fi
+si
+
+connect(address: string, user: string, password: string) -> word is
+    let protocol_version = 0x11
+    let version mut = 3
+    let connection mut = 0w
+
+    check(initialize(connection ref, address))
+    check(set_option(connection, protocol_version, version ref))
+    check(simple_bind(connection, user, password))
 
     return connection
 si
@@ -35,47 +89,63 @@ escaped(name: string) -> string =>
         )
         |> string()
 
+first_value(connection: word, entry: word, attribute: string) -> string? is
+    let values = get_values(connection, entry, attribute)
+
+    if values == 0w then
+        return null
+    fi
+
+    let value = Ghul.Interop.read_utf8(Ghul.Interop.read[word](values, 0))
+
+    free_values(values)
+
+    value
+si
+
 // Active Directory keeps the name a user logs in with in
 // sAMAccountName, and most other directories keep it in uid.
-find_user(connection: LdapConnection, base: string, name: string) is
+find_user(connection: word, base: string, name: string) is
     let wanted = escaped(name)
-    let request = SearchRequest(
-        base,
-        "(|(uid={wanted})(sAMAccountName={wanted}))",
-        SearchScope.SUBTREE,
-        ARRAY(["cn", "mail"])
-    )
+    let filter = "(|(uid={wanted})(sAMAccountName={wanted}))"
+    let whole_subtree = 2
+    let reply mut = 0w
 
-    if let reply: SearchResponse = connection.send_request(request) then
-        write_line("{name}: {reply.entries.count} found")
+    check(search(
+        connection, base, whole_subtree, filter, 0w, 0, 0w, 0w, 0w, 0,
+        reply ref
+    ))
 
-        for at in 0..reply.entries.count do
-            let entry = reply.entries[at]
+    write_line("{name}: {count_entries(connection, reply)} found")
 
-            write_line("  {entry.distinguished_name}")
+    let entry mut = first_entry(connection, reply)
 
-            for attribute in ["cn", "mail"] do
-                if entry.attributes.contains(attribute) then
-                    let value = entry.attributes[attribute][0]
+    while entry != 0w do
+        write_line("  {entry_name(connection, entry)!}")
 
-                    write_line("  {attribute}: {value}")
-                fi
-            od
+        for attribute in ["cn", "mail"] do
+            if let value = first_value(connection, entry, attribute) then
+                write_line("  {attribute}: {value}")
+            fi
         od
-    fi
+
+        entry = next_entry(connection, entry)
+    od
+
+    free_reply(reply)
 si
 
 // A public server for testing LDAP clients, which gives out this
 // password.
 let base = "dc=example,dc=com"
-let connection =
-    use connect(
-        "ldap.forumsys.com",
-        389,
-        "cn=read-only-admin,{base}",
-        "password"
-    )
+let connection = connect(
+    "ldap://ldap.forumsys.com",
+    "cn=read-only-admin,{base}",
+    "password"
+)
 
 for name in ["einstein", "nobody", "*"] do
     find_user(connection, base, name)
 od
+
+disconnect(connection)

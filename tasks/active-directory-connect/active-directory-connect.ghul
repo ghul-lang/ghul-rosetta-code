@@ -1,22 +1,38 @@
 use default
-use System.DirectoryServices.Protocols.AuthType
-use System.DirectoryServices.Protocols.LdapConnection
-use System.DirectoryServices.Protocols.LdapDirectoryIdentifier
-use System.Net.NetworkCredential
+
+// The functions the program calls in OpenLDAP's client library. A
+// connection is a word because the program only passes it back.
+@extern("libldap.so.2", "ldap_initialize")
+initialize(connection: word ref, address: string) -> int
+
+@extern("libldap.so.2", "ldap_set_option")
+set_option(connection: word, option: int, value: int ref) -> int
+
+@extern("libldap.so.2", "ldap_simple_bind_s")
+simple_bind(connection: word, user: string, password: string) -> int
+
+@extern("libldap.so.2", "ldap_unbind_s")
+disconnect(connection: word) -> int
+
+@extern("libldap.so.2", "ldap_err2string", result = "copy")
+error_text(code: int) -> string?
+
+check(code: int) is
+    if code != 0 then
+        throw Ghul.Exception(error_text(code)!)
+    fi
+si
 
 // A simple bind sends the password as it is, so a server that isn't for
-// testing wants TLS: session_options.secure_socket_layer, on port 636.
-connect(
-    server: string,
-    port: int,
-    user: string,
-    password: string
-) -> LdapConnection is
-    let connection = LdapConnection(LdapDirectoryIdentifier(server, port))
+// testing wants TLS: an address that starts with ldaps://.
+connect(address: string, user: string, password: string) -> word is
+    let protocol_version = 0x11
+    let version mut = 3
+    let connection mut = 0w
 
-    connection.auth_type = AuthType.BASIC
-    connection.session_options.protocol_version = 3
-    connection.bind(NetworkCredential(user, password))
+    check(initialize(connection ref, address))
+    check(set_option(connection, protocol_version, version ref))
+    check(simple_bind(connection, user, password))
 
     return connection
 si
@@ -24,6 +40,8 @@ si
 // A public server for testing LDAP clients, which gives out this
 // password.
 let user = "cn=read-only-admin,dc=example,dc=com"
-let connection = use connect("ldap.forumsys.com", 389, user, "password")
+let connection = connect("ldap://ldap.forumsys.com", user, "password")
 
 write_line("connected as {user}")
+
+disconnect(connection)

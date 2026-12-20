@@ -1,15 +1,20 @@
 use default
 
+@extern("libc", "symlink")
+create_symbolic_link(target: string, link: string) -> int
+
+// The path with every symbolic link in it followed.
+@extern("libc", "realpath", result = "take")
+real_path(path: string, buffer: word) -> string?
+
 backup_and_write(path: string, text: string) is
-    let full_path = IO.Path.get_full_path(path)
-    let target =
-        IO.File.resolve_link_target(full_path, true)?.full_name ?? full_path
+    let target = real_path(path, 0w)!
 
     IO.File.move(target, "{target}.backup")
     IO.File.write_all_text(target, text)
 si
 
-IO.File.create_symbolic_link("report.txt", "notes/report.txt")
+create_symbolic_link("notes/report.txt", "report.txt")
 
 backup_and_write("report.txt", "new text\n")
 

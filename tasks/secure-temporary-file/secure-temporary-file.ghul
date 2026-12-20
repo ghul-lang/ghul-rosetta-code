@@ -1,38 +1,32 @@
 use default
-use IO
+use Ghul.Result
 
-create_secure_temp_file(dir, prefix) is
-    let attempt mut = 0
+// mkstemp replaces the XXXXXX that ends the path with characters that make
+// the name unique, and creates the file and opens it in one step, so no
+// other program can create it first. Only its owner can read or write it.
+@extern("libc", "mkstemp", errno = -1)
+create_unique(path: ARRAY[ubyte]) -> Result[int, int]
 
-    let path =
-        do
-            let candidate = "{dir}/{prefix}{attempt}.tmp"
+@extern("libc", "close")
+close(file: int) -> int
 
-            try
-                let use _ = FileStream(
-                    candidate,
-                    FileMode.CREATE_NEW,
-                    FileAccess.WRITE
-                )
-                break candidate
-            catch e: IO.IOException
-                attempt = attempt + 1
-            yrt
-        od
+create_temporary_file(directory: string, prefix: string) -> string is
+    let template = "{directory}/{prefix}XXXXXX"
+    let path = Text.Encoding.utf8.get_bytes("{template}\u0000")
+    let file = create_unique(path)!
 
-    path!
+    close(file)
+
+    return Text.Encoding.utf8.get_string(path).trim_end(['\u0000'])
 si
 
-let dir = "tmp-secure"
+let first = create_temporary_file("/tmp", "session-")
+let second = create_temporary_file("/tmp", "session-")
 
-IO.Directory.create_directory(dir)
-IO.File.write_all_text("{dir}/session0.tmp", "")
+for path in [first, second] do
+    write_line("{path} exists: {IO.File.exists(path)}")
 
-let first = create_secure_temp_file(dir, "session")
-let second = create_secure_temp_file(dir, "session")
+    IO.File.delete(path)
+od
 
-write_line(IO.Path.get_file_name(first)!)
-write_line(IO.Path.get_file_name(second)!)
-write_line("{first =~ second}")
-
-IO.Directory.delete(dir, true)
+write_line("the names are different: {!(first =~ second)}")
