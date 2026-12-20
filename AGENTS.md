@@ -894,7 +894,7 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   usable only from its own file. A `.ghulproj` suppresses `top-level-statements-not-run`, since
   under the test the published file's top-level statements are not the entry. The `ghul-project.json`
   at the root does that for every task that has one of its own.
-- An HTTP or HTTPS client uses [ghul-http](https://github.com/ghul-lang/ghul-http), so the task has
+- An HTTP or HTTPS client uses [ghul-net](https://github.com/ghul-lang/ghul-net), so the task has
   a `ghul-project.json` and is built as a native executable only. Such a task takes its warning
   settings from the `ghul-project.json` at the root, so it doesn't write a `diagnostics` section. A
   change to the settings in `Directory.Build.props` goes in that file too.

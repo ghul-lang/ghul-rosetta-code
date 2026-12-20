@@ -1,5 +1,5 @@
 use default
-use Http
+use Net.Http
 
 // The task: fetch a URL and print what it holds.
 fetch(url: string) -> Concurrency.Future[string] => (await get(url))!.text
