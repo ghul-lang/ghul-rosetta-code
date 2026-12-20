@@ -20,52 +20,79 @@ trap 'rm -rf "$work"' EXIT
 top=$(cd "$(dirname "$0")/.." && pwd)
 cd "$work"
 
-manifests=()
+# Each entry is a root, a tab and a directory. The root is empty for a directory
+# on this machine, and otherwise the address of a release's files, with the
+# directory taken from the top of the repository.
+projects=()
 
 for directory in "$@" ; do
     case $directory in
-        /*) manifest=$directory/ghul-project.json ;;
-        *) manifest=$top/$directory/ghul-project.json ;;
+        /*) projects+=($'\t'"$directory") ;;
+        *) projects+=($'\t'"$top/$directory") ;;
     esac
-
-    if [ -f "$manifest" ] ; then
-        manifests+=("$manifest")
-    fi
 done
 
 declare -A seen=()
+declare -A releases=()
 packages=()
 
-while [ ${#manifests[@]} -gt 0 ] ; do
-    manifest=${manifests[0]}
-    manifests=("${manifests[@]:1}")
+while [ ${#projects[@]} -gt 0 ] ; do
+    project=${projects[0]}
+    projects=("${projects[@]:1}")
+
+    if [ -n "${seen[$project]:-}" ] ; then
+        continue
+    fi
+
+    seen[$project]=yes
+
+    root=${project%%$'\t'*}
+    directory=${project#*$'\t'}
+
+    if [ -n "$root" ] ; then
+        manifest="$work/${#seen[@]}.json"
+        curl -fsSL --retry 5 -o "$manifest" "$root${directory%/}/ghul-project.json"
+    else
+        manifest=$directory/ghul-project.json
+
+        if [ ! -f "$manifest" ] ; then
+            continue
+        fi
+    fi
 
     named=$(jq -r '.llvm.native // {} | .[].install.debian // empty' "$manifest")
     packages+=($named)
 
-    urls=$(jq -r '.dependencies // {} | .[].git // empty' "$manifest")
+    paths=$(jq -r '.dependencies // {} | .[].path // empty' "$manifest")
 
-    for url in $urls ; do
-        if [ -n "${seen[$url]:-}" ] ; then
+    while read -r path ; do
+        if [ -n "$path" ] ; then
+            projects+=("$root"$'\t'"$(realpath -m "$directory/$path")")
+        fi
+    done <<< "$paths"
+
+    libraries=$(jq -r '.dependencies // {} | .[] | select(.git) | [.git, .directory // "."] | @tsv' "$manifest")
+
+    while IFS=$'\t' read -r url subdirectory ; do
+        if [ -z "$url" ] ; then
             continue
         fi
 
-        seen[$url]=yes
+        if [ -z "${releases[$url]:-}" ] ; then
+            tags=$(git ls-remote --tags --refs "$url" 'v*')
+            tag=$(sed 's|.*refs/tags/||' <<< "$tags" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
 
-        tags=$(git ls-remote --tags --refs "$url" 'v*')
-        tag=$(sed 's|.*refs/tags/||' <<< "$tags" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            if [ -z "$tag" ] ; then
+                echo "debian-packages: $url has no release" >&2
+                exit 1
+            fi
 
-        if [ -z "$tag" ] ; then
-            echo "debian-packages: $url has no release" >&2
-            exit 1
+            echo "debian-packages: ${url##*/} $tag" >&2
+            releases[$url]=$tag
         fi
 
-        fetched="$work/${#seen[@]}.json"
-
-        curl -fsSL --retry 5 -o "$fetched" "${url/github.com/raw.githubusercontent.com}/$tag/ghul-project.json"
-        echo "debian-packages: ${url##*/} $tag" >&2
-        manifests+=("$fetched")
-    done
+        projects+=("${url/github.com/raw.githubusercontent.com}/${releases[$url]}"$'\t'"$(realpath -m "/$subdirectory")")
+    done <<< "$libraries"
 done
 
 if [ ${#packages[@]} -gt 0 ] ; then

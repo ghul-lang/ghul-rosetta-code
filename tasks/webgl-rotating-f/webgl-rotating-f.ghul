@@ -1,0 +1,100 @@
+use default
+use Ghul.LinearAlgebra
+use Gui
+
+VERTEX: string =>
+    "attribute vec3 position;"
+    "attribute vec3 color;"
+    "uniform mat4 view;"
+    "varying vec3 shade;"
+    "void main() {{"
+    "    gl_Position = view * vec4(position, 1.0);"
+    "    shade = color;"
+    "}}"
+
+FRAGMENT: string =>
+    "precision mediump float;"
+    "varying vec3 shade;"
+    "void main() {{ gl_FragColor = vec4(shade, 1.0); }}"
+
+// A color for each pair of opposite sides of a box.
+COLORS: double[][] => [[0.9, 0.5, 0.2], [0.3, 0.7, 0.4], [0.3, 0.4, 0.9]]
+
+// The two triangles on each of the six sides of a box, with the position
+// and the color of each corner.
+box(low: double[], high: double[]) -> double{} is
+    let ends = [low, high]
+
+    for axis in 0..3 do
+        for side in 0..2 do
+            for
+                (u, v) in [(0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)]
+            do
+                for i in 0..3 do
+                    yield ends[[side, u, v][(i - axis + 3) % 3]][i]
+                od
+
+                yield in COLORS[axis]
+            od
+        od
+    od
+si
+
+// The upright of the F and its two bars, around the origin.
+LETTER: double{} =>
+    box([-0.5, -0.75, -0.15], [-0.2, 0.75, 0.15]) ++
+    box([-0.2, 0.45, -0.15], [0.5, 0.75, 0.15]) ++
+    box([-0.2, -0.1, -0.15], [0.3, 0.2, 0.15])
+
+turn_y(angle: double) -> double[,] => [
+     cos(angle), 0.0, sin(angle), 0.0;
+            0.0, 1.0,        0.0, 0.0;
+    -sin(angle), 0.0, cos(angle), 0.0;
+            0.0, 0.0,        0.0, 1.0
+]
+
+turn_x(angle: double) -> double[,] => [
+    1.0,        0.0,         0.0, 0.0;
+    0.0, cos(angle), -sin(angle), 0.0;
+    0.0, sin(angle),  cos(angle), 0.0;
+    0.0,        0.0,         0.0, 1.0
+]
+
+// Looks from 3 units away, at what is between 1 and 5 units away.
+perspective: double[,] => [
+    2.5, 0.0,  0.0, 0.0;
+    0.0, 2.5,  0.0, 0.0;
+    0.0, 0.0, -1.5, 2.0;
+    0.0, 0.0, -1.0, 3.0
+]
+
+let window = use open_gl_window("WebGL rotating F", 400, 400)!
+let gl = window.gl
+let program = gl.create_program(VERTEX, FRAGMENT)
+let view = gl.uniform_location(program, "view")
+let letter = LETTER |> ARRAY()
+let buffer = gl.create_buffer(letter)
+
+gl.use_program(program)
+
+for (name, offset) in [("position", 0), ("color", 3)] do
+    let location = gl.attribute_location(program, name)
+
+    gl.vertex_attribute(location, buffer, 3, 6, offset)
+od
+
+gl.enable(Feature.DEPTH_TEST)
+gl.clear_color(1.0, 1.0, 1.0)
+
+let clock = Time.Stopwatch.start_new()
+
+do
+    let angle = double(clock.elapsed_milliseconds) / 1000.0
+
+    gl.uniform_matrix(view, perspective * turn_x(0.4) * turn_y(angle))
+    gl.clear()
+    gl.draw(DrawMode.TRIANGLES, 0, letter.count / 6)
+    window.show()
+
+    if window.next_event(15) =~ Event.CLOSE then break fi
+od

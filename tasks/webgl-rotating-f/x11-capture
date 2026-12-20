@@ -1,0 +1,16 @@
+image=f.png
+screen=400x400
+
+# One whole turn, which takes 2 pi seconds, in 40 pictures.
+scenario() {
+    start
+
+    local began i
+    began=$(date +%s%N)
+
+    for i in {0..39}; do
+        sleep "$(awk -v began="$began" -v now="$(date +%s%N)" -v i="$i" \
+            'BEGIN { left = i * 0.15708 - (now - began) / 1e9; print (left > 0 ? left : 0) }')"
+        frame 157
+    done
+}
