@@ -639,10 +639,24 @@ namespace Rosetta is
                 let target = IO.File.resolve_link_target(full, true)
                 let resolved = if let t = target then t.full_name else full fi
 
-                files.add((name = IO.Path.get_file_name(full) ?? line, path = relative(resolved)))
+                files.add((name = name_opened_by(directory, full), path = relative(resolved)))
             od
 
             return files
+        si
+
+        // The name the program opens a file by. A file in the program's own
+        // directory keeps the folders it is in, except `fixture/`, which the
+        // program is run in. A file from elsewhere in the repository is put
+        // beside the program.
+        name_opened_by(directory: string, full: string) -> string is
+            let name = IO.Path.get_relative_path(directory, full).replace('\\', '/')
+
+            if name.starts_with("../") then
+                return IO.Path.get_file_name(full) ?? name
+            fi
+
+            return if name.starts_with("fixture/") then name.substring("fixture/".length) else name fi
         si
 
         // The file's lines with surrounding space taken off and blank ones
