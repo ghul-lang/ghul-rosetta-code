@@ -1,2 +1,1 @@
-The ghūl program starts first. It gives `query` to C, then runs the task's
-program, whose `Query` is a C function that calls it.
+The ghūl source is built as an object file, which `cc` links with the task's program.
