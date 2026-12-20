@@ -20,7 +20,7 @@ serve(
             while let line = await connection.receive_line()! do
                 if line =~ "" then break fi
 
-                if line.starts_with("Content-Length: ") then
+                if line.to_lower().starts_with("content-length: ") then
                     length = int.parse(line.substring(16))
                 fi
             od

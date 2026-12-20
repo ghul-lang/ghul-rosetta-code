@@ -893,10 +893,15 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   usable only from its own file. A `.ghulproj` suppresses `top-level-statements-not-run`, since
   under the test the published file's top-level statements are not the entry. The `ghul-project.json`
   at the root does that for every task that has one of its own.
-- An HTTP or HTTPS client uses [ghul-net](https://github.com/ghul-lang/ghul-net), so the task has
-  a `ghul-project.json` and is built as a native executable only. Such a task takes its warning
-  settings from the `ghul-project.json` at the root, so it doesn't write a `diagnostics` section. A
-  change to the settings in `Directory.Build.props` goes in that file too.
+- An HTTP or HTTPS client uses [ghul-net](https://github.com/ghul-lang/ghul-net), so the task has a
+  `ghul-project.json`. The playground lets a program send requests only to the sites listed in
+  ghul-playground's `web/wwwroot/http-origins.js`: `https://rosettacode.org` and
+  `https://httpbin.org`. It doesn't follow redirects. For a program that reads one of those, list
+  the targets as `wasm`, then `llvm`, and put `{ "build_targets": ["wasm", "llvm"] }` in `test.json`
+  so the stand-in is tested on both. For any other site the target is `llvm` alone. Rosetta Code's
+  API lets a program in a browser read it only if the request has `origin=*` in its query. Such a
+  task takes its warning settings from the `ghul-project.json` at the root, so it doesn't write a
+  `diagnostics` section. A change to the settings in `Directory.Build.props` goes in that file too.
 - A TLS stand-in makes its certificate for the run, serves it with the `openssl` command, and
   passes a request that trusts only that certificate. Nothing accepts any certificate.
 - A stand-in for a web API answers from a recorded reply shipped with the task, whose first line
@@ -909,7 +914,8 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   directory of a task with a `ghul-project.json`. To run the published file against the real
   service, copy it to a directory of its own, with the `ghul-project.json` if it has one, and run
   it there.
-- The task carries `playground-unsupported`: the playground has no sockets.
+- The task carries `playground-unsupported` unless it only sends HTTP requests to the sites the
+  playground allows: the playground doesn't have sockets.
 
 ### A task that uses a library
 
@@ -1009,12 +1015,13 @@ stays one argument a line.
 
 Every entry links to the solution in the ghūl playground, which fetches the source from this
 repository and runs it in the reader's browser. It compiles one source file against the ghūl
-runtime, `ghul.raster` and the parts of .NET that work in a browser, reads standard input from a
-box under the output, shows the images a program draws, runs threads, and holds the files a task
-ships in a filesystem of its own. What it rules out is the network, a child process,
-`Environment.exit` and a second source file. Deciding whether a solution needs one of those takes
-reading it, so it is part of writing it: a program that cannot run there carries a
-`playground-unsupported` file beside its source, one full sentence saying why.
+runtime, `ghul.raster`, `ghul-net` and the parts of .NET that work in a browser, reads standard
+input from a box under the output, shows the images a program draws, runs threads, and holds the
+files a task ships in a filesystem of its own. What it rules out is a network connection other than
+a request to Rosetta Code or httpbin.org, a child process, `Environment.exit` and a second source
+file. Deciding whether a solution needs one of those takes reading it, so it is part of writing it:
+a program that cannot run there carries a `playground-unsupported` file beside its source, one full
+sentence saying why.
 `scripts/generate-wiki.sh` writes that sentence in place of the link, and the playground shows it
 to anyone who opens the program there. The link itself
 transcludes the wiki's `Template:Ghul playground` and passes only the program's path, so the
@@ -1034,9 +1041,10 @@ needs. The playground runs five to ten times slower than the same program does n
   timer. A figure that genuinely varies, an elapsed time among them, is allowed where a
   `run.check` asserts the part that does not vary and only that the rest was reported;
   `pi-to-1-million-digits` does exactly that.
-- `playground-unsupported` is for what genuinely cannot run there: the network, a child process,
-  a filesystem, memory the browser will not give, or more than about a minute natively, which is
-  ten minutes there even with the progress showing.
+- `playground-unsupported` is for what genuinely cannot run there: a network connection other
+  than a request to Rosetta Code or httpbin.org, a child process, a filesystem, memory the browser
+  will not give, or more than about a minute natively, which is ten minutes there even with the
+  progress showing.
 
 Thirty seconds of silence is the most a page should ever ask of someone; several minutes of
 visible progress asks nothing at all.
