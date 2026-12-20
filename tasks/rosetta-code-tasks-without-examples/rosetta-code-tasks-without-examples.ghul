@@ -6,8 +6,8 @@ use Text.Regex
 use Text.RegexOptions
 
 // One reply from the wiki's API, which refuses a request that doesn't say
-// what is making it. A web browser lets a program read the reply only if the
-// request says origin=*.
+// what is making it. A web browser lets a program read the reply only if
+// the request says origin=*.
 ask(api: string, query: string) -> Concurrency.Future[Value] is
     let request = Request("{api}?origin=*&{query}")
 
