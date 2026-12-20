@@ -10,44 +10,25 @@
 # Remove a line when its program passes on wasm; CI then holds it there.
 
 # The core library does not have the .NET API the solution uses.
-date-manipulation                      TimeZoneInfo
 file-modification-time                 File.get_last_write_time_utc
 natural-sorting                        string normalization
-secure-temporary-file                  FileStream
 stack-traces                           System.Diagnostics.StackTrace
-
-# A catchable stack overflow.
-find-limit-of-recursion                RuntimeHelpers
-
-# Linear memory, which the wasm target does not give a program.
 unicode-strings                        string normalization
-xml-dom-serialization                  System.Xml
+
+# System.Xml, which the core library does not have.
 wiktionarydumps-to-words               System.Xml
 xml-input                              System.Xml.Linq
-xml-output                             System.Xml.Linq
-process-smil-directives-in-xml-data     System.Xml.Linq
+process-smil-directives-in-xml-data    System.Xml.Linq
 xml-validation                         System.Xml.Schema
 xml-xpath                              System.Xml.Linq
 
 # Reflection the wasm core library does not match .NET in. It has no runtime
-# version and its entry assembly is not optional (ghul-lang/ghul#4234), and
-# it does not describe the methods a class inherits from object
-# (ghul-lang/ghul#4235).
+# version and its entry assembly is not optional (ghul-lang/ghul#4234).
 introspection                          Environment.version
-reflection-list-methods                object's methods
 
 # decimal, which the wasm target does not represent.
-calculating-the-value-of-e             a decimal field
-hickerson-series-of-almost-integers    decimal(int)
 literals-floating-point                decimal literals
-test-integerness                       decimal.truncate
-variable-size-set                      decimal.min_value
-variable-size-get                      size_of[decimal]
 
 # Matrix arithmetic over complex, which Ghul.LinearAlgebra does not give on
 # wasm: the wasm core library's complex is not a NumberBase.
 conjugate-transpose                    complex[,] * complex[,]
-
-# Output that differs on wasm.
-thiele-s-interpolation-formula         core trig differs from glibc by 1 ulp
-

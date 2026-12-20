@@ -63,15 +63,25 @@ serve(listener: Tcp.Listener) -> Concurrency.Future is
 si
 
 find_users(port: int) is
-    let connection = use connect("127.0.0.1", port, "cn=reader", "secret")
+    let address = "ldap://127.0.0.1:{port}"
+    let connection = connect(address, "cn=reader", "secret")
 
     for name in ["ada", "nobody", "*"] do
         find_user(connection, "dc=test", name)
     od
+
+    disconnect(connection)
 si
 
 @entry()
 test_entry() -> Concurrency.Future is
+    // The garbage collector stops the client's thread with a signal. With
+    // this option on, the library goes on waiting for a reply after one.
+    let restart = 0x9
+    let on mut = 1
+
+    set_option(0w, restart, on ref)
+
     let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
     let serving = serve(listener)
     let port = listener.endpoint.port

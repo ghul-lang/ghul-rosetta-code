@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# The names are different on every run, so what is asserted is their form,
+# and that the files were created and their names differ.
+
+path='/tmp/session-[A-Za-z0-9]{6}'
+
+if [ "$(grep -cE "^$path exists: true$" "$1")" != 2 ] \
+    || [ "$(tail -n 1 "$1")" != "the names are different: true" ] ; then
+    echo "expected two new files with different names, got:"
+    cat "$1"
+
+    exit 1
+fi

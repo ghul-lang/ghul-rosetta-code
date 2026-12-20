@@ -1,28 +1,38 @@
 use default
-use System.Xml
 
-let document = XmlDocument()
+union Node is
+    ELEMENT(name: string, children: Node[])
+    TEXT(content: string)
+si
 
-document.append_child(document.create_xml_declaration("1.0", null, null))
+use Node.*
 
-let root = document.create_element("root")
+escaped(text: string) -> string =>
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-document.append_child(root)
+// An element that holds other elements has each on a line of its own. Any
+// other is written on one line, as spaces added to text would change it.
+serialize(node: Node, indent: string) -> string =>
+    case node
+    when text: TEXT then escaped(text.content)
+    when element: ELEMENT then
+        let inner = "{indent}  "
+        let contents = element.children |> map(serialize(*, inner))
 
-let element = document.create_element("element")
+        let body =
+            if element.children |> any(child => isa ELEMENT(child)) then
+                let lines = contents |> map(line => "{inner}{line}\n") in
+                "\n{lines |> string()}{indent}"
+            else
+                contents |> string()
+            fi
 
-element.append_child(document.create_text_node("Some text here"))
-root.append_child(element)
+        "<{element.name}>{body}</{element.name}>"
+    esac
 
-let writer = IO.StringWriter()
+let document = ELEMENT("root", [
+    ELEMENT("element", [TEXT("Some text here")])
+])
 
-let settings = XmlWriterSettings()
-
-settings.indent = true
-
-let xml_writer = XmlWriter.create(writer, settings)
-
-document.write_to(xml_writer)
-xml_writer.flush()
-
-write_line("{writer}")
+write_line("<?xml version=\"1.0\"?>")
+write_line(serialize(document, ""))

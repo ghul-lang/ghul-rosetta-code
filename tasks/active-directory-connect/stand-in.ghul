@@ -35,6 +35,13 @@ si
 
 @entry()
 test_entry() -> Concurrency.Future is
+    // The garbage collector stops the client's thread with a signal. With
+    // this option on, the library goes on waiting for a reply after one.
+    let restart = 0x9
+    let on mut = 1
+
+    set_option(0w, restart, on ref)
+
     let listener = await Tcp.listen(Endpoint(Address.LOOPBACK, 0))!
     let serving = serve(listener)
     let port = listener.endpoint.port
@@ -43,15 +50,16 @@ test_entry() -> Concurrency.Future is
         let outcome =
             await Concurrency.Future.run(() is
                 try
-                    connect(
-                        "127.0.0.1",
-                        port,
+                    let connection = connect(
+                        "ldap://127.0.0.1:{port}",
                         "cn=reader",
                         password
-                    ).dispose()
+                    )
+
+                    disconnect(connection)
 
                     return "connected"
-                catch e: System.DirectoryServices.Protocols.LdapException
+                catch e: Ghul.Exception
                     return "refused: {e.message}"
                 yrt
             si)

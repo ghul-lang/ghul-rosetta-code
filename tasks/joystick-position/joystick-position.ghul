@@ -1,4 +1,5 @@
 use default
+use Ghul.Math.BitConverter
 
 use Event = (kind: int, number: int, value: int)
 
@@ -6,14 +7,12 @@ use Event = (kind: int, number: int, value: int)
 // event - a time stamp, a signed 16-bit value, a type and the number of the
 // axis or button. The type's top bit marks the state reported on opening.
 events(device: IO.Stream) -> Event{} is
-    let reader = IO.BinaryReader(device)
+    let buffer = repeat(0ub, 8) |> ARRAY()
 
-    do
-        reader.read_u_int32()
-
-        let value = int(reader.read_int16())
-        let kind = int(reader.read_byte()) & 0x7F
-        let number = int(reader.read_byte())
+    while device.read(buffer, 0, 8) == 8 do
+        let value = int(BitConverter.to_int16(buffer, 4))
+        let kind = int(buffer[6]) & 0x7F
+        let number = int(buffer[7])
 
         yield (kind, number, value)
     od
@@ -59,12 +58,14 @@ render(stick: Stick, width: int, height: int) -> string is
     return (lines ++ [buttons]) |> join("\n")
 si
 
+// stty writes the number of rows, then the number of columns.
+let terminal = (await Process.run("stty", ["size"]))!
+let [height, width] = terminal.output |> words() |> map(int.parse(*))
+
 let stick = Stick()
 
 for event in events(IO.File.open_read("/dev/input/js0")) do
     stick.apply(event)
 
-    let frame = render(stick, IO.Std.window_width, IO.Std.window_height)
-
-    IO.Std.write("\u001b[H\u001b[2J{frame}")
+    IO.Std.write("\u001b[H\u001b[2J{render(stick, width, height)}")
 od

@@ -1,47 +1,50 @@
 use default
-
-use Time.DateTime
 use Time.DateTimeOffset
 use Time.TimeSpan
-use System.TimeZoneInfo
-use Text.Locale
 
 let offsets = [
     ("EST", -5), ("EDT", -4),
     ("CST", -6), ("CDT", -5),
     ("MST", -7), ("MDT", -6),
-    ("PST", -8), ("PDT", -7)
+    ("PST", -8), ("PDT", -7),
+    ("GMT", 0), ("BST", 1)
 ]
     |> MAP()
 
-let format = "MMMM d yyyy h:mmtt"
-let culture = Locale.invariant
+let months = [
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December"
+]
+
+offset(zone) => TimeSpan.from_hours(double(offsets[zone]))
 
 parse(text: string) -> DateTimeOffset =>
-    let
-        split = text.last_index_of(' '),
-        zone = text[split + 1..<0]
-    in
-        let clock = DateTime.parse_exact(text[0..split], format, culture) in
-        DateTimeOffset(clock, TimeSpan.from_hours(offsets[zone]))
+    case text.split([' ', ':'])
+    when [month, day, year, hour, rest, zone] then
+        let afternoon = if rest.ends_with("pm") then 12 else 0 fi in
+        DateTimeOffset(
+            int.parse(year),
+            (months |> find_index(* =~ month))! + 1,
+            int.parse(day),
+            int.parse(hour) % 12 + afternoon,
+            int.parse(rest[0..<2]),
+            0,
+            offset(zone)
+        )
+    else throw Ghul.FormatException("not a date and time: {text}")
+    esac
 
-show(time) =>
+show(time, zone) =>
     let
-        date = time.to_string("MMMM d yyyy h:mm", culture),
-        meridiem = time.to_string("tt", culture).to_lower()
+        there = time.to_offset(offset(zone)),
+        meridiem = there.to_string("tt").to_lower()
     in
-        "{date}{meridiem} (UTC{time.to_string("zzz")})"
+        "{there.to_string("MMMM d yyyy h:mm")}{meridiem} {zone}"
 
 let start = parse("March 7 2009 7:30pm EST")
 let later = start.add_hours(12.0)
 
-in_zone(time, id) =>
-    TimeZoneInfo.convert_time(
-        time,
-        TimeZoneInfo.find_system_time_zone_by_id(id)
-    )
-
-write_line("Start:           {show(start)}")
-write_line("12 hours later:  {show(later)}")
-write_line("In New York:     {show(in_zone(later, "America/New_York"))}")
-write_line("In London:       {show(in_zone(later, "Europe/London"))}")
+write_line("Start:           {show(start, "EST")}")
+write_line("12 hours later:  {show(later, "EST")}")
+write_line("In New York:     {show(later, "EDT")}")
+write_line("In London:       {show(later, "GMT")}")

@@ -1,16 +1,19 @@
 use default
 
-reciprocal_factorials() -> decimal{} is
-    let term mut = 1m
+// Each term is the last one divided by n, as a whole number of units of
+// 10 ** -60. The extra ten digits take up the rounding.
+terms() -> bigint{} is
+    let term mut = 10n ** 60
     let n mut = 1
 
-    do
+    while term > 0n do
         yield term
-        term = term / cast(n)
+
+        term = term / n
         n = n + 1
     od
 si
 
-let e = reciprocal_factorials() |> take(30) |> sum()
+let digits = $(terms() |> sum())
 
-write_line("e = {e}")
+write_line("e = {digits[0..1]}.{digits[1..51]}")

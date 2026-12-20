@@ -1,0 +1,29 @@
+{
+    "name": "active-directory-search-for-a-user",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        }
+    },
+    "llvm": {
+        "link-mode": "dynamic",
+        "native": {
+            "ldap": {
+                "soname": "libldap.so.2",
+                "libraries": [
+                    "ldap"
+                ],
+                "install": {
+                    "debian": "libldap2"
+                }
+            }
+        }
+    }
+}
