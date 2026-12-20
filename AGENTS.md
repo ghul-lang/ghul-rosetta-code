@@ -916,9 +916,10 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
 
 A task names a library such as ghul-gui or ghul-net in its `ghul-project.json` by a compatible range
 from the newest release, `"version": "^1.0.0"`, not `>=`. The range stops before the library's next
-breaking release (before 1.0.0, its next minor version), so that release can't break `main` or a
-project a reader fetched. To move to it, change the range in every task that uses the library, with
-whatever the solutions need, in one pull request. ghul-runtime keeps `>=`, as `ghul new` writes it.
+breaking release, which for a library before 1.0.0 is its next minor version. So that release can't
+break `main` or a project a reader fetched. To move to it, change the range in every task that uses
+the library, with whatever the solutions need, in one pull request. ghul-runtime keeps `>=`, as
+`ghul new` writes it.
 
 ### A task that links with C of its own
 
