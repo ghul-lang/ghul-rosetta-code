@@ -286,9 +286,12 @@ so what decides is what the program does with it, such as echoing each line
 back beside the playground's own echo.
 
 A program that reads files names them in a `playground-files` file beside its
-source, one path per line relative to that directory. The playground fetches
-each one and puts it where the program opens it by its bare name, so a file
-shared through `data/` is listed by its path there (`../../data/unixdict.txt`).
+source, one path per line relative to that directory. The playground and
+`ghul rosetta` fetch each one and put it where the program opens it. A file in
+the program's own directory keeps its folder, so the program opens
+`logs/day.txt` as `logs/day.txt`, but `fixture/` is left out, because the
+program runs inside it. A file from elsewhere, such as one shared through `data/`
+(`../../data/unixdict.txt`), is opened by its bare name.
 
 ## status
 

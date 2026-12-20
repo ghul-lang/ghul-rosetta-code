@@ -181,6 +181,7 @@ write_index(root: string, check: bool, commit: string?) is
 
     if check then
         problems.add_range(without_slug(LEDGER(IO.Path.combine(root, "ledger"))))
+        problems.add_range(misplaced_files(root, text))
     fi
 
     for problem in problems do
@@ -200,6 +201,38 @@ write_index(root: string, check: bool, commit: string?) is
 
         write_line("index.json written")
     fi
+si
+
+// A problem for each file a part of the index reads that isn't in the repository, or
+// whose name isn't where it is in the part's directory, with or without `fixture/`.
+misplaced_files(root: string, index: string) -> LIST[string] is
+    let problems = LIST[string]()
+    let tasks = System.Text.Json.JsonDocument.parse(index, _).root_element.get_property("tasks")
+
+    for task in tasks.enumerate_array() do
+        for part in task.get_property("parts").enumerate_array() do
+            let id = part.get_property("id").get_string() ?? ""
+            let source = part.get_property("source").get_string() ?? ""
+            let directory = source.substring(0, source.last_index_of('/') + 1)
+
+            for file in part.get_property("files").enumerate_array() do
+                let name = file.get_property("name").get_string() ?? ""
+                let path = file.get_property("path").get_string() ?? ""
+
+                if !IO.File.exists(IO.Path.combine(root, path)) then
+                    problems.add("{id}: {path} is not in the repository")
+                elif
+                    path.starts_with(directory) /\
+                    path !~ "{directory}{name}" /\
+                    path !~ "{directory}fixture/{name}"
+                then
+                    problems.add("{id}: {path} is named {name}, which is not where it is")
+                fi
+            od
+        od
+    od
+
+    return problems
 si
 
 // a problem for each solved entry that names no slug
