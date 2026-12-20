@@ -1,27 +1,10 @@
 use default
-use Ghul.Result
 
-// mkstemp replaces the XXXXXX that ends the path with characters that make
-// the name unique, and creates the file and opens it in one step, so no
-// other program can create it first. Only its owner can read or write it.
-@extern("libc", "mkstemp", errno = -1)
-create_unique(path: ARRAY[ubyte]) -> Result[int, int]
-
-@extern("libc", "close")
-close(file: int) -> int
-
-create_temporary_file(directory: string, prefix: string) -> string is
-    let template = "{directory}/{prefix}XXXXXX"
-    let path = Text.Encoding.utf8.get_bytes("{template}\u0000")
-    let file = create_unique(path)!
-
-    close(file)
-
-    return Text.Encoding.utf8.get_string(path).trim_end(['\u0000'])
-si
-
-let first = create_temporary_file("/tmp", "session-")
-let second = create_temporary_file("/tmp", "session-")
+// get_temp_file_name picks a random name and creates the file in one step,
+// and tries another name if that one is taken, so no other program can
+// create the file first. Only its owner can read or write it.
+let first = IO.Path.get_temp_file_name()
+let second = IO.Path.get_temp_file_name()
 
 for path in [first, second] do
     write_line("{path} exists: {IO.File.exists(path)}")
@@ -29,4 +12,4 @@ for path in [first, second] do
     IO.File.delete(path)
 od
 
-write_line("the names are different: {!(first =~ second)}")
+write_line("the names are different: {first !~ second}")
