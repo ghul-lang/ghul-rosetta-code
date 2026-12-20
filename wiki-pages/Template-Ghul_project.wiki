@@ -1,0 +1,9 @@
+<includeonly>This program doesn't run in the ghūl playground.{{#if:{{{2|}}}|&#32;{{{2}}}}}{{#ifeq:{{{fetch|}}}|no||&#32;To run it yourself, [https://github.com/ghul-lang/ghul-cli#installing install ghūl] and fetch the solution as a project with <code>ghul rosetta {{{1}}}</code>.}} The source and its test are [https://github.com/ghul-lang/ghul-rosetta-code/tree/main/tasks/{{{1}}} on GitHub].</includeonly><noinclude>
+Says how to fetch and run a ghūl solution that the ghūl playground can't run, and links to it in the solution repository.
+
+The first parameter is the solution's path: a task's slug, or a slug and a part for a task solved more than one way. The optional second parameter is one sentence saying why the program doesn't run in the playground. Add <code>fetch=no</code> if <code>ghul rosetta</code> can't build the solution, and the template leaves out how to fetch it.
+
+ <nowiki>{{ghul project|window-creation}}</nowiki>
+ <nowiki>{{ghul project|window-creation|It opens a window on the desktop, and the playground runs in a browser tab.}}</nowiki>
+ <nowiki>{{ghul project|make-a-backup-file|It creates a symbolic link, which the playground's file system doesn't support.|fetch=no}}</nowiki>
+</noinclude>

@@ -393,11 +393,11 @@ namespace Rosetta is
 
         // The programs llvm-exempt.txt lists as not building or passing as
         // native executables, by part id. Every other program does.
-        native_exempt(root: string) -> SET[string] => listed(root, ["llvm-exempt.txt"])
+        native_exempt(root: string) -> SET[string] static => listed(root, ["llvm-exempt.txt"])
 
         // The part ids the given lists name: the first word of each line,
         // with anything after a # ignored. A missing file lists none.
-        listed(root: string, lists: string[]) -> SET[string] is
+        listed(root: string, lists: string[]) -> SET[string] static is
             let ids = SET[string]()
 
             for list in lists do

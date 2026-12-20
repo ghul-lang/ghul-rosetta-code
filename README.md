@@ -266,10 +266,17 @@ tasks/execute-a-system-command/
     ...
 ```
 
-`scripts/generate-wiki.sh` writes no link for such a program, and the playground
-shows the reason to anyone who opens it by URL anyway. Referencing a package
-other than `ghul.raster` is the one case the script can see for itself; one
-without the file is reported, and gets no link. Everything else can only be
+For such a program `scripts/generate-wiki.sh` writes `{{ghul project|<path>|<reason>}}`
+in place of the link. The wiki's
+[Template:Ghul project](https://rosettacode.org/wiki/Template:Ghul_project) gives
+the reason and tells the reader how to fetch the solution with `ghul rosetta`.
+It adds `|fetch=no` for a program `llvm-exempt.txt` lists, since `ghul rosetta`
+can't build one, and the template then leaves that part out.
+The playground shows the reason to anyone who opens the program by URL. Write it
+as a full sentence, with a capital and a full stop, because the template puts it
+between two others. Referencing a package other than `ghul.raster` is the one
+case the script can see for itself; a program that does so without the file is
+reported, and gets neither template. Everything else can only be
 told by reading the program, so the file is written when the solution is. That
 includes a program that reads standard input: the playground can supply it,
 so what decides is what the program does with it, such as echoing each line

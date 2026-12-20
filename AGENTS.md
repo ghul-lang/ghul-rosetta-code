@@ -1004,8 +1004,9 @@ box under the output, shows the images a program draws, runs threads, and holds 
 ships in a filesystem of its own. What it rules out is the network, a child process,
 `Environment.exit` and a second source file. Deciding whether a solution needs one of those takes
 reading it, so it is part of writing it: a program that cannot run there carries a
-`playground-unsupported` file beside its source, one line saying why, written for the reader who
-opens the link anyway. `scripts/generate-wiki.sh` writes no link for it. The link itself
+`playground-unsupported` file beside its source, one full sentence saying why.
+`scripts/generate-wiki.sh` writes that sentence in place of the link, and the playground shows it
+to anyone who opens the program there. The link itself
 transcludes the wiki's `Template:Ghul playground` and passes only the program's path, so the
 wording is the template's rather than each entry's. README.md's 'running a solution in the
 playground' has the detail.
