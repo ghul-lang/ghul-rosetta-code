@@ -879,6 +879,33 @@ self_test() is
         IO.Directory.delete(ledger_directory, true)
     yrt
 
+    let section_root = IO.Path.combine(IO.Path.get_temp_path(), "rosetta-self-test-{System.Guid.new_guid()}")
+    let here = IO.Path.combine(section_root, "tasks", "here")
+    let parted = IO.Path.combine(section_root, "tasks", "parted", "01-first")
+
+    try
+        IO.Directory.create_directory(here)
+        IO.File.write_all_text(IO.Path.combine(here, "here.ghul"), "use default\n")
+        IO.File.write_all_text(IO.Path.combine(here, "run.expected"), "")
+
+        let section_of = (slug: string) => SECTION(section_root).render(slug) ?? ""
+
+        check_that("a program the playground can run links to it", section_of("here").contains("{{{{ghul playground|here}}}}\n"))
+
+        IO.File.write_all_text(IO.Path.combine(here, "playground-unsupported"), "it needs a socket\n")
+
+        check_that("a program the playground cannot run says why, with no playground link", section_of("here").contains("{{{{ghul project|here|it needs a socket}}}}\n") /\ !section_of("here").contains("ghul playground"))
+
+        IO.Directory.create_directory(parted)
+        IO.File.write_all_text(IO.Path.combine(parted, "01-first.ghul"), "use default\n")
+        IO.File.write_all_text(IO.Path.combine(parted, "run.expected"), "")
+        IO.File.write_all_text(IO.Path.combine(parted, "playground-unsupported"), "A = 1 | B\n")
+
+        check_that("a part's path is given, and a reason's = and | are kept from the template", section_of("parted").contains("{{{{ghul project|parted/01-first|A <nowiki>=</nowiki> 1 <nowiki>|</nowiki> B}}}}\n"))
+    finally
+        IO.Directory.delete(section_root, true)
+    yrt
+
     if failures > 0 then
         error.write_line("{failures} checks failed")
 

@@ -5,11 +5,11 @@ namespace Rosetta is
     use Ghul.Pipes
 
     // A task's ghul section as it goes on the wiki: a heading, then for the
-    // task or each of its parts the playground link, any notes, the source,
-    // and the output. The output is the test's captured run.expected, which
-    // the task's own test holds equal to what the program prints, so the
-    // section is a function of the files in the task directory alone and
-    // nothing has to be built or run to produce it.
+    // task or each of its parts the playground link or the reason there is
+    // none, any notes, the source, and the output. The output is the test's
+    // captured run.expected, which the task's own test holds equal to what the
+    // program prints, so the section is a function of the files in the task
+    // directory alone and nothing has to be built or run to produce it.
     //
     // What `publish` records as published_hash is the digest of exactly this
     // text, trimmed, so comparing the two says whether a solution has changed
@@ -144,10 +144,13 @@ namespace Rosetta is
 
             if wants_terse(slug, name) then
                 text.append("{{{{ghul terse}}}}\n\n")
-            elif !IO.File.exists(IO.Path.combine(directory, "playground-unsupported")) then
+            else
                 let id = IO.Path.get_relative_path(IO.Path.combine(_root, "tasks"), directory).replace('\\', '/')
+                let unsupported = IO.Path.combine(directory, "playground-unsupported")
 
-                if needs_other_packages(directory, name) then
+                if IO.File.exists(unsupported) then
+                    text.append("{project_template(id, IO.File.read_all_text(unsupported).trim())}\n\n")
+                elif needs_other_packages(directory, name) then
                     warnings.add("{id}: cannot run in the playground but has no playground-unsupported file - no link written")
                 else
                     text.append("{{{{ghul playground|{id}}}}}\n\n")
@@ -196,6 +199,12 @@ namespace Rosetta is
 
             return true
         si
+
+        // The wiki template for a program the playground cannot run, given its
+        // path and the reason. A character that would end a template argument
+        // or name it goes inside nowiki tags.
+        project_template(id: string, reason: string) -> string static =>
+            "{{{{ghul project|{id}|{Regex.replace(reason, "[=|{{}}\\[\\]]+", "<nowiki>$0</nowiki>")}}}}}"
 
         // Whether a task or part is answered in words, with no program: it has
         // a notes.md and no source.
