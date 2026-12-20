@@ -39,7 +39,9 @@ continuation(reply: Value) -> string =>
 // The task: rank the languages by how many tasks each solves, which is the
 // size of each language's category. The categories are the subcategories of
 // Category:Programming Languages, fetched from the wiki's API a batch at a
-// time, following its continuation until there is no more.
+// time, following its continuation until there is no more. A category's
+// page can set a display title, as Category:Ghul does with "ghūl", and then
+// that is the language's name here.
 languages(api: string) -> Concurrency.Future[LIST[(
     name: string,
     tasks: int
@@ -48,19 +50,20 @@ languages(api: string) -> Concurrency.Future[LIST[(
     let query =
         "action=query&generator=categorymembers"
         "&gcmtitle=Category:Programming_Languages&gcmtype=subcat"
-        "&gcmlimit=500&prop=categoryinfo&format=json&formatversion=2"
+        "&gcmlimit=500&prop=categoryinfo%7Cinfo&inprop=displaytitle"
+        "&format=json&formatversion=2"
     let next mut = ""
 
     do
         let reply = await ask(api, "{query}{next}")
 
         for page in items(reply, ["query", "pages"]) do
-            let title = text(page, ["title"])
+            let title = text(page, ["displaytitle"])
             let pages = `field(page, ["categoryinfo", "pages"])
 
             found.add(
                 (
-                    title.substring("Category:".length),
+                    title.replace("Category:", ""),
                     int(Json.as_number(pages)!)
                 )
             )
@@ -93,13 +96,10 @@ print_ranking(api: string) -> Concurrency.Future is
 
     write_line("... and {ranked.count - 25} more")
 
-    if let
-        place = ranked |> index() |> find(p => p.value.name =~ "Ghul")
-    then
-        write_line(
-            "Ghul is at position {place.index + 1}, "
-            "with {place.value.tasks:N0}"
-        )
+    if let ghul = ranked |> find(l => l.name =~ "ghūl") then
+        let ahead = ranked |> count(l => l.tasks > ghul.tasks)
+
+        write_line("ghūl is at position {ahead + 1}, with {ghul.tasks:N0}")
     fi
 si
 
