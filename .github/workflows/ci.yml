@@ -279,6 +279,7 @@ jobs:
         export PATH="$HOME/.local/bin:$PATH"
 
         GHUL_TEST=$(scripts/native-tools.sh)
+        scripts/compile-c.sh $PROGRAMS
         "$GHUL_TEST" --config projects $PROGRAMS
 
 

@@ -1,0 +1,21 @@
+{
+    "name": "use-another-language-to-call-a-function",
+    "kind": "program",
+    "targets": [
+        "llvm"
+    ],
+    "sources": [
+        "*.ghul"
+    ],
+    "dependencies": {
+        "ghul-runtime": {
+            "version": ">=63.11.0"
+        }
+    },
+    "llvm": {
+        "link": [
+            "query.o"
+        ],
+        "link-mode": "dynamic"
+    }
+}

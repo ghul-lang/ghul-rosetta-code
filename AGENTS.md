@@ -912,6 +912,14 @@ and tested against a stand-in the published code never mentions. `tasks/https` i
   it there.
 - The task carries `playground-unsupported`: the playground has no sockets.
 
+### A task that links with C of its own
+
+A program that needs C code beside it keeps the `.c` file in its directory and names the object file
+in its `ghul-project.json`, under `llvm.link`. `scripts/compile-c.sh <directory>` compiles it, so run
+that before `ghul run` or ghul-test. CI does the same. List the C files in `playground-files`, so
+`ghul rosetta` fetches them, and show the C in a comment in the solution, since the wiki page has only
+the ghūl source.
+
 ### A task that cannot run where the tests do
 
 A task whose program needs something CI does not have - a display, a sound device, a terminal, a
