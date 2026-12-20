@@ -369,7 +369,7 @@ namespace Rosetta is
 
         // What `ghul rosetta` can't work out for itself from a
         // ghul-project.json: the libraries other than ghul-runtime, which
-        // every project has, and the llvm settings.
+        // every project has, the llvm settings, and the commands a build runs.
         write_manifest(writer: Utf8JsonWriter, manifest: JsonElement) is
             let section: JsonElement mut
 
@@ -387,6 +387,13 @@ namespace Rosetta is
                 writer.write_property_name("llvm")
                 section.write_to(writer)
             fi
+
+            for commands in ["pre-build", "post-build"] do
+                if manifest.try_get_property(commands, section ref) then
+                    writer.write_property_name(commands)
+                    section.write_to(writer)
+                fi
+            od
         si
 
         // Whether the playground runs `part` compiled to WebAssembly: every
