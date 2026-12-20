@@ -930,9 +930,17 @@ the library, with whatever the solutions need, in one pull request. ghul-runtime
 
 A program that needs C code beside it keeps the `.c` file in its directory and names the object file
 in its `ghul-project.json`, under `llvm.link`. The manifest's `pre-build` holds the command that
-compiles it, `[["cc", "-c", "query.c"]]`, which `ghul` runs before every build. List the C files in
-`playground-files`, so `ghul rosetta` fetches them, and show the C in a comment in the solution, since
-the wiki page has only the ghūl source.
+compiles it, `[["cc", "-c", "query.c"]]`, which `ghul` runs before every build.
+
+Where the C program has the `main` and calls ghūl, the project's `kind` is `object` and each function C
+calls has `@export`. The `post-build` command links the C with `out/llvm/<name>.o` and writes the
+program to `out/llvm/<name>`, which is the file ghul-test runs. Name that file in `runs` as well, so
+`ghul run` and `ghul test` run it. See
+`use-another-language-to-call-a-function`.
+
+Either way, list the C files in `playground-files`, so `ghul rosetta` fetches them. Show C of your own
+in a comment in the solution, since the wiki page has only the ghūl source. C that the task gives
+doesn't need that, because the reader has it already.
 
 ### A task that cannot run where the tests do
 

@@ -1,24 +1,22 @@
 {
     "name": "use-another-language-to-call-a-function",
-    "kind": "program",
+    "kind": "object",
     "targets": [
         "llvm"
     ],
     "sources": [
         "*.ghul"
     ],
+    "requires": {
+        "compiler": ">=96.11.0"
+    },
     "dependencies": {
         "ghul-runtime": {
             "version": ">=63.11.0"
         }
     },
-    "pre-build": [
-        ["cc", "-c", "query.c"]
+    "post-build": [
+        ["cc", "main.c", "out/llvm/use-another-language-to-call-a-function.o", "-o", "out/llvm/use-another-language-to-call-a-function"]
     ],
-    "llvm": {
-        "link": [
-            "query.o"
-        ],
-        "link-mode": "dynamic"
-    }
+    "runs": "out/llvm/use-another-language-to-call-a-function"
 }
