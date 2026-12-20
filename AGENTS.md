@@ -961,7 +961,10 @@ device:
   Such a test carries no `run.expected`, `run.check`, `run.in`, `run.args`, `run.session`,
   `run.err.expected` or `run.exit.expected`, and fails if it does, since they describe a run that
   never happens.
-- Either way the task carries `playground-unsupported`, saying what the playground lacks.
+- Either way the task carries `playground-unsupported`, saying what the playground lacks. The
+  exception is a program whose only window is ghul-gui-gl's and which needs no event but `CLOSE`: the
+  playground shows that window. Its `ghul-project.json` names the targets as `wasm`, then `llvm`, and
+  its `test.json` is `{ "build_targets": ["wasm", "llvm"], "run": false }`.
 - A run by hand on a machine that has the device is recorded in `wiki-output.txt`, as for a
   service. A built-only task without one has no output to show, so `scripts/generate-wiki.sh`
   leaves it out.
@@ -1025,7 +1028,7 @@ stays one argument a line.
 
 Every entry links to the solution in the ghūl playground, which fetches the source from this
 repository and runs it in the reader's browser. It compiles one source file against the ghūl
-runtime, `ghul.raster`, `ghul-net` and the parts of .NET that work in a browser, reads standard
+runtime, `ghul.raster`, `ghul-net`, `ghul-gui-gl` and the parts of .NET that work in a browser, reads standard
 input from a box under the output, shows the images a program draws, runs threads, and holds the
 files a task ships in a filesystem of its own. What it rules out is a network connection other than
 a request to Rosetta Code or httpbin.org, a child process, `Environment.exit` and a second source

@@ -249,9 +249,10 @@ republished.
 
 Not every solution can run there. The playground compiles one source file
 against a short list of libraries - the ghūl runtime, `ghul.raster`,
-`ghul-net` and the parts of .NET that work in a browser - and runs the program
-in the page. It supplies standard input a line at a time from a box under the
-output, shows the images a program draws, and runs threads. Its filesystem is
+`ghul-net`, `ghul-gui-gl` and the parts of .NET that work in a browser - and runs
+the program in the page. It supplies standard input a line at a time from a box under the
+output, shows the images a program draws and the window it opens for OpenGL, and
+runs threads. Its filesystem is
 in memory, holding the files the program names (below) and whatever it writes
 itself. It lets a program send HTTP requests to Rosetta Code and httpbin.org.
 What it cannot do is open any other network connection, start another process,
