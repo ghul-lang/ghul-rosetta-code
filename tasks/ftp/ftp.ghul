@@ -1,49 +1,25 @@
 use default
-use System.Net.FtpWebRequest
-use System.Net.FtpWebResponse
-use System.Net.NetworkCredential
-use System.Net.WebRequestMethods_Ftp
+use Net.Ftp
 use Text.Encoding
 
-// The task: through FTP in passive mode, change to a directory, list it,
-// and download a file from it as binary.
-@suppress("deprecated")
-request(url: string, method: string) -> FtpWebResponse is
-    let ftp = cast FtpWebRequest?(System.Net.WebRequest.create(url))!
+// The task: change to a directory, list it, and download a file from it as
+// binary. The client always uses passive mode, and signs in as anonymous.
+show(
+    client: Client,
+    directory: string,
+    file: string
+) -> Concurrency.Future is
+    await client.change_directory(directory)!
 
-    ftp.method = method
-    ftp.use_passive = true
-    ftp.use_binary = true
-    ftp.credentials = NetworkCredential("anonymous", "rosetta@example.com")
+    write_line("listing:")
+    for name in await client.list()! do write_line(name) od
 
-    cast FtpWebResponse?(ftp.get_response())!
+    let bytes = await client.download(file)!
+
+    write_line("downloaded {bytes.count} bytes:")
+    IO.Std.write(Encoding.utf8.get_string(bytes |> ARRAY()))
 si
 
-list(directory: string) -> string =>
-    IO.StreamReader(
-        request(
-            directory,
-            WebRequestMethods_Ftp.list_directory
-        ).get_response_stream()
-    ).read_to_end()
+let client = use Client("ftp.gnu.org")
 
-download(file: string) -> ARRAY[ubyte] is
-    let into = IO.MemoryStream()
-
-    request(
-        file,
-        WebRequestMethods_Ftp.download_file
-    ).get_response_stream().copy_to(into)
-
-    into.to_array()
-si
-
-let server = "ftp://ftp.gnu.org/gnu/"
-
-write_line("listing:")
-IO.Std.write(list(server))
-
-let file = download("{server}README.DESCRIPTIONS")
-
-write_line("downloaded {file.count} bytes:")
-IO.Std.write(Encoding.ascii.get_string(file))
+await show(client, "/gnu", "README.DESCRIPTIONS")
