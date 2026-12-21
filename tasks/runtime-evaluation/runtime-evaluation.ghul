@@ -13,9 +13,11 @@ evaluate(source: string) -> Concurrency.Future is
     let outcome = await session.evaluate(source)
 
     if let value = outcome ?? null then
-        for line in value.output.split(['\n'], StringSplitOptions.REMOVE_EMPTY_ENTRIES) do
-            write_line("  {line}")
-        od
+        if value.output.length > 0 then
+            for line in value.output.trim_end().split(['\n']) do
+                write_line("  {line}")
+            od
+        fi
 
         if value.has_value then
             write_line("  {value}")

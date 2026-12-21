@@ -9,12 +9,8 @@
   printed 2
   printed 3
 > square("four")
-  cell-6: 1,8..1,14: error: no static overload found for 'square(string)', tried 'square(n: int) -> int'
-   1 | square("four")
-     |        ^^^^^^
+  1,8: error: no static overload found for 'square(string)', tried 'square(n: int) -> int'
 > throw Ghul.Exception("stopped")
-  Unhandled exception. Ghul.Exception: stopped
-  ghul: cell exited with status 134
-  ghul: definitions kept
+  threw Exception: stopped
 > square(9)
   int: 81
