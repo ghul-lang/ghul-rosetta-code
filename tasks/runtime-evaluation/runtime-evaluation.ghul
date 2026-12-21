@@ -1,52 +1,40 @@
 use default
-use Text.Regex
+use Eval
+use Ghul.Result
 
-// Starts ghūl's own REPL, which compiles each piece of text it is given to
-// native code and loads it beside the pieces before it. The shell sends
-// the REPL's error messages the same way as the rest of its output.
-let repl =
-    use await Process.start(
-        Process.Command("sh", ["-c", "ghul repl --target llvm 2>&1"])
-    )!
-
-// Not a command the REPL has. Its complaint about it marks the end of the
-// output of the piece before.
-let done = ":done"
-
-replies() -> Concurrency.Future[string[]] is
-    let result = LIST[string]()
-
-    await repl.input.send_line(done)!
-
-    while let line = await repl.output.receive_line()! do
-        if line.contains(done) then
-            break
-        fi
-
-        // the REPL writes the prompt "> " before its output
-        let text = Regex.replace(line, "^(> )+", "")
-
-        // leave out an exception's stack trace
-        if !text.starts_with("   at ") then
-            result.add(text)
-        fi
-    od
-
-    result
-si
+// A session of ghūl's own evaluator: each piece of source text is compiled
+// to native code and run beside the pieces before it, so a later piece can
+// use what an earlier one defined.
+let session = use (await Session.start())!
 
 evaluate(source: string) -> Concurrency.Future is
     write_line("> {source}")
 
-    await repl.input.send_line(source)!
+    let outcome = await session.evaluate(source)
 
-    for line in await replies() do
-        write_line("  {line}")
-    od
+    if let value = outcome ?? null then
+        if value.output.length > 0 then
+            for line in value.output.trim_end().split(['\n']) do
+                write_line("  {line}")
+            od
+        fi
+
+        if value.has_value then
+            write_line("  {value}")
+        fi
+    elif let failed: Result.ERROR[Value, Error] = outcome then
+        case failed.error
+        when compile: Error.COMPILE then
+            for d in compile.diagnostics do
+                write_line("  {d}")
+            od
+        when threw: Error.THREW then
+            write_line("  threw {threw.exception}: {threw.message}")
+        else
+            write_line("  {failed.error}")
+        esac
+    fi
 si
-
-// skip what the REPL writes as it starts
-await replies()
 
 await evaluate("6 * 7")
 await evaluate("let greeting = \"hello\"")
