@@ -1,24 +1,17 @@
 use default
-use Text.Regex
+use Eval
 
-// Gives ghūl's own REPL the bindings, then the text of the program as it
-// stands, and reads the value the REPL shows. Each evaluation has a REPL of
-// its own, so nothing it binds outlives it.
-evaluate(
-    program: string,
-    bindings: (name: string, value: int)[]
-) -> Concurrency.Future[int] is
-    let lets =
-        bindings |> map(b => "let {b.name} = {b.value}") |> string("; ")
-    let repl = Process.Command("ghul", ["repl", "--target", "llvm"])
-    let result = await Process.run(repl, "{lets}\n{program}\n", 120_000)!
-    let shown = Regex.match(result.output, "int: (-?\\d+)")
+// Evaluates the program text in a session of ghūl's own evaluator, with
+// each free variable defined first. Each evaluation has a session of its own,
+// so nothing it defines outlives it.
+evaluate(program: string, variables: (name: string, value: int)[]) -> Concurrency.Future[int] is
+    let session = use (await Session.start())!
 
-    if !shown.success then
-        throw Ghul.Exception("{program} gave no int: {result.error}")
-    fi
+    for v in variables do
+        (await session.define(v.name, v.value))!
+    od
 
-    int.parse(shown.groups[1].value)
+    (await session.evaluate(program))!.as_int()!
 si
 
 let program = "2 ** x"
