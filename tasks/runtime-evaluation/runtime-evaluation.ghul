@@ -2,9 +2,6 @@ use default
 use Eval
 use Ghul.Result
 
-// A session of ghūl's own evaluator: each piece of source text is compiled
-// to native code and run beside the pieces before it, so a later piece can
-// use what an earlier one defined.
 let session = use (await Session.start())!
 
 evaluate(source: string) -> Concurrency.Future is
