@@ -139,7 +139,7 @@ If a function gives a type for every parameter but doesn't have a return type, i
 
 In a file with a namespace block, a function without a return type returns void, its return type isn't inferred, and every parameter needs its type. So does every function in a build with whole-file inference turned off (`--no-whole-file-inference`).
 
-A function whose signature is inferred is a global like any other, but only its own file can call it. That includes a function without parameters or a return type, whose return type is inferred. Another file can call such a function only once its signature names every type; for a function without parameters, a return type is enough, such as `-> void`. A function in another file can't share its name. Functions in the same file can share a name if you write the parameter types of each one. The compiler doesn't infer their return types, so they return nothing, and one whose body produces a value is an error until you write its return type. To keep two files' helpers of the same name apart, give each file a whole-file namespace of its own, such as `namespace Tools`. The file can still contain top-level statements and functions whose signatures are inferred. A top-level `let` is a global in the same way, and only its own file can read or assign it. Anything in its own file can call such a function, including a class, a trait, an operator or a generic function. A function called with arguments of more than one type takes their join, such as `int[]` for an `ARRAY[int]` and an `int[]`. A function can only read a top-level `let` written above it, and a top-level statement can't call a function that reads a top-level `let` declared below that statement, directly or through the functions it calls. Like a function literal, you can mark such a function `memo` or `pure`: `fib(n) memo => ...`. A function whose signature is inferred and that awaits returns `Concurrency.Future` when it doesn't return a value; if one returns a value after awaiting, you must write its return type, such as `-> Concurrency.Future[int]`.
+A function whose signature is inferred is a global like any other, but only its own file can call it, or a later cell of a REPL session (see [sessions](https://github.com/ghul-lang/ghul/blob/main/docs/sessions.md)). That includes a function without parameters or a return type, whose return type is inferred. Another file can call such a function only once its signature names every type; for a function without parameters, a return type is enough, such as `-> void`. A function in another file can't share its name. Functions in the same file can share a name if you write the parameter types of each one. The compiler doesn't infer their return types, so they return nothing, and one whose body produces a value is an error until you write its return type. To keep two files' helpers of the same name apart, give each file a whole-file namespace of its own, such as `namespace Tools`. The file can still contain top-level statements and functions whose signatures are inferred. A top-level `let` is a global in the same way, and only its own file can read or assign it. Anything in its own file can call such a function, including a class, a trait, an operator or a generic function. A function called with arguments of more than one type takes their join, such as `int[]` for an `ARRAY[int]` and an `int[]`. A function can only read a top-level `let` written above it, and a top-level statement can't call a function that reads a top-level `let` declared below that statement, directly or through the functions it calls. Like a function literal, you can mark such a function `memo` or `pure`: `fib(n) memo => ...`. A function whose signature is inferred and that awaits returns `Concurrency.Future` when it doesn't return a value; if one returns a value after awaiting, you must write its return type, such as `-> Concurrency.Future[int]`.
 
 A `use` statement brings names into scope, so code can refer to them without qualification. A `use` of a namespace imports every public symbol in it. A `use` of a single symbol imports that symbol:
 
@@ -153,7 +153,7 @@ A `use` applies only within the namespace block that contains it. If a namespace
 
 A qualified `use` names its target inside its qualifier: in `use IO.Std.write_line`, `write_line` is a member of `IO.Std`. The qualifier itself is relative, like any name - inside `namespace A.B.C`, `use B.E` means `A.B.E`. A target that is not a member of its qualifier but resolves through an enclosing namespace is accepted with a `use-outside-qualifier` warning; you can silence the warning by naming the namespace that declares the symbol.
 
-One namespace doesn't need a `use`: `Ghul.Intrinsics`. It holds the names the language supplies: the built-in types such as `int` and `string`, the function and tuple types, and the operators on them. Every namespace block can use the names in `Ghul.Intrinsics` as if the block started with `use Ghul.Intrinsics;`. The runtime declares everything else in `Ghul` and its nested namespaces, and code imports these like any other library: `use Ghul.Functional;` imports the functional combinators such as `apply` (runtimes before 35.0.0 declare them in `Ghul` itself), and `use Ghul.Pipes;` imports the pipe combinators. `use default` imports both. Your own definition can have the same name as one of these, such as your own `apply`. A file that doesn't import that name can use only your definition. A file that also imports the name can use both: your function and the imported function form one overload group, and the compiler resolves each call against both. The same holds for functions of one name imported from several namespaces: every global function in scope under a name is in one overload group, however it is brought into scope, and the group holds each function once however many ways it is reached. If two of them take the same arguments, a call that fits either one calls the one the compiler finds first. A function's name is looked up in the calling namespace's own declarations first, then in the functions it imports by name with `use X.f`, then in the namespaces it imports whole with `use X`, then in the enclosing namespaces; among imports of the same kind, the earlier `use` line comes first. A function the calling namespace declares shadows an imported one that takes the same arguments, so your own `digits(n: int)` is called in place of the one `use Ghul.Pipes` imports. If two imported functions take the same arguments, the compiler reports a `duplicate-overload` warning on each call that fits either one.
+One namespace doesn't need a `use`: `Ghul.Intrinsics`. It holds the names the language supplies: the built-in types such as `int` and `string`, the function and tuple types, and the operators on them. Every namespace block can use the names in `Ghul.Intrinsics` as if the block started with `use Ghul.Intrinsics;`. The runtime declares everything else in `Ghul` and its nested namespaces, and you import these like any other library: `use Ghul.Functional;` imports the functional combinators such as `apply` (runtimes before 35.0.0 declare them in `Ghul` itself), and `use Ghul.Pipes;` imports the pipe combinators. `use default` imports both. Your own definition can have the same name as one of these, such as your own `apply`. A file that doesn't import that name can use only your definition. A file that also imports the name can use both: your function and the imported function form one overload group, and the compiler resolves each call against both. The same holds for functions of one name imported from several namespaces: every global function in scope under a name is in one overload group, however it is brought into scope, and the group holds each function once however many ways it is reached. The compiler looks a function's name up in the calling namespace's own declarations first, then in the functions it imports by name with `use X.f`, then in the namespaces it imports whole with `use X`, then in the enclosing namespaces; among imports of the same kind, the earlier `use` line comes first. A function the calling namespace declares shadows an imported one that takes the same arguments, so your own `digits(n: int)` is called in place of the one `use Ghul.Pipes` imports. If two imported functions take the same arguments, a call that fits either one is an `ambiguous-call` error.
 
 A name that is not a function follows the same order, and means the first declaration found: the calling namespace's own, then one a `use` imports by name, such as `use A.Box`, then one in a namespace it imports whole. When two namespaces it imports whole both declare the name, and the two are not both functions, a bare use of the name is ambiguous: the compiler reports an `ambiguous-import` warning that names both, and the name means the one the earlier `use` imports. To choose one, write the qualified name, `A.Box`, or a `use A.Box`. The namespaces `use default` imports are a tier below every explicit `use`, so a name an explicit import finds is never ambiguous with the default set's, but two namespaces of the default set that both declare a name are ambiguous with each other.
 
@@ -1299,7 +1299,7 @@ class COUNTER is
 si
 ```
 
-An indexer is a property reached with `[` and `]`. It takes one or more arguments, declared between the brackets, and is read as `x[i]` or `x[i, j]` and assigned as `x[i, j] = v`. The compiler chooses among the overloads of an indexer using all its arguments:
+An indexer is a property reached with `[` and `]`. It takes one or more arguments, declared between the brackets, and you read it as `x[i]` or `x[i, j]` and assign to it with `x[i, j] = v`. To read one that may not have a value at the index, write [`x[?i]`](#collections-and-pipes). The compiler chooses among the overloads of an indexer using all its arguments:
 
 ```ghul
 class GRID is
@@ -2300,6 +2300,30 @@ ghūl doesn't have a map literal syntax. To write a map with fixed contents, wri
 let scores = [("alice", 1), ("bob", 2)] |> MAP();
 let total = scores["alice"];
 ```
+
+`m[key]` throws if the map doesn't have the key. To read a key that may be missing, write `m[?key]`. Its type is the optional of the map's value type, and it is absent if the map doesn't have the key:
+
+```ghul
+let carol = scores[?"carol"] ?? 0;      // 0
+
+if let bob = scores[?"bob"] then
+    write_line("bob scored {bob}");
+fi
+
+scores["carol"] = (scores[?"carol"] ?? 0) + 1;
+```
+
+`[?` reads any type with an indexer and a matching `try_get_value`, including the map types in .NET libraries, and calls `try_get_value` once. If the map's values are themselves optional, a stored `null` is present and a missing key is absent. `m[?key]` only reads: `m[?key] = v` is an error.
+
+`xs[?i]` reads a list, an array, a `VECTOR` or a string in the same way, and is absent if `i` is negative or not less than the length:
+
+```ghul
+let primes = [2, 3, 5];
+let third = primes[?2];                 // 5
+let tenth = primes[?9];                 // absent
+```
+
+`[?` works on any type with an `int` indexer and a `count` or `length`. `m[key]?` is different: it reads the key, throws if the key is missing, and tests whether the value is present.
 
 To compute a map from a sequence, give `collect_map` a key function and a value function: `words |> collect_map(w => w, w => w.length)`. To create a map that starts empty and is filled later, construct it without arguments: `MAP()`. The compiler takes its types from how the map is used.
 
