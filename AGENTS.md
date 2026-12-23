@@ -7,7 +7,8 @@ ghūl solutions to [Rosetta Code](https://rosettacode.org) tasks, which are writ
 before being posted to the wiki.
 
 Read [README.md](./README.md) first for the layout and the workflow. Read
-[GHUL.md](./GHUL.md) rather than working from what you remember of the language: the syntax is
+[GHUL.md](https://github.com/ghul-lang/ghul/blob/main/GHUL.md), the language reference in the
+compiler's repository, rather than working from what you remember of the language: the syntax is
 unusual enough that a half-remembered version of it produces confident, wrong code, and the build
 is where you find out.
 
@@ -1178,15 +1179,7 @@ function. A task's source should read the way it will read on the wiki, and top-
 are the reason a ghūl entry there needs no wrapper at all. Each task is built and run on its own,
 from its own folder.
 
-## Keeping GHUL.md in sync
-
-`GHUL.md` is not authored here. The master copy is `GHUL.md` in the
-[`ghul`](https://github.com/ghul-lang/ghul) compiler repo, with its topic files in `ghul/docs/`;
-the copy here links to them on GitHub. Refresh it with `scripts/sync-ghul-md.sh`; a CI check runs
-`scripts/sync-ghul-md.sh --check` weekly and on any change to the file. Never hand-edit it to
-correct a language reference error, fix it in the compiler repo instead.
-
 ## See also
 
 - [README.md](./README.md) - layout and workflow
-- [GHUL.md](./GHUL.md) - language reference
+- [GHUL.md](https://github.com/ghul-lang/ghul/blob/main/GHUL.md) - language reference

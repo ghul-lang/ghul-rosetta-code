@@ -26,9 +26,9 @@ posted solution shows up as a failing test here rather than as a wrong answer on
   starts work, such as launching tasks or threads, changes timing the test cannot see, so read
   each removal before keeping it.
 - `tools/rosetta/` - the ledger and the wiki client.
-- `GHUL.md` - language reference, a copy of the master in the
-  [`ghul`](https://github.com/ghul-lang/ghul) repo. Refresh it when it falls behind; never edit it
-  here.
+
+The language reference is [GHUL.md](https://github.com/ghul-lang/ghul/blob/main/GHUL.md), in the compiler's
+repository.
 
 ## adding a task
 

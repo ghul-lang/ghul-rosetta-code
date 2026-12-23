@@ -25,7 +25,7 @@ HEAD=${2:-}
 # Paths no task build or test reads: documentation, the wiki pages, the
 # review bot's brief, and the workflows other than ci.yml, none of which
 # builds or runs a task. A change confined to these runs nothing.
-DOCUMENTS='^(GHUL\.md|AGENTS\.md|README\.md|LICENSE|wiki-pages/.*|\.github/claude-review\.md|\.github/workflows/(ghul-md|index|ledger|review)\.yml)$'
+DOCUMENTS='^(AGENTS\.md|README\.md|LICENSE|wiki-pages/.*|\.github/claude-review\.md|\.github/workflows/(index|ledger|review)\.yml)$'
 
 # The lists that place programs: on wasm or .NET (wasm-exempt.txt,
 # wasm-never.txt), on llvm rather than wasm in the compiler's CI
