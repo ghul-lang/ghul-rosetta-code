@@ -89,6 +89,14 @@
             }
         },
 
+        // The same from fork servers, each of which compiles the libraries
+        // once, as the compiler's CI builds the tasks it gives to llvm:
+        //   dotnet ghul-test --config ci-native $(scripts/wasm-tasks.sh --fast)
+        "ci-native": {
+            "extends": "native",
+            "compiler": { "path": "hosts/llvm/ghul", "reference_assemblies": false, "fork_server": true }
+        },
+
         // The tasks wasm-slow.txt lists, built for llvm at -O2 by a native
         // compiler in hosts/llvm/ghul, as the compiler's CI runs them in
         // place of wasm:
