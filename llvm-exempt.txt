@@ -20,3 +20,7 @@ xml-validation                         System.Xml.Schema
 
 # decimal, which the llvm target does not represent.
 literals-floating-point                decimal literals
+
+# Matrix arithmetic over complex, which Ghul.LinearAlgebra does not give on
+# llvm: the core library's complex is not a NumberBase.
+conjugate-transpose                    complex[,] * complex[,] (ghul#4589)
