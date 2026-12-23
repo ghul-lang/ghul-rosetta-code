@@ -97,6 +97,37 @@
             "compiler": { "path": "hosts/llvm/ghul", "reference_assemblies": false, "fork_server": true }
         },
 
+        // The same with only the library functions each task reaches, as the
+        // compiler's nightly run builds them:
+        //   dotnet ghul-test --config reached-native $(scripts/llvm-tasks.sh)
+        "reached-native": {
+            "extends": "ci-native",
+            "targets": {
+                "llvm": {
+                    "flags": "--optimise 0 --reached-library-bodies",
+                    "libraries": [
+                        {
+                            "name": "ghul-runtime",
+                            "root": ["libraries/ghul-runtime", "../ghul-runtime", "../../../ghul-runtime"],
+                            "sources": ["ghul-core/src/**/*.ghul", "ghul-runtime/src/**/*.ghul"]
+                        },
+                        {
+                            "name": "ghul-raster",
+                            "package": "ghul.raster",
+                            "root": ["libraries/ghul-raster", "../ghul-raster", "../../../ghul-raster"],
+                            "sources": "src/**/*.ghul"
+                        },
+                        {
+                            "name": "ghul-testing",
+                            "package": "ghul.testing",
+                            "root": ["libraries/ghul-testing", "../ghul-testing", "../../../ghul-testing"],
+                            "sources": "src/**/*.ghul"
+                        }
+                    ]
+                }
+            }
+        },
+
         // The tasks wasm-slow.txt lists, built for llvm at -O2 by a native
         // compiler in hosts/llvm/ghul, as the compiler's CI runs them in
         // place of wasm:
