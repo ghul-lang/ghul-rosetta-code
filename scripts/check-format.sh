@@ -24,6 +24,8 @@ WIDTH=76
 cd "$ROOT"
 
 # Every source, less the ones a format-exempt file in the same task names.
+# A symlinked source is left out: its target is a source of its own, and --fix
+# would replace the link with a copy of the formatted text.
 sources() {
     local exempt
     exempt=$(mktemp)
@@ -37,7 +39,7 @@ sources() {
         done
     done < <(find tasks -name format-exempt) >"$exempt"
 
-    find tasks -name '*.ghul' | sort | grep -vxF -f "$exempt"
+    find tasks -name '*.ghul' -type f | sort | grep -vxF -f "$exempt"
 
     rm -f "$exempt"
 }
