@@ -183,6 +183,20 @@
         "ci-wasm": {
             "extends": "wasm",
             "compiler": { "path": "hosts/llvm/ghul", "reference_assemblies": false, "fork_server": true }
+        },
+
+        // The programs tagged `nightly`, type-checked and not run, as the
+        // compiler's CI does on a pull request in place of building them; the
+        // second is for the ones wasm-tasks.sh leaves out:
+        //   "$GHUL_TEST" --config check-wasm --tag nightly $(scripts/wasm-tasks.sh)
+        //   dotnet ghul-test --config check --tag nightly $(scripts/wasm-tasks.sh --others)
+        "check-wasm": {
+            "extends": "ci-wasm",
+            "check_only": true
+        },
+        "check": {
+            "extends": "tasks",
+            "check_only": true
         }
     }
 }

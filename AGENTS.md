@@ -812,6 +812,15 @@ Read the produced output before capturing it. `capture.sh` turns whatever the pr
 the permanent expectation, so capturing without reading is how a wrong answer gets pinned as
 correct.
 
+Don't tag a new task unless it's slow. The compiler's CI builds and runs every task on each of its
+pull requests, except the ones with a `tags` file that says `nightly`, which it only type-checks
+until its nightly run. If `dotnet ghul-test tasks/<slug>` takes more than about 8 seconds and you
+can't make the program faster without spoiling it, add the file beside the source:
+
+```sh
+echo nightly > tasks/<slug>/tags
+```
+
 Then record it in the ledger:
 
 ```sh

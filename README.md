@@ -390,6 +390,17 @@ else. The index still marks them `wasm` and this repository's wasm shards still 
 compiler's CI builds them for llvm at `-O2` instead (`--config ci-llvm`), picking them with
 `scripts/wasm-tasks.sh --slow` and leaving them out of its wasm shards with `--fast`.
 
+A part that is slow to build and run on any target has a file called `tags` in its directory that
+says `nightly`. The compiler's CI type-checks a tagged part on each pull request, and builds and
+runs it only in its nightly run, on every target. This repository's CI ignores the tag. To type-check
+the tagged parts yourself:
+
+```sh
+GHUL_TEST=$(scripts/native-tools.sh)
+"$GHUL_TEST" --config check-wasm --tag nightly $(scripts/wasm-tasks.sh)
+dotnet ghul-test --config check --tag nightly $(scripts/wasm-tasks.sh --others)
+```
+
 The `wasm` configuration looks for the library sources under `libraries/` first, where CI checks
 them out at the pinned versions, then beside the repository.
 
