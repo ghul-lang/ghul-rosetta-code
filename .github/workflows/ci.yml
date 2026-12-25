@@ -5,6 +5,12 @@ on:
     types: [opened, synchronize, reopened]
     branches: [ main ]
 
+# A newer push to a pull request makes the run in flight useless, so it is
+# cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # There is no run on a push to main: a pull request's run tests it merged
 # with main, and the merge is squashed onto what it tested. Two pull
 # requests that break each other show up as a red main on the next one.
