@@ -451,6 +451,15 @@ apart. To run the same check locally, with `ghul` on the PATH:
 scripts/fetch-check.sh [--target wasm|llvm] [<task>...]
 ```
 
+## links in notes
+
+A `notes.md` can link to a file in another ghul-lang repository, so renaming that file breaks the
+link without a change here. The nightly workflow checks those links. To check them locally:
+
+```sh
+scripts/check-links.sh
+```
+
 ## the rosetta tool
 
 `tools/rosetta` is the ledger and the wiki client. Publishing signs in with a

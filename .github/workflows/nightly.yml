@@ -1,0 +1,25 @@
+name: Nightly
+
+# What can break without a change here, so a pull request's run can't find it.
+
+on:
+  schedule:
+    - cron: '20 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Links in notes
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Check the links to ghul-lang repositories
+      run: scripts/check-links.sh
