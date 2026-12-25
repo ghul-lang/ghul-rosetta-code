@@ -23,9 +23,10 @@ BASE=${1:-}
 HEAD=${2:-}
 
 # Paths no task build or test reads: documentation, the wiki pages, the
-# review bot's brief, and the workflows other than ci.yml, none of which
-# builds or runs a task. A change confined to these runs nothing.
-DOCUMENTS='^(AGENTS\.md|README\.md|LICENSE|wiki-pages/.*|\.github/claude-review\.md|\.github/workflows/(index|ledger|review)\.yml)$'
+# review bot's brief, the workflows other than ci.yml, none of which builds or
+# runs a task, and the script the nightly one runs. A change confined to these
+# runs nothing.
+DOCUMENTS='^(AGENTS\.md|README\.md|LICENSE|wiki-pages/.*|\.github/claude-review\.md|\.github/workflows/(index|ledger|nightly|review)\.yml|scripts/check-links\.sh)$'
 
 # The lists that place programs: on wasm or .NET (wasm-exempt.txt,
 # wasm-never.txt), on llvm rather than wasm in the compiler's CI

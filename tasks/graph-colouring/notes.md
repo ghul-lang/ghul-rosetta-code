@@ -1,0 +1,1 @@
+The ghūl compiler's x86-64 code generator allocates registers by coloring a graph in which two values are joined if they are needed at the same time: [graph_allocator.ghul](https://github.com/ghul-lang/ghul/blob/main/x86/src/graph_allocator.ghul).
