@@ -28,6 +28,9 @@ use Rosetta
 //                                    --commit names the commit the task files are fetched at
 //   rosetta edit-page <title> <file> <summary> [--dry-run]
 //                                    replace a page that is not a task's, such as a template
+//   rosetta omit <slug> <reason> [--dry-run]
+//                                    take a task's ghul section off the wiki, mark the page as
+//                                    omitted from Ghul, and record the task as rejected
 //   rosetta strip-annotations [--dry-run] [--compiler <command>] [--report <file>] <slug or path> ...
 //                                    take the types out of file-local function signatures where
 //                                    each task part still builds and passes its test
@@ -36,7 +39,7 @@ use Rosetta
 
 usage() is
     error.write_line(
-        "usage: rosetta <sync|candidates|show|set|reopen|check|diff|self-test|publish|adopt|render-notes|index|edit-page|strip-annotations|terminal-frames|terminal-image|animate> "
+        "usage: rosetta <sync|candidates|show|set|reopen|check|diff|self-test|publish|adopt|render-notes|index|edit-page|omit|strip-annotations|terminal-frames|terminal-image|animate> "
         "[arguments]"
     )
 si
@@ -717,6 +720,28 @@ self_test() is
         isa Placement.REPLACES(splice.placement(aliased, "ghul"))
     )
 
+    let marked = "{aliased.trim_end()}\n\n{{{{omit from|Fortran}}}}\n{{{{omit from|GUISS}}}}\n"
+    let omitted = splice.omit(marked, "ghul", "Ghul")
+
+    check_that(
+        "an omission takes the section out and goes in alphabetical order",
+        omitted =~
+            "=={{{{header|Ada}}}}==\nada\n\n=={{{{header|Go}}}}==\ngo\n\n"
+            "{{{{omit from|Fortran}}}}\n{{{{omit from|Ghul}}}}\n{{{{omit from|GUISS}}}}\n"
+    )
+
+    check_that("an omission changes nothing else", splice.only_omits(marked, omitted, "ghul", "Ghul"))
+
+    check_that(
+        "the first omission on a page goes at its end",
+        splice.omit(aliased, "ghul", "Ghul").ends_with("go\n\n{{{{omit from|Ghul}}}}\n")
+    )
+
+    check_that(
+        "an omission that loses a section is refused",
+        !splice.only_omits(marked, omitted.replace("=={{{{header|Ada}}}}==\nada\n\n", ""), "ghul", "Ghul")
+    )
+
     // A page already carrying two ghul sections, one after the other.
     let duplicated =
         "=={{{{header|Ada}}}}==\nada\n\n=={{{{header|Ghul|ghūl}}}}==\nolder\n\n=={{{{header|ghul}}}}==\nold\n\n=={{{{header|Go}}}}==\ngo\n"
@@ -979,6 +1004,96 @@ edit_page(title: string, path: string, summary: string, dry_run: bool) is
     wiki.edit(title, text, summary, false)
 
     write_line("edited {title}")
+si
+
+// Takes a task's ghul section off its wiki page, marks the page {{omit from|Ghul}}, and records the
+// task as rejected for `reason`. It's for a task that ghūl can't solve or usefully simulate. The
+// task's directory is left for whoever runs this to delete, since `sync` would otherwise record
+// the task as solved again.
+//
+// Nothing is sent unless the section on the page is the one this repository last published, the
+// page changes in no other way, and the wiki's own diff agrees.
+omit(root: string, slug: string, reason: string, dry_run: bool) is
+    let refuse = (why: string) is
+        error.write_line("{slug}: {why}, so nothing was sent")
+        System.Environment.exit_code = 1
+    si
+
+    let ledger = LEDGER(IO.Path.combine(root, "ledger"))
+    let found = ledger.entries() |> find(e => e.slug? /\ e.slug =~ slug)
+
+    if !found? then
+        refuse("the ledger has no task with that slug")
+        return
+    fi
+
+    let entry = found
+    let recorded = entry.published_hash
+
+    if entry.state !~ "published" \/ !recorded? then
+        refuse("the ledger doesn't record it as published from here")
+        return
+    fi
+
+    let splice = SECTION_SPLICE()
+    let wiki = WIKI(SITE.api)
+    let page = wiki.page_wikitext(entry.title)
+
+    if !page? then
+        refuse("no such page on the wiki")
+        return
+    fi
+
+    let placement = splice.placement(page, SITE.language)
+
+    if let there: Placement.REPLACES = placement then
+        let live = page.substring(there.start, there.end - there.start)
+
+        if digest(live.trim()) !~ recorded then
+            refuse("the ghul section on the wiki isn't the one published from here")
+            return
+        fi
+
+        let after = splice.omit(page, SITE.language, SITE.category_name)
+
+        if !splice.only_omits(page, after, SITE.language, SITE.category_name) then
+            refuse("the page would change in some other way")
+            return
+        fi
+
+        let removals = wiki.lines_removed(entry.title, after)
+
+        if removals > live.split(['\n']).count then
+            refuse("the wiki's own diff says this would remove {removals} lines")
+            return
+        fi
+
+        if dry_run then
+            IO.Directory.create_directory(IO.Path.combine(root, "wiki-out"))
+            IO.File.write_all_text(IO.Path.combine(root, "wiki-out", "{slug}.current"), page)
+            IO.File.write_all_text(IO.Path.combine(root, "wiki-out", "{slug}.page"), after)
+
+            write_line("{entry.title}: would be omitted; diff wiki-out/{slug}.current wiki-out/{slug}.page")
+            return
+        fi
+
+        let account = credentials()
+
+        wiki.log_in(account.user, account.password)
+        wiki.edit(entry.title, after, "Remove the ghūl entry, which has no program, and mark the task as omitted", false)
+
+        entry.state = "rejected"
+        entry.reason = reason
+        entry.note = "on the wiki, the task page says it is omitted from Ghul"
+        entry.published_hash = null
+        entry.slug = null
+
+        ledger.save()
+
+        write_line("{entry.title}: omitted; delete tasks/{slug}")
+    else
+        refuse("the page has no ghul section")
+    fi
 si
 
 // Signs in and reports the account, without changing anything.
@@ -1630,6 +1745,14 @@ else
             error.write_line("usage: rosetta edit-page <title> <file> <summary> [--dry-run]")
         else
             edit_page(arguments[0], arguments[1], arguments[2], dry_run)
+        fi
+    when "omit" then
+        let dry_run = arguments.remove("--dry-run")
+
+        if arguments.count != 2 then
+            error.write_line("usage: rosetta omit <slug> <reason> [--dry-run]")
+        else
+            omit(root, arguments[0], arguments[1], dry_run)
         fi
     when "strip-annotations" then
         strip_annotations(root, arguments)

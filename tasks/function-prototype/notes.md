@@ -1,1 +1,1 @@
-Not supported. You can call a function that is defined later in the program, so ghūl doesn't have a separate declaration for one.
+You can call a function that is defined later in the program, so it doesn't need a prototype. A function without a body is a C function, declared at the top level, or an abstract method, declared in a class or trait. The named arguments in a call use the declaration's parameter names, in any order.
