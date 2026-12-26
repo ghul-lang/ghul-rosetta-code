@@ -479,6 +479,7 @@ dotnet run --project tools/rosetta -- publish --solved --target "Rosetta Code:Sa
 dotnet run --project tools/rosetta -- publish amb       # post one task, by slug
 dotnet run --project tools/rosetta -- publish --replace amb   # replace the ghul section already there
 dotnet run --project tools/rosetta -- publish --solved  # post every solved task
+dotnet run --project tools/rosetta -- omit proof no-equivalent --dry-run   # take an entry off the wiki and mark the task omitted
 dotnet run --project tools/rosetta -- strip-annotations --dry-run amb   # which signatures could go without their types
 dotnet run --project tools/rosetta -- render-notes tasks/binary-digits/notes.md  # one file's markup
 dotnet run --project tools/rosetta -- edit-page Template:Ghul_playground wiki-pages/Template-Ghul_playground.wiki "summary" --dry-run

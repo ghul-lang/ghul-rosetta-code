@@ -866,13 +866,15 @@ and tested as 'A task that cannot run where the tests do' describes.
 
 ### A task about a feature ghūl does not have
 
-The entry opens by saying that ghūl doesn't support the feature, in a `notes.md` of a sentence or two.
-
-- Where a short program simulates the feature, the note says so and the program follows it.
-- Where nothing comes close, the entry is the note alone: `tasks/<slug>/` holds `notes.md` and a
-  `task.json` with `task`, `url` and `status`, and no source, project or test. A `wiki-output.txt`
-  beside them, where there is one, is shown below the note as output. Such a task isn't a program,
-  so the index and the test runs leave it out.
+- Where a short program simulates the feature, the entry opens by saying that ghūl doesn't support it,
+  in a `notes.md` of a sentence or two, and the program follows the note.
+- Where nothing comes close, there isn't an entry. Reject the task with its reason. If the wiki has an
+  entry of ours, `rosetta omit <slug> <reason>` removes it, marks the task page
+  `{{omit from|Ghul}}` and records the rejection. Then delete `tasks/<slug>/`.
+- Where the task asks for an explanation and not a program, the entry can be the note alone:
+  `tasks/<slug>/` holds `notes.md` and a `task.json` with `task`, `url` and `status`, and no source,
+  project or test. A `wiki-output.txt` beside them, where there is one, is shown below the note as
+  output. Such a task isn't a program, so the index and the test runs leave it out.
 
 ### A task that reads or changes files
 

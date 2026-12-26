@@ -1,1 +1,1 @@
-Not supported. Every object is allocated on one garbage-collected heap: a program can't define a storage pool, choose where an object is allocated, or free an object itself.
+A program can't choose where ghūl allocates an object. The arena here is an ordinary class that creates its objects once and hands them out again after `free_all`, so you choose a pool by calling that pool's `allocate`.

@@ -1,0 +1,51 @@
+use default
+
+// C functions: one that takes no arguments, one that takes two,
+// and one that doesn't return a value
+@extern("libc", "rand")
+random() -> int
+
+@extern("libc", "hypot")
+hypotenuse(x: double, y: double) -> double
+
+@extern("libc", "srand")
+set_seed(seed: uint)
+
+use Point = (x: double, y: double)
+
+class Shape abstract is
+    area() -> double
+
+    contains(x: double, y: double) -> bool
+
+    // any number of arguments, passed as a list
+    contains_all(points: Point[]) -> bool
+
+    // an optional argument, as two overloads
+    describe() -> string
+    describe(decimals: int) -> string
+si
+
+class Circle(radius: double): Shape is
+    area() -> double => pi * radius * radius
+
+    contains(x: double, y: double) -> bool => hypotenuse(x, y) <= radius
+
+    contains_all(points: Point[]) -> bool =>
+        points |> all(point => contains(point.x, point.y))
+
+    describe() -> string => describe(0)
+
+    describe(decimals: int) -> string =>
+        "a circle, area {round(area(), decimals)}"
+si
+
+let shape: Shape = Circle(2.0)
+
+write_line(shape.describe())
+write_line(shape.describe(2))
+write_line("{shape.contains(y = 1.5, x = 1.0)}")
+write_line("{shape.contains_all([(0.0, 2.0), (2.0, 2.0)])}")
+
+set_seed(1u)
+write_line("{random() >= 0}")

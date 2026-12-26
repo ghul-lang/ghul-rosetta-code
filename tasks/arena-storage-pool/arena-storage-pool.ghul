@@ -1,0 +1,46 @@
+use default
+
+class Arena[T](capacity: int, make: () -> T) is
+    _objects: T[]
+    _used: int
+
+    init(..) is
+        _objects = [make() for _ in 0..capacity]
+    si
+
+    available: int => _objects.count - _used
+
+    allocate() -> T is
+        assert available > 0 else "the arena is full"
+
+        _used = _used + 1
+
+        _objects[_used - 1]
+    si
+
+    free_all() is
+        _used = 0
+    si
+si
+
+class Cell(value: int public)
+
+let arena = Arena(3, () => Cell(0))
+
+let first = arena.allocate()
+let second = arena.allocate()
+
+first.value = 1
+second.value = 2
+
+write_line("allocated {first.value} and {second.value}")
+write_line("{arena.available} left")
+
+arena.free_all()
+write_line("all freed, {arena.available} left")
+
+let third = arena.allocate()
+third.value = 3
+
+write_line("allocated {third.value}")
+write_line("reuses the first object: {third == first}")

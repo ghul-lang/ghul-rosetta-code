@@ -1,1 +1,1 @@
-Not supported. ghūl doesn't have a type for secrets or a way to guarantee that memory is erased. A program can overwrite the value it holds, but it can't find the copies made along the way, such as those in input and output buffers and in strings built from it.
+The secret stays in one array of bytes, which `use` overwrites when `show` ends, even after an exception. The program can't erase copies made elsewhere, such as in the operating system's buffers, or by a garbage collector that moves the array.

@@ -2,6 +2,7 @@ namespace Rosetta is
     use Text.Regex
     use Text.Match
     use Collections
+    use Ghul.Pipes
 
     // Where a language's section belongs in a task page, and what is already there.
     union Placement is
@@ -20,6 +21,9 @@ namespace Rosetta is
         api: string static => "https://rosettacode.org/w/api.php"
         language: string static => "ghul"
         category: string static => "Category:Ghul"
+
+        // The language as its category names it, which is what an omission takes.
+        category_name: string static => "Ghul"
         task_category: string static => "Category:Programming Tasks"
     si
 
@@ -182,5 +186,66 @@ namespace Rosetta is
                     "{page.trim_end()}\n\n{body.trim_end()}\n"
                 esac
             lav
+
+        // The mark that says a task isn't one for a language: {{omit from|LANGUAGE}}.
+        omission(language: string) -> string => "{{{{omit from|{language}}}}}"
+
+        // The page without `language`'s section, and with the language marked as omitted. The
+        // marks are a block at the end of a page, one language to a line, in case-insensitive
+        // alphabetical order. A mark above the last language section isn't in that block.
+        omit(page: string, language: string, omitted_as: string) -> string is
+            let cut = without_section(page, language)
+
+            // (?m)^\{\{omit from\|([^}|]+)
+            let marks = Regex.matches(cut, "(?m)^\\{{\\{{omit from\\|([^}}|]+)")
+            let sections = _headers(cut)
+            let start = if sections.count > 0 then sections[sections.count - 1].index else 0 fi
+            let mark = omission(omitted_as)
+            let last_end mut = -1
+
+            for i in 0..marks.count do
+                if marks[i].index > start then
+                    if _before(omitted_as, _name(marks[i])) then
+                        let at = marks[i].index
+
+                        return "{cut.substring(0, at)}{mark}\n{cut.substring(at)}"
+                    fi
+
+                    let line_end = cut.index_of('\n', marks[i].index)
+
+                    last_end = if line_end < 0 then cut.length else line_end fi
+                fi
+            od
+
+            if last_end < 0 then
+                return "{cut.trim_end()}\n\n{mark}\n"
+            fi
+
+            return "{cut.substring(0, last_end)}\n{mark}{cut.substring(last_end)}"
+        si
+
+        // The page as it stands without `language`'s section, or unchanged where it has none.
+        without_section(page: string, language: string) -> string =>
+            if let replaced: Placement.REPLACES = placement(page, language) then
+                "{page.substring(0, replaced.start)}{page.substring(replaced.end)}"
+            else
+                page
+            fi
+
+        // Whether `after` is `page` with nothing changed but `language`'s section gone and one
+        // mark added. The lines are compared rather than the positions `omit` worked out, so a
+        // mistake in those shows here.
+        only_omits(page: string, after: string, language: string, omitted_as: string) -> bool is
+            let mark = omission(omitted_as)
+            let kept = after.split(['\n']) |> filter(line => line !~ mark) |> filter(line => line.trim().length > 0) |> LIST()
+            let before = without_section(page, language).split(['\n']) |> filter(line => line.trim().length > 0) |> LIST()
+
+            return
+                kept.count == before.count /\
+                (0..kept.count |> all(i => kept[i] =~ before[i])) /\
+                after.split(['\n']) |> count(line => line =~ mark) == 1 /\
+                (_headers(after) |> all(header => !_names(header, language))) /\
+                (_headers(page) |> count(header => !_names(header, language))) == _headers(after).count
+        si
     si
 si

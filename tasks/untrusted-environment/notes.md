@@ -1,1 +1,1 @@
-ghūl doesn't have a sandbox: a program can do whatever the process that runs it is allowed to do. To run untrusted code, use a sandbox from outside the language, such as a container, or compile the program to WebAssembly and run it in a browser.
+To run untrusted code, compile it to WebAssembly and run it in a browser, or run it in a container. Outside a sandbox like these, a ghūl program can do whatever the process that runs it is allowed to do.
