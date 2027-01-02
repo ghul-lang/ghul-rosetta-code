@@ -615,14 +615,13 @@ self_test() is
 
     let failures mut = 0
 
-    let check_that = (expectation: string, held: bool) =>
-        val
-            if !held then
-                failures = failures + 1
-            fi
+    let check_that = (expectation: string, held: bool) => (
+        if !held then
+            failures = failures + 1
+        fi
 
-            write_line("{if held then "  ok  " else "  FAIL" fi}  {expectation}")
-        lav
+        write_line("{if held then "  ok  " else "  FAIL" fi}  {expectation}")
+    )
 
     // A control character cannot survive a wiki page, so the published output
     // block shows Unicode's picture of it instead. The test still asserts the
