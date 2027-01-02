@@ -173,19 +173,18 @@ namespace Rosetta is
 
         // The page with `section` in place of, or in alphabetical position among, the language
         // sections already there. `section` is the whole section, heading included.
-        splice(page: string, language: string, section: string) -> string =>
-            val
-                let body = "{section.trim_end()}\n\n"
+        splice(page: string, language: string, section: string) -> string => (
+            let body = "{section.trim_end()}\n\n"
 
-                case placement(page, language)
-                when replaced: Placement.REPLACES then
-                    "{page.substring(0, replaced.start)}{body}{page.substring(replaced.end)}"
-                when inserted: Placement.INSERTED_BEFORE then
-                    "{page.substring(0, inserted.start)}{body}{page.substring(inserted.start)}"
-                when _: Placement.APPENDED then
-                    "{page.trim_end()}\n\n{body.trim_end()}\n"
-                esac
-            lav
+            case placement(page, language)
+            when replaced: Placement.REPLACES then
+                "{page.substring(0, replaced.start)}{body}{page.substring(replaced.end)}"
+            when inserted: Placement.INSERTED_BEFORE then
+                "{page.substring(0, inserted.start)}{body}{page.substring(inserted.start)}"
+            when _: Placement.APPENDED then
+                "{page.trim_end()}\n\n{body.trim_end()}\n"
+            esac
+        )
 
         // The mark that says a task isn't one for a language: {{omit from|LANGUAGE}}.
         omission(language: string) -> string => "{{{{omit from|{language}}}}}"

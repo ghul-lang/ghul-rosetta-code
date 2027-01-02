@@ -101,9 +101,7 @@ So, in rough order of how often it comes up:
   encapsulation.
 - **Prefer an expression body.** `=>` over `is` ... `si` wherever the body is an
   expression, including where that expression is an `if`, a `case`, or a block.
-  Write a block expression parenthesised rather than with `val` ... `lav`: the
-  two mean the same thing, and the parentheses are the spelling a reader from
-  any language recognises as an expression. Where the block is the body of a
+  A block expression is written in parentheses. Where the block is the body of a
   `=>` or the right-hand side of an `=`, the opening paren ends the line with
   that token, the statements inside are indented one level, and the closing
   paren goes on a line of its own at the indent of the line that opened it:
